@@ -257,11 +257,11 @@ mod tests {
         assert!(json.get("pane").is_none(), "no nested object: {json}");
         // A pane under the chart, the default, writes nothing, so older builds read it unchanged.
         assert!(json.get("pane_above").is_none(), "{json}");
+        assert!(json.get("pane_zoom").is_none(), "{json}");
         assert_eq!(
             serde_json::from_value::<PineInstance>(json).unwrap(),
             instance
         );
-        assert!(json.get("pane_zoom").is_none(), "{json}");
         instance.pane.above = true;
         instance.pane.zoom = Some(1.5);
         let json = serde_json::to_value(&instance).unwrap();
