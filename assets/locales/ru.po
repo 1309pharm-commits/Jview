@@ -25077,3 +25077,11 @@ msgstr "Уровень оповещения должен быть больше �
 #: src/model/alert/draft/mod.rs
 msgid "A percentage alert needs a price above zero."
 msgstr "Процентному оповещению нужна цена больше нуля."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Each bar's volume in a pane of its own, with a moving average."
+msgstr "Объём каждого бара на отдельной панели, со скользящей средней."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
+msgstr "Рисует объём каждого бара столбцом, цвет которого зависит от того, закрылся бар выше или ниже, вместе со скользящей средней объёма. В отличие от объёма, нарисованного внутри ценового графика, его панель можно переместить выше или ниже графика, свернуть и изменить по высоте."

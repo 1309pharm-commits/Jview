@@ -23129,3 +23129,11 @@ msgstr "提醒价位必须大于零。"
 #: src/model/alert/draft/mod.rs
 msgid "A percentage alert needs a price above zero."
 msgstr "百分比提醒需要大于零的价格。"
+
+#: src/model/pine/bundled/mod.rs
+msgid "Each bar's volume in a pane of its own, with a moving average."
+msgstr "每根K线的成交量显示在独立的窗格中，并附带移动平均线。"
+
+#: src/model/pine/bundled/mod.rs
+msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
+msgstr "将每根K线的成交量绘制为柱状图，按K线收涨或收跌着色，并附带其移动平均线。与绘制在价格图内的成交量不同，它的窗格可以移到图表上方或下方、折叠和调整高度。"

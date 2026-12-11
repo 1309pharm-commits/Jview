@@ -114,6 +114,11 @@ pub struct PaneLayout {
     /// pane has its part of the default split.
     #[serde(default, rename = "pane_share")]
     pub share: Option<f32>,
+    /// The pane stands above the price chart instead of under it. Panes above keep their scripts'
+    /// order among themselves, as those under it do; a pane crosses the price chart only from the
+    /// edge next to it (`ChartCard::apply_pane_action`).
+    #[serde(default, rename = "pane_above", skip_serializing_if = "std::ops::Not::not")]
+    pub above: bool,
 }
 
 impl PineInstance {
@@ -223,7 +228,8 @@ mod tests {
             stored.pane,
             PaneLayout {
                 collapsed: true,
-                share: None
+                share: None,
+                above: false,
             }
         );
         let minimal: PineInstance =
@@ -236,6 +242,15 @@ mod tests {
         assert_eq!(json["pane_collapsed"], false);
         assert_eq!(json["pane_share"], 0.25);
         assert!(json.get("pane").is_none(), "no nested object: {json}");
+        // A pane under the chart, the default, writes nothing, so older builds read it unchanged.
+        assert!(json.get("pane_above").is_none(), "{json}");
+        assert_eq!(
+            serde_json::from_value::<PineInstance>(json).unwrap(),
+            instance
+        );
+        instance.pane.above = true;
+        let json = serde_json::to_value(&instance).unwrap();
+        assert_eq!(json["pane_above"], true);
         assert_eq!(
             serde_json::from_value::<PineInstance>(json).unwrap(),
             instance

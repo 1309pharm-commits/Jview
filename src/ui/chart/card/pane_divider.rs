@@ -1,4 +1,5 @@
-//! The lines between the price chart and its script panes, and between one pane and the next: a
+//! The lines between the price chart and its script panes, and between one pane and the next (over
+//! a pane under the price chart, under one above it): a
 //! drag on one moves height between the two panes it separates. A pane's height is saved with its
 //! script (`PineInstance::pane`), so it survives a restart and follows the pane when the
 //! scripts are reordered.
@@ -33,7 +34,11 @@ impl PaneDrag {
                 .panes
                 .iter()
                 .zip(&layout.pane_specs)
-                .all(|(at_start, now)| at_start.id == now.id && at_start.collapsed == now.collapsed)
+                .all(|(at_start, now)| {
+                    at_start.id == now.id
+                        && at_start.collapsed == now.collapsed
+                        && at_start.above == now.above
+                })
     }
 }
 
@@ -81,8 +86,11 @@ impl ChartCard {
             if pane.collapsed {
                 continue;
             }
-            let grab =
-                Rect::from_x_y_ranges(rect.x_range(), (rect.top() - GRAB)..=(rect.top() + GRAB));
+            // A pane above the price chart is resized from the line under it, between it and the
+            // price chart or the next pane above; the others from the line over them.
+            let above = index < layout.above;
+            let edge = if above { rect.bottom() } else { rect.top() };
+            let grab = Rect::from_x_y_ranges(rect.x_range(), (edge - GRAB)..=(edge + GRAB));
             let id = Id::unique(("pane-divider", chart_id, pane.id));
             let response = ui.interact(grab, id, Sense::drag());
             if response.hovered() || response.dragged() {
@@ -101,8 +109,19 @@ impl ChartCard {
                 && let Some(origin) = ui.input(|input| input.pointer.press_origin())
                 && let Some(now) = response.interact_pointer_pos()
             {
-                let shares =
-                    canvas::drag_divider(total, &drag.start, &drag.panes, index, origin.y - now.y);
+                let up = origin.y - now.y;
+                let shares = if above {
+                    canvas::drag_divider_above(
+                        total,
+                        &drag.start,
+                        &drag.panes,
+                        layout.above,
+                        index,
+                        -up,
+                    )
+                } else {
+                    canvas::drag_divider(total, &drag.start, &drag.panes, index, up)
+                };
                 for (id, share) in shares {
                     if let Some(instance) = self.instances.iter_mut().find(|i| i.id == id) {
                         instance.pane.share = Some(share);

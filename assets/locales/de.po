@@ -23405,3 +23405,11 @@ msgstr "Eine Alarmmarke muss über null liegen."
 #: src/model/alert/draft/mod.rs
 msgid "A percentage alert needs a price above zero."
 msgstr "Ein Prozentalarm braucht einen Kurs über null."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Each bar's volume in a pane of its own, with a moving average."
+msgstr "Das Volumen jeder Kerze in einem eigenen Bereich, mit gleitendem Durchschnitt."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
+msgstr "Zeichnet das Volumen jeder Kerze als Säule, gefärbt danach, ob die Kerze höher oder tiefer geschlossen hat, mit einem gleitenden Durchschnitt davon. Anders als das im Kurschart gezeichnete Volumen lässt sich sein Bereich über oder unter den Chart verschieben, einklappen und in der Höhe ändern."

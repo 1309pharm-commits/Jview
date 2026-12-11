@@ -342,6 +342,36 @@ impl ChartCard {
         placed
     }
 
+    /// Whether moving pane `id`, at `position` in the drawn order, takes it across the price chart
+    /// rather than past its neighbour: the first pane under the chart moving up, or the last pane
+    /// above it moving down. Panes above the chart come first in the drawn order, so the pane on the
+    /// other side of the chart is its neighbour only in the list, never on screen.
+    fn crosses_price_chart(&self, id: u64, position: usize, action: PaneAction) -> bool {
+        let above = |pane: u64| {
+            self.instances
+                .iter()
+                .find(|instance| instance.id == pane)
+                .is_some_and(|instance| instance.pane.above)
+        };
+        match action {
+            PaneAction::MoveUp => {
+                !above(id)
+                    && position
+                        .checked_sub(1)
+                        .and_then(|at| self.pane_ids.get(at))
+                        .is_none_or(|pane| above(*pane))
+            }
+            PaneAction::MoveDown => {
+                above(id)
+                    && self
+                        .pane_ids
+                        .get(position + 1)
+                        .is_none_or(|pane| !above(*pane))
+            }
+            _ => false,
+        }
+    }
+
     /// Takes a pane button. Order and removal change the chart's scripts, which the workspace does
     /// (`take_script_commands`); folding and maximizing are the pane's own layout.
     pub(super) fn apply_pane_action(&mut self, id: u64, action: PaneAction) {
@@ -350,6 +380,12 @@ impl ChartCard {
                 let Some(position) = self.pane_ids.iter().position(|pane| *pane == id) else {
                     return;
                 };
+                if self.crosses_price_chart(id, position, action) {
+                    if let Some(instance) = self.instances.iter_mut().find(|i| i.id == id) {
+                        instance.pane.above = action == PaneAction::MoveUp;
+                    }
+                    return;
+                }
                 let neighbour = if action == PaneAction::MoveUp {
                     position.checked_sub(1)
                 } else {

@@ -23342,3 +23342,11 @@ msgstr "El nivel de una alerta debe ser mayor que cero."
 #: src/model/alert/draft/mod.rs
 msgid "A percentage alert needs a price above zero."
 msgstr "Una alerta porcentual necesita un precio mayor que cero."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Each bar's volume in a pane of its own, with a moving average."
+msgstr "El volumen de cada vela en un panel propio, con una media móvil."
+
+#: src/model/pine/bundled/mod.rs
+msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
+msgstr "Dibuja el volumen de cada vela como una columna, coloreada según la vela haya cerrado al alza o a la baja, con una media móvil del mismo. A diferencia del volumen dibujado dentro del gráfico de precios, su panel se puede mover encima o debajo del gráfico, plegar y cambiar de tamaño."

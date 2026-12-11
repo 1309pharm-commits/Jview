@@ -1,0 +1,13 @@
+//@version=6
+// Built-in indicator bundled with DegenView. Original work, GPL-3.0-only.
+// Volume in a pane of its own: each bar's volume as a column, coloured by whether the bar closed up
+// or down, with a simple moving average of it. Unlike the volume drawn inside the price chart, this
+// pane can be moved above or below the chart, folded and resized like any other.
+indicator("Volume", overlay = false, format = format.volume)
+
+maLength = input.int(20, "MA length", minval = 1)
+upColor = input.color(color.new(color.teal, 40), "Up")
+downColor = input.color(color.new(color.red, 40), "Down")
+
+plot(volume, "Volume", color = close >= open ? upColor : downColor, style = plot.style_columns)
+plot(ta.sma(volume, maLength), "MA", color = color.orange)

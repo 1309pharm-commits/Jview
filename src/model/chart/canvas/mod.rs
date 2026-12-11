@@ -658,6 +658,8 @@ pub struct PaneSpec {
     /// The height the user dragged the pane to, as a fraction of the chart's height. `None` is the
     /// default: [`PANE_SHARE`] of the chart split equally between the expanded panes.
     pub share: Option<f32>,
+    /// The pane stands above the price chart (see [`above_count`]).
+    pub above: bool,
 }
 
 impl PaneSpec {
@@ -667,8 +669,26 @@ impl PaneSpec {
             id,
             collapsed: layout.collapsed,
             share: layout.share,
+            above: layout.above,
         }
     }
+}
+
+/// Puts the panes in the order they are drawn, top to bottom: those above the price chart first,
+/// each group in its scripts' order. `items` runs parallel to `specs` and is reordered with it.
+/// Returns how many stand above the price chart. A maximized pane takes the chart as panes under
+/// it do, so then none stands above.
+pub fn above_count<T>(specs: &mut Vec<PaneSpec>, items: &mut Vec<T>, maximized: bool) -> usize {
+    debug_assert_eq!(specs.len(), items.len());
+    let mut paired: Vec<(PaneSpec, T)> = specs.drain(..).zip(items.drain(..)).collect();
+    // A stable sort keeps each group in its scripts' order.
+    paired.sort_by_key(|(spec, _)| !spec.above);
+    let count = paired.iter().filter(|(spec, _)| spec.above).count();
+    for (spec, item) in paired {
+        specs.push(spec);
+        items.push(item);
+    }
+    if maximized { 0 } else { count }
 }
 
 /// The vertical split of a chart into its main area (plot and time axis) and its script panes.
@@ -808,7 +828,8 @@ pub fn drag_divider(
     index: usize,
     up: f32,
 ) -> Vec<(u64, f32)> {
-    let below = panes.get(index).filter(|pane| !pane.collapsed);
+    // A pane above the price chart has its line under it (`drag_divider_above`).
+    let below = panes.get(index).filter(|pane| !pane.collapsed && !pane.above);
     if start.main_collapsed
         || start.panes.len() != panes.len()
         || !total.is_finite()
@@ -823,7 +844,10 @@ pub fn drag_divider(
     let expanded = panes.iter().filter(|pane| !pane.collapsed).count();
     let strips = (panes.len() - expanded) as f32 * COLLAPSED_PANE_HEIGHT;
     let (floor, _) = pane_limits(total, expanded, strips);
-    let above = panes[..index].iter().rposition(|pane| !pane.collapsed);
+    // The panes above the price chart are on its other side: past them is the price chart.
+    let above = panes[..index]
+        .iter()
+        .rposition(|pane| !pane.collapsed && !pane.above);
     let (above_height, above_least) = match above {
         Some(above) => (start.panes[above], floor),
         None => (start.main, main_floor(total)),
@@ -845,6 +869,62 @@ pub fn drag_divider(
                     0.0
                 };
             (pane.id, height / total)
+        })
+        .collect()
+}
+
+/// As [`drag_divider`], for the line under pane `index`, which stands above the price chart: a drag
+/// `down` points (up when negative) gives the pane what the nearest expanded pane under it, above
+/// the price chart, gives up, or else the price chart. `above` is how many panes stand above it.
+pub fn drag_divider_above(
+    total: f32,
+    start: &PaneHeights,
+    panes: &[PaneSpec],
+    above: usize,
+    index: usize,
+    down: f32,
+) -> Vec<(u64, f32)> {
+    let pane = panes.get(index).filter(|pane| !pane.collapsed);
+    if start.main_collapsed
+        || start.panes.len() != panes.len()
+        || index >= above
+        || !total.is_finite()
+        || total <= 0.0
+        || !down.is_finite()
+    {
+        return Vec::new();
+    }
+    let Some(pane) = pane else {
+        return Vec::new();
+    };
+    let expanded = panes.iter().filter(|pane| !pane.collapsed).count();
+    let strips = (panes.len() - expanded) as f32 * COLLAPSED_PANE_HEIGHT;
+    let (floor, _) = pane_limits(total, expanded, strips);
+    let under = panes[index + 1..above]
+        .iter()
+        .position(|pane| !pane.collapsed)
+        .map(|at| index + 1 + at);
+    let (under_height, under_least) = match under {
+        Some(under) => (start.panes[under], floor),
+        None => (start.main, main_floor(total)),
+    };
+    let shrink = (start.panes[index] - floor).max(0.0);
+    let grow = (under_height - under_least).max(0.0);
+    let moved = down.clamp(-shrink, grow);
+    panes
+        .iter()
+        .enumerate()
+        .filter(|(_, pane)| !pane.collapsed)
+        .map(|(at, other)| {
+            let height = start.panes[at]
+                + if other.id == pane.id {
+                    moved
+                } else if Some(at) == under {
+                    -moved
+                } else {
+                    0.0
+                };
+            (other.id, height / total)
         })
         .collect()
 }
