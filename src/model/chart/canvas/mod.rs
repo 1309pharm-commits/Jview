@@ -829,7 +829,9 @@ pub fn drag_divider(
     up: f32,
 ) -> Vec<(u64, f32)> {
     // A pane above the price chart has its line under it (`drag_divider_above`).
-    let below = panes.get(index).filter(|pane| !pane.collapsed && !pane.above);
+    let below = panes
+        .get(index)
+        .filter(|pane| !pane.collapsed && !pane.above);
     if start.main_collapsed
         || start.panes.len() != panes.len()
         || !total.is_finite()

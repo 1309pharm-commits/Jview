@@ -117,7 +117,11 @@ pub struct PaneLayout {
     /// The pane stands above the price chart instead of under it. Panes above keep their scripts'
     /// order among themselves, as those under it do; a pane crosses the price chart only from the
     /// edge next to it (`ChartCard::apply_pane_action`).
-    #[serde(default, rename = "pane_above", skip_serializing_if = "std::ops::Not::not")]
+    #[serde(
+        default,
+        rename = "pane_above",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
     pub above: bool,
 }
 

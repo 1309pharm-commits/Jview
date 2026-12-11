@@ -252,7 +252,8 @@ impl ChartCard {
             .maximized_pane
             .filter(|id| pane_specs.iter().any(|pane| pane.id == *id));
         // Panes in the order they are drawn: those above the price chart first.
-        let above = chart::canvas::above_count(&mut pane_specs, &mut pane_outputs, maximized.is_some());
+        let above =
+            chart::canvas::above_count(&mut pane_specs, &mut pane_outputs, maximized.is_some());
         let time_axis_height = style.time_axis_height();
         // What stays above a maximized pane: the header, drawn over the card's top, and the time
         // axis under it.
