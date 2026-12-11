@@ -300,8 +300,12 @@ vertical lock-in. Check them against the product before calling any of them fina
 
 ## Not done
 
-- **Per-pane vertical scales.** Script panes autoscale their own range every frame; a vertical drag
-  in a pane does nothing. Horizontal navigation is shared by every pane.
+- **Per-pane vertical panning.** Script panes fit their own range every frame; a vertical drag in a
+  pane's body does nothing. Dragging a pane's value axis (`Region::PaneAxis`) stretches that pane's
+  fitted range about its centre (`PaneLayout::zoom`, saved with the script, kept within
+  `PANE_ZOOM_LIMITS`); a double click on it returns to the fitted range. Before this, a press on the
+  axis of a pane above the price chart was read as the price axis. Horizontal navigation is shared by
+  every pane.
 - Price-based chart types navigate on their constructed bars' index, and "near the oldest bar" means
   the oldest constructed bar, so scrolling back there fetches older *source* candles and rebuilds.
   Not tested.

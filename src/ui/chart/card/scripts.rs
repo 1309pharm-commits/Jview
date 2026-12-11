@@ -372,6 +372,28 @@ impl ChartCard {
         }
     }
 
+    /// How much of its fitted range the pane of script `id` shows (`PaneLayout::zoom`): 1 for the
+    /// fitted range, and for a script that is not on the chart.
+    pub(super) fn pane_zoom(&self, id: u64) -> f32 {
+        self.instances
+            .iter()
+            .find(|instance| instance.id == id)
+            .and_then(|instance| instance.pane.zoom)
+            .unwrap_or(1.0)
+    }
+
+    /// Sets how much of its fitted range the pane of script `id` shows; `None` is the fitted
+    /// range. Kept within `PANE_ZOOM_LIMITS`, and saved with the script like its height.
+    pub(super) fn set_pane_zoom(&mut self, id: u64, zoom: Option<f32>) {
+        let (least, most) = crate::model::pine::instance::PANE_ZOOM_LIMITS;
+        let zoom = zoom
+            .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
+            .map(|zoom| zoom.clamp(least, most));
+        if let Some(instance) = self.instances.iter_mut().find(|i| i.id == id) {
+            instance.pane.zoom = zoom;
+        }
+    }
+
     /// Takes a pane button. Order and removal change the chart's scripts, which the workspace does
     /// (`take_script_commands`); folding and maximizing are the pane's own layout.
     pub(super) fn apply_pane_action(&mut self, id: u64, action: PaneAction) {
@@ -470,9 +492,10 @@ pub(super) fn pane_labels(
     shown: &[Kline],
     plot_height: f32,
     slot: f32,
+    zoom: f32,
     style: &CanvasStyle,
 ) -> Vec<(f64, String, bool)> {
-    let (low, high) = pane_range(pine, visible, shown, plot_height, slot);
+    let (low, high) = pane_range(pine, visible, shown, plot_height, slot, zoom);
     let y = |value: f64| (f64::from(plot_height) * (high - value) / (high - low)) as f32;
     // A pane is short: it keeps at least two labels, closer together if it must.
     let mut gap = style.price_label_gap();
@@ -532,13 +555,15 @@ fn room_shares(room: crate::ui::pine::geometry::ScriptRoom, height: f32) -> (f64
 
 /// The values at the bottom and top of a script pane `height` points high with `slot` points
 /// from bar to bar: what the script draws and the chart prices it hangs things off, padded, with
-/// room past them for its markers and labels.
+/// room past them for its markers and labels; then `zoom` times that span about its centre (the
+/// pane's own vertical zoom, `PaneLayout::zoom`).
 fn pane_range(
     pine: &VisualOutput,
     visible: VisibleBars,
     shown: &[Kline],
     height: f32,
     slot: f32,
+    zoom: f32,
 ) -> (f64, f64) {
     use crate::ui::pine::geometry::{
         label_room, marker_room, pane_domain, shown_labels, shown_markers,
@@ -553,7 +578,20 @@ fn pane_range(
     let fit = (spare / (above + below)).min(1.0);
     let (above, below) = (above * fit, below * fit);
     let total = (high - low) / (1.0 - above - below);
-    (low - total * below, high + total * above)
+    zoomed((low - total * below, high + total * above), zoom)
+}
+
+/// `range` shown `zoom` times as wide about its centre. A zoom that is not a usable number leaves
+/// the range as it is.
+fn zoomed((low, high): (f64, f64), zoom: f32) -> (f64, f64) {
+    let (least, most) = crate::model::pine::instance::PANE_ZOOM_LIMITS;
+    if !zoom.is_finite() || zoom <= 0.0 || (zoom - 1.0).abs() < f32::EPSILON {
+        return (low, high);
+    }
+    let zoom = f64::from(zoom.clamp(least, most));
+    let centre = (low + high) / 2.0;
+    let half = (high - low) / 2.0 * zoom;
+    (centre - half, centre + half)
 }
 
 /// The value scale of a script pane, fitted to what the script draws over the `visible` bars.
@@ -563,8 +601,9 @@ pub(super) fn pane_scale(
     shown: &[Kline],
     plot: Rect,
     slot: f32,
+    zoom: f32,
 ) -> PriceScale {
-    let (low, high) = pane_range(pine, visible, shown, plot.height(), slot);
+    let (low, high) = pane_range(pine, visible, shown, plot.height(), slot, zoom);
     PriceScale::linear(low, high, plot.top(), plot.height())
 }
 
@@ -577,9 +616,20 @@ pub(super) fn readable_pane_scale(
     price_plot: Rect,
     pane: Rect,
     slot: f32,
+    zoom: f32,
 ) -> Option<PriceScale> {
-    (shows_values(pane) && crate::ui::pine::geometry::pane_has_scale(pine, visible, shown))
-        .then(|| pane_scale(pine, visible, shown, pane_plot(price_plot, pane), slot))
+    (shows_values(pane) && crate::ui::pine::geometry::pane_has_scale(pine, visible, shown)).then(
+        || {
+            pane_scale(
+                pine,
+                visible,
+                shown,
+                pane_plot(price_plot, pane),
+                slot,
+                zoom,
+            )
+        },
+    )
 }
 
 /// The crosshair's tag for a value in the pane of `pine`: in the script's declared format. A
@@ -622,14 +672,15 @@ pub(super) fn draw_script_pane(
     tick_xs: &[f32],
     pointer: Option<Pos2>,
     removal_click: Option<Pos2>,
+    zoom: f32,
 ) -> DrawnPane {
     let plot = pane_plot(price_plot, pane);
     if plot.height() <= 1.0 {
         return DrawnPane::default();
     }
-    let scale = pane_scale(pine, visible, shown, plot, slot_width);
+    let scale = pane_scale(pine, visible, shown, plot, slot_width, zoom);
     let y_for = |value: f64| scale.y(value);
-    let labels = pane_labels(pine, visible, shown, plot.height(), slot_width, style);
+    let labels = pane_labels(pine, visible, shown, plot.height(), slot_width, zoom, style);
     if let Some(grid) = style.vertical_grid {
         for x in tick_xs {
             if *x >= plot.left() && *x <= plot.right() {
@@ -709,4 +760,24 @@ pub(super) struct DrawnPane {
     pub tables: Vec<Rect>,
     /// This frame's removing click landed on the script.
     pub removal_hit: bool,
+}
+
+#[cfg(test)]
+mod zoom_tests {
+    use super::zoomed;
+
+    #[test]
+    fn a_zoom_widens_or_narrows_the_range_about_its_centre() {
+        assert_eq!(zoomed((20.0, 80.0), 2.0), (-10.0, 110.0));
+        assert_eq!(zoomed((20.0, 80.0), 0.5), (35.0, 65.0));
+        assert_eq!(zoomed((20.0, 80.0), 1.0), (20.0, 80.0));
+    }
+
+    #[test]
+    fn an_unusable_zoom_leaves_the_range_and_a_wild_one_is_held_in_bounds() {
+        assert_eq!(zoomed((20.0, 80.0), f32::NAN), (20.0, 80.0));
+        assert_eq!(zoomed((20.0, 80.0), 0.0), (20.0, 80.0));
+        // A thousand times is held at twenty: 600 either side of 50.
+        assert_eq!(zoomed((20.0, 80.0), 1000.0), (-550.0, 650.0));
+    }
 }

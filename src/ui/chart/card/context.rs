@@ -41,7 +41,7 @@ pub(super) fn spot(at: Pos2, regions: &Regions, panes: &[Rect]) -> Option<Spot> 
         Region::Plot => Some(Spot::Plot),
         Region::PriceAxis => Some(Spot::PriceAxis),
         Region::TimeAxis => Some(Spot::TimeAxis),
-        Region::Pane => panes
+        Region::Pane | Region::PaneAxis => panes
             .iter()
             .position(|pane| pane.contains(at))
             .map(Spot::Pane),
@@ -259,6 +259,31 @@ mod tests {
         assert_eq!(
             spot(pos2(100.0, 400.0), &regions, &panes),
             Some(Spot::Pane(1))
+        );
+    }
+
+    #[test]
+    fn a_panes_value_axis_is_its_own_region_above_or_under_the_chart() {
+        // A pane above the price chart (0..100), the price chart (100..400), a pane under it.
+        let regions = Regions {
+            plot: Rect::from_min_max(pos2(0.0, 100.0), pos2(440.0, 380.0)),
+            main: Rect::from_min_max(pos2(0.0, 100.0), pos2(500.0, 400.0)),
+            chart: Rect::from_min_max(pos2(0.0, 0.0), pos2(500.0, 500.0)),
+        };
+        // The axis of the pane above is that pane's, not the price chart's.
+        assert_eq!(regions.of(pos2(470.0, 50.0)), Region::PaneAxis);
+        assert_eq!(regions.of(pos2(100.0, 50.0)), Region::Pane);
+        assert_eq!(regions.of(pos2(470.0, 450.0)), Region::PaneAxis);
+        assert_eq!(regions.of(pos2(100.0, 450.0)), Region::Pane);
+        assert_eq!(regions.of(pos2(470.0, 200.0)), Region::PriceAxis);
+        // A right click on a pane's axis opens that pane's menu.
+        let panes = [
+            Rect::from_min_max(pos2(0.0, 0.0), pos2(500.0, 100.0)),
+            Rect::from_min_max(pos2(0.0, 400.0), pos2(500.0, 500.0)),
+        ];
+        assert_eq!(
+            spot(pos2(470.0, 50.0), &regions, &panes),
+            Some(Spot::Pane(0))
         );
     }
 

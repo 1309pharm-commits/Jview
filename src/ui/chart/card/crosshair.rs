@@ -122,6 +122,7 @@ impl ChartCard {
                         plot,
                         pane,
                         slot_width,
+                        self.pane_zoom(id),
                     )?;
                     let y = scale.y(value);
                     pane.y_range()

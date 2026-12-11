@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 6,
+    "text": {
+      "en": "Each indicator pane's scale can be stretched: drag the pane's value axis up or down, and double-click it to fit the values again. Dragging it no longer moves the price chart instead.",
+      "de": "Die Skala jedes Indikatorbereichs lässt sich strecken: Die Werteachse des Bereichs nach oben oder unten ziehen, ein Doppelklick passt die Werte wieder ein. Das Ziehen verschiebt nicht mehr stattdessen den Kurschart.",
+      "es": "La escala de cada panel de indicador se puede estirar: arrastra el eje de valores del panel hacia arriba o abajo y haz doble clic para volver a ajustar los valores. Arrastrarlo ya no mueve el gráfico de precios.",
+      "hi": "हर इंडिकेटर पेन का स्केल अब खींचा जा सकता है: पेन की वैल्यू एक्सिस को ऊपर या नीचे खींचें, और वैल्यू फिर से फिट करने के लिए डबल-क्लिक करें। इसे खींचने से अब प्राइस चार्ट नहीं हिलता।",
+      "ru": "Шкалу каждой панели индикатора можно растягивать: потяните её ось значений вверх или вниз, а двойной щелчок снова подгонит значения. Перетаскивание больше не двигает вместо этого ценовой график.",
+      "zh": "每个指标窗格的刻度都可以拉伸：上下拖动窗格的数值轴，双击即可重新适配数值。拖动它不再误动价格图。"
+    }
+  }
+]

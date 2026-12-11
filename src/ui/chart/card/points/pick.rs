@@ -93,6 +93,7 @@ impl ChartCard {
                     &layout.bars[view.start..view.end],
                     plot,
                     view.slot_width,
+                    layout.pane_specs.get(index).map_or(1.0, |spec| spec.zoom),
                 );
                 Some(Surface { rect: plot, scale })
             }
