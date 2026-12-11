@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 5,
+    "text": {
+      "en": "Korean text draws in every language instead of empty boxes: the app reads the system's Korean font.",
+      "de": "Koreanischer Text wird in jeder Sprache gezeichnet statt als leere Kästchen: Die App liest die koreanische Schrift des Systems.",
+      "es": "El texto en coreano se dibuja en cualquier idioma en lugar de cuadros vacíos: la app usa la fuente coreana del sistema.",
+      "hi": "कोरियाई टेक्स्ट अब हर भाषा में खाली डिब्बों की जगह दिखता है: ऐप सिस्टम का कोरियाई फ़ॉन्ट पढ़ता है।",
+      "ru": "Корейский текст теперь отображается на любом языке вместо пустых квадратов: приложение берёт корейский шрифт системы.",
+      "zh": "韩文在任何界面语言下都能正常显示，不再是空方框：应用会读取系统的韩文字体。"
+    }
+  }
+]

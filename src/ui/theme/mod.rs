@@ -590,7 +590,8 @@ pub const SYSTEM_ACCENT: Color32 = Color32::from_rgb(10, 132, 255);
 /// fallbacks, and a machine without SF Mono simply keeps them. STIX Two Math and Apple Symbols go last
 /// in both families so characters the others lack — "𝓑𝓾𝔂" and other math alphanumerics, arrows,
 /// geometric shapes — draw instead of showing tofu squares. A language written in Han characters adds
-/// the system's font for them, and the languages' own names have a bundled one (`cjk`). Devanagari
+/// the system's font for them, and the languages' own names have a bundled one (`cjk`). Hangul draws
+/// from the system's Korean font in every language (`cjk::hangul_font`). Devanagari
 /// (Hindi) has a bundled font, whatever the language, so a name typed in it draws too.
 fn base_fonts() -> egui::FontDefinitions {
     let mut fonts = egui::FontDefinitions::default();
@@ -650,6 +651,19 @@ fn base_fonts() -> egui::FontDefinitions {
     // characters come from the copy bundled in the APK, in the same place in the chain.
     #[cfg(target_os = "android")]
     add_han_fallback(&mut fonts);
+    // Hangul in any language: after the Han font, so a Chinese interface keeps its own Han forms.
+    if let Some(data) = cjk::hangul_font(INTER) {
+        fonts
+            .font_data
+            .insert("hangul".to_owned(), std::sync::Arc::new(data));
+        for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace] {
+            fonts
+                .families
+                .entry(family)
+                .or_default()
+                .push("hangul".to_owned());
+        }
+    }
     add_language_names_fallback(&mut fonts);
     add_devanagari_fallback(&mut fonts);
     add_symbol_fallback(&mut fonts);
