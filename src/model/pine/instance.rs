@@ -123,7 +123,15 @@ pub struct PaneLayout {
         skip_serializing_if = "std::ops::Not::not"
     )]
     pub above: bool,
+    /// How much of the pane's fitted range it shows, about the range's centre: 2 shows twice the
+    /// span (the lines flatter), 0.5 half (taller). Set by dragging the pane's value axis; `None`
+    /// is the fitted range, which a double click on that axis returns to.
+    #[serde(default, rename = "pane_zoom", skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<f32>,
 }
+
+/// The narrowest and widest a pane's zoom goes: a twentieth of the fitted span to twenty times it.
+pub const PANE_ZOOM_LIMITS: (f32, f32) = (0.05, 20.0);
 
 impl PineInstance {
     pub fn new(id: u64, script_id: Option<String>, name: &str, source: &str) -> Self {
@@ -234,6 +242,7 @@ mod tests {
                 collapsed: true,
                 share: None,
                 above: false,
+                zoom: None,
             }
         );
         let minimal: PineInstance =
@@ -248,13 +257,16 @@ mod tests {
         assert!(json.get("pane").is_none(), "no nested object: {json}");
         // A pane under the chart, the default, writes nothing, so older builds read it unchanged.
         assert!(json.get("pane_above").is_none(), "{json}");
+        assert!(json.get("pane_zoom").is_none(), "{json}");
         assert_eq!(
             serde_json::from_value::<PineInstance>(json).unwrap(),
             instance
         );
         instance.pane.above = true;
+        instance.pane.zoom = Some(1.5);
         let json = serde_json::to_value(&instance).unwrap();
         assert_eq!(json["pane_above"], true);
+        assert_eq!(json["pane_zoom"], 1.5);
         assert_eq!(
             serde_json::from_value::<PineInstance>(json).unwrap(),
             instance

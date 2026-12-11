@@ -457,6 +457,7 @@ fn spec(id: u64, collapsed: bool) -> PaneSpec {
         collapsed,
         share: None,
         above: false,
+        zoom: 1.0,
     }
 }
 
@@ -531,6 +532,7 @@ fn sized(id: u64, share: f32) -> PaneSpec {
         collapsed: false,
         share: Some(share),
         above: false,
+        zoom: 1.0,
     }
 }
 

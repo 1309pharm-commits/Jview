@@ -354,6 +354,8 @@ impl ChartCard {
         } else {
             self.hold = Default::default();
         }
+        // The panes' scripts in drawn order; a copy, as the gestures below edit the card.
+        let pane_ids: Vec<u64> = layout.pane_specs.iter().map(|pane| pane.id).collect();
         let navigation = navigation::Navigation {
             regions,
             shown: view
@@ -379,10 +381,12 @@ impl ChartCard {
                 || (replay.selecting && self.pick_kind == overlay::PickKind::LogsRange),
             picking,
             response,
+            pane_rects: &layout.pane_rects,
+            pane_ids: &pane_ids,
         };
         drawing.escape_consumed |= self.handle_input(ui, &navigation);
         self.set_marker_cursor(ui.ctx());
-        self.handle_axis_double_click(response, &regions);
+        self.handle_axis_double_click(response, &regions, (&layout.pane_rects, &pane_ids));
         regions
     }
 
@@ -453,7 +457,9 @@ pub(super) fn report_hover(
         .pane_rects
         .iter()
         .zip(&layout.pane_outputs)
-        .find(|(pane, _)| plot.x_range().contains(position.x) && pane.contains(position));
+        .zip(&layout.pane_specs)
+        .map(|((pane, output), spec)| (pane, output, spec.zoom))
+        .find(|(pane, _, _)| plot.x_range().contains(position.x) && pane.contains(position));
     if !on_plot && on_pane.is_none() {
         return;
     }
@@ -467,15 +473,21 @@ pub(super) fn report_hover(
     if on_plot {
         pointer.hover_level = Some(HoverLevel::Price(view.scale.price(position.y)));
         pointer.hover_anchor = Some(projection.bar_anchor(position, MagnetMode::Off).0);
-    } else if let Some((pane, (id, pine))) = on_pane {
+    } else if let Some((pane, (id, pine), zoom)) = on_pane {
         let shown = &layout.bars[view.start..view.end];
-        pointer.hover_level =
-            readable_pane_scale(pine, view.visible, shown, plot, *pane, view.slot_width).map(
-                |scale| HoverLevel::Pane {
-                    id: *id,
-                    value: scale.price(position.y),
-                },
-            );
+        pointer.hover_level = readable_pane_scale(
+            pine,
+            view.visible,
+            shown,
+            plot,
+            *pane,
+            view.slot_width,
+            zoom,
+        )
+        .map(|scale| HoverLevel::Pane {
+            id: *id,
+            value: scale.price(position.y),
+        });
     }
 }
 

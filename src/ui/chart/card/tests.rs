@@ -242,7 +242,7 @@ fn a_script_panes_scale_makes_room_for_its_markers() {
             markers: vec![marker(MarkerLocation::Absolute), marker(location)],
             ..VisualOutput::default()
         };
-        super::scripts::pane_scale(&pine, visible, &[], plot, 6.0).y(20.0)
+        super::scripts::pane_scale(&pine, visible, &[], plot, 6.0, 1.0).y(20.0)
     };
     // Half of a huge square and 3 points, past the usual padding on each side.
     let roomy = under_top(MarkerLocation::Absolute);

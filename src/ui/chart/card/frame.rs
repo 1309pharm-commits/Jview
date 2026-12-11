@@ -352,7 +352,9 @@ impl ChartCard {
                 for text in self.overlay_tag_texts(bars, &view, chart_type) {
                     widest = widest.max(measure(&text));
                 }
-                for (pane_rect, (_, pine)) in pane_rects.iter().zip(&pane_outputs) {
+                for ((pane_rect, (_, pine)), spec) in
+                    pane_rects.iter().zip(&pane_outputs).zip(&pane_specs)
+                {
                     let height = (pane_rect.height() - 16.0).max(0.0);
                     for (_, label, bold) in pane_labels(
                         pine,
@@ -360,6 +362,7 @@ impl ChartCard {
                         &bars[view.start..view.end],
                         height,
                         view.slot_width,
+                        spec.zoom,
                         style,
                     ) {
                         widest = widest.max(measure_as(&label, bold));
@@ -880,6 +883,7 @@ impl ChartCard {
                     &tick_xs,
                     pointer,
                     removal_click,
+                    layout.pane_specs.get(index).map_or(1.0, |spec| spec.zoom),
                 );
                 if drawn.removal_hit && *id != PREVIEW_INSTANCE {
                     overlays.remove_indicator(IndicatorKey::Script(*id));

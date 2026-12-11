@@ -660,6 +660,8 @@ pub struct PaneSpec {
     pub share: Option<f32>,
     /// The pane stands above the price chart (see [`above_count`]).
     pub above: bool,
+    /// How much of its fitted range the pane shows (`PaneLayout::zoom`); 1 is the fitted range.
+    pub zoom: f32,
 }
 
 impl PaneSpec {
@@ -670,6 +672,7 @@ impl PaneSpec {
             collapsed: layout.collapsed,
             share: layout.share,
             above: layout.above,
+            zoom: layout.zoom.unwrap_or(1.0),
         }
     }
 }
