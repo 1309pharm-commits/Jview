@@ -697,7 +697,9 @@ pub(super) fn apply_settings_host_actions(
                     .filter(|alert| alert.webhook_endpoint_ids.contains(&id))
                 {
                     let mut updated = alert.clone();
-                    updated.webhook_endpoint_ids.retain(|endpoint| *endpoint != id);
+                    updated
+                        .webhook_endpoint_ids
+                        .retain(|endpoint| *endpoint != id);
                     let _ = env.store.enqueue_alert_command(&AlertRuntimeCommand::new(
                         AlertRuntimeCommandPayload::Save {
                             alert: Box::new(updated),
@@ -713,7 +715,9 @@ pub(super) fn apply_settings_host_actions(
                 {
                     let mut next = env.subscriptions.to_vec();
                     for subscription in &mut next {
-                        subscription.webhook_endpoint_ids.retain(|endpoint| *endpoint != id);
+                        subscription
+                            .webhook_endpoint_ids
+                            .retain(|endpoint| *endpoint != id);
                     }
                     let _ = env.store.replace_pine_subscriptions(&next);
                     if let Ok(mut pine) = env.pine_host.lock() {

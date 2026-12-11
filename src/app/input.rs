@@ -34,7 +34,9 @@ pub fn typed_events() -> Vec<eframe::egui::Event> {
         });
     }
     if !typed.is_empty() {
-        events.push(eframe::egui::Event::Ime(eframe::egui::ImeEvent::Commit(typed)));
+        events.push(eframe::egui::Event::Ime(eframe::egui::ImeEvent::Commit(
+            typed,
+        )));
     }
     events
 }
@@ -61,7 +63,10 @@ fn typed_since_last_frame() -> Option<(String, usize)> {
     let (typed, deleted) = if now.len() >= last.len() && now.starts_with(last.as_str()) {
         (now[last.len()..].to_owned(), 0)
     } else if now.len() < last.len() {
-        (String::new(), last.chars().count().saturating_sub(now.chars().count()))
+        (
+            String::new(),
+            last.chars().count().saturating_sub(now.chars().count()),
+        )
     } else {
         // The text changed in the middle (a selection was replaced): take the whole new field and
         // let egui's field reconcile it. Sending the difference would land in the wrong place.

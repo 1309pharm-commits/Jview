@@ -23443,3 +23443,7 @@ msgstr "हर बार का वॉल्यूम अपने अलग प
 #: src/model/pine/bundled/mod.rs
 msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
 msgstr "हर बार का वॉल्यूम एक कॉलम के रूप में दिखाता है, जिसका रंग इस पर निर्भर है कि बार ऊपर बंद हुआ या नीचे, साथ में उसका मूविंग एवरेज। प्राइस चार्ट के अंदर दिखने वाले वॉल्यूम के विपरीत, इसका पेन चार्ट के ऊपर या नीचे ले जाया, समेटा और छोटा-बड़ा किया जा सकता है।"
+
+#: src/model/pine/bundled/mod.rs
+msgid "Volume Pane"
+msgstr "वॉल्यूम पेन"

@@ -25020,3 +25020,7 @@ msgstr ""
 #: src/model/pine/bundled/mod.rs
 msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
 msgstr ""
+
+#: src/model/pine/bundled/mod.rs
+msgid "Volume Pane"
+msgstr ""

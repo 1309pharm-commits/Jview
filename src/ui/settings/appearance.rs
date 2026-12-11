@@ -230,7 +230,10 @@ pub fn daily_change(ui: &mut egui::Ui, current: DailyChange) -> Option<DailyChan
 /// The window layout card: one native window per tab, or the phone's one page and three tabs.
 /// Returns the choice made this frame. A change applies at the next start, since the two layouts
 /// need opposite root viewports.
-pub fn layout(ui: &mut egui::Ui, current: crate::model::ui_mode::UiMode) -> Option<crate::model::ui_mode::UiMode> {
+pub fn layout(
+    ui: &mut egui::Ui,
+    current: crate::model::ui_mode::UiMode,
+) -> Option<crate::model::ui_mode::UiMode> {
     use crate::model::ui_mode::UiMode;
     ui.add_space(22.0);
     let labels: Vec<String> = UiMode::ALL

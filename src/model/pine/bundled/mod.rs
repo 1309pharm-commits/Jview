@@ -253,7 +253,7 @@ pub static ALL: [BundledIndicator; 22] = [
     ),
     indicator!(
         "volume-pane",
-        tr_noop!("Volume"),
+        tr_noop!("Volume Pane"),
         VolumeFlow,
         false,
         tr_noop!("Each bar's volume in a pane of its own, with a moving average."),

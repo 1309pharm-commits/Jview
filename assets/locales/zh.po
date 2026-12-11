@@ -23137,3 +23137,7 @@ msgstr "每根K线的成交量显示在独立的窗格中，并附带移动平�
 #: src/model/pine/bundled/mod.rs
 msgid "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
 msgstr "将每根K线的成交量绘制为柱状图，按K线收涨或收跌着色，并附带其移动平均线。与绘制在价格图内的成交量不同，它的窗格可以移到图表上方或下方、折叠和调整高度。"
+
+#: src/model/pine/bundled/mod.rs
+msgid "Volume Pane"
+msgstr "成交量窗格"

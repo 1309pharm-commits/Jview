@@ -212,6 +212,7 @@ const EVERY_MODULE: &[&str] = &[
     "pine",
     "pine_studio",
     "platform",
+    "safe_area",
     "service",
     "store",
     "sync",
