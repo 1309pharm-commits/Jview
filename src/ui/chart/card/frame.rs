@@ -90,7 +90,10 @@ pub(super) struct FrameLayout<'a> {
     /// What the header covers of the plot's top (see `ChartCard::set_top_inset`).
     pub top_inset: f32,
     pub heights: PaneHeights,
+    /// The panes in the order they are drawn, top to bottom; the first `above` stand above the
+    /// price chart.
     pub pane_specs: Vec<PaneSpec>,
+    pub above: usize,
     pub pane_rects: Vec<Rect>,
     pub pane_outputs: Vec<(u64, &'a Arc<VisualOutput>)>,
     pub overlay_outputs: Vec<(&'a Arc<VisualOutput>, VisualOrder)>,
@@ -120,6 +123,8 @@ pub(super) struct PaneSlot<'a> {
     pub rect: Rect,
     pub collapsed: bool,
     pub maximized: bool,
+    /// The pane stands above the price chart.
+    pub above: bool,
     /// The corner the pane's legend row takes, which the pane's buttons keep clear of.
     pub legend: Rect,
     /// Where the script's tables stand in the pane.
@@ -213,7 +218,7 @@ impl ChartCard {
             data.chart_type,
         );
         let full_rect = rect;
-        let pane_outputs: Vec<(u64, &Arc<VisualOutput>)> = data
+        let mut pane_outputs: Vec<(u64, &Arc<VisualOutput>)> = data
             .outputs
             .iter()
             .filter(|(output, _, _)| !output.overlay && !line)
@@ -232,7 +237,7 @@ impl ChartCard {
         } else {
             data.outputs.iter().map(|(output, _, _)| output).collect()
         };
-        let pane_specs: Vec<PaneSpec> = pane_outputs
+        let mut pane_specs: Vec<PaneSpec> = pane_outputs
             .iter()
             .map(|(id, _)| {
                 let pane = self
@@ -246,6 +251,9 @@ impl ChartCard {
         let maximized = self
             .maximized_pane
             .filter(|id| pane_specs.iter().any(|pane| pane.id == *id));
+        // Panes in the order they are drawn: those above the price chart first.
+        let above =
+            chart::canvas::above_count(&mut pane_specs, &mut pane_outputs, maximized.is_some());
         let time_axis_height = style.time_axis_height();
         // What stays above a maximized pane: the header, drawn over the card's top, and the time
         // axis under it.
@@ -255,22 +263,38 @@ impl ChartCard {
             maximized,
             top_inset + time_axis_height,
         );
-        let pane_total: f32 = heights.panes.iter().sum();
-        let pane_area_top = rect.max.y - pane_total;
-        let rect = Rect::from_min_max(rect.min, Pos2::new(rect.max.x, pane_area_top));
-        let mut pane_top = pane_area_top;
-        let pane_rects: Vec<Rect> = heights
-            .panes
-            .iter()
-            .map(|height| {
-                let pane = Rect::from_min_max(
-                    Pos2::new(rect.min.x, pane_top),
-                    Pos2::new(rect.max.x, pane_top + height),
-                );
-                pane_top += height;
-                pane
-            })
-            .collect();
+        // Panes above the price chart stand under the header, which then covers none of the price
+        // chart: the price chart's legend and scale start at its own top.
+        let above_total: f32 = heights.panes[..above].iter().sum();
+        let below_total: f32 = heights.panes[above..].iter().sum();
+        let above_top = if above > 0 {
+            (rect.min.y + top_inset).min(rect.max.y)
+        } else {
+            rect.min.y
+        };
+        let pane_area_top = rect.max.y - below_total;
+        let main_top = (above_top + above_total).min(pane_area_top);
+        let top_inset = if above > 0 { 0.0 } else { top_inset };
+        let pane_column = |from: f32, heights: &[f32]| {
+            let mut pane_top = from;
+            heights
+                .iter()
+                .map(|height| {
+                    let pane = Rect::from_min_max(
+                        Pos2::new(rect.min.x, pane_top),
+                        Pos2::new(rect.max.x, pane_top + height),
+                    );
+                    pane_top += height;
+                    pane
+                })
+                .collect::<Vec<Rect>>()
+        };
+        let mut pane_rects = pane_column(above_top, &heights.panes[..above]);
+        pane_rects.extend(pane_column(pane_area_top, &heights.panes[above..]));
+        let rect = Rect::from_min_max(
+            Pos2::new(rect.min.x, main_top),
+            Pos2::new(rect.max.x, pane_area_top),
+        );
         let plot_bottom = (rect.max.y - time_axis_height).max(rect.min.y);
         // Under a maximized pane the price chart has no height: what is above its time axis is
         // the header's, and takes none of the price chart's input.
@@ -372,6 +396,7 @@ impl ChartCard {
             top_inset,
             heights,
             pane_specs,
+            above,
             pane_rects,
             pane_outputs,
             overlay_outputs,
@@ -818,6 +843,17 @@ impl ChartCard {
                     );
                 }
             }
+            if index + 1 == layout.above
+                && let Some(separator) = style.separator
+            {
+                // The line between the last pane above the price chart and the price chart.
+                canvas::horizontal(
+                    painter,
+                    (pane_rect.left(), pane_rect.right()),
+                    pane_rect.bottom(),
+                    separator,
+                );
+            }
             // A strip (folded, or squeezed beside a maximized pane) has no room for a chart. A
             // script that still waits for its inputs has drawn nothing: not even a scale.
             let mut pane_tables = Vec::new();
@@ -876,6 +912,7 @@ impl ChartCard {
                         rect: *pane_rect,
                         collapsed,
                         maximized,
+                        above: index < layout.above,
                         legend: reach,
                         tables: &pane_tables,
                     },

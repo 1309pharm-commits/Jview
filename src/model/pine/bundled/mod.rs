@@ -58,7 +58,7 @@ macro_rules! indicator {
 }
 
 /// Every bundled indicator: overlays first, then the ones with a pane of their own.
-pub static ALL: [BundledIndicator; 21] = [
+pub static ALL: [BundledIndicator; 22] = [
     indicator!(
         "ichimoku-cloud",
         tr_noop!("Ichimoku Cloud"),
@@ -250,6 +250,17 @@ pub static ALL: [BundledIndicator; 21] = [
             "Wilder's Average True Range, in price units or as a percent of the close. It measures volatility, not direction, and is widely used to size stops and positions."
         ),
         ["average true range", "true range"]
+    ),
+    indicator!(
+        "volume-pane",
+        tr_noop!("Volume Pane"),
+        VolumeFlow,
+        false,
+        tr_noop!("Each bar's volume in a pane of its own, with a moving average."),
+        tr_noop!(
+            "Draws every bar's volume as a column, coloured by whether the bar closed up or down, with a moving average of it. Unlike the volume drawn inside the price chart, its pane can be moved above or below the chart, folded and resized."
+        ),
+        ["vol", "volume pane", "volume bars"]
     ),
     indicator!(
         "obv",

@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "new",
+    "rank": 6,
+    "text": {
+      "en": "An indicator pane can move above the price chart: Move pane up on the first pane under the chart puts it on top, and Move pane down brings it back.",
+      "de": "Ein Indikatorbereich kann über den Kurschart wandern: „Bereich nach oben“ beim ersten Bereich unter dem Chart setzt ihn darüber, „Bereich nach unten“ holt ihn zurück.",
+      "es": "Un panel de indicador puede ir encima del gráfico de precios: Subir panel en el primer panel bajo el gráfico lo pone arriba, y Bajar panel lo devuelve.",
+      "hi": "इंडिकेटर पेन अब प्राइस चार्ट के ऊपर जा सकता है: चार्ट के नीचे वाले पहले पेन पर पेन ऊपर करें उसे ऊपर रखता है, और पेन नीचे करें उसे वापस लाता है।",
+      "ru": "Панель индикатора можно поднять над ценовым графиком: «Переместить панель вверх» у первой панели под графиком ставит её наверх, а «Переместить панель вниз» возвращает обратно.",
+      "zh": "指标窗格可以移到价格图上方：在图表下方第一个窗格上点「上移窗格」即可放到顶部，点「下移窗格」移回。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 4,
+    "text": {
+      "en": "A bundled Volume indicator draws volume in a pane of its own, which can be moved, folded and resized like any other pane.",
+      "de": "Ein mitgelieferter Volumen-Indikator zeichnet das Volumen in einem eigenen Bereich, der sich wie jeder andere verschieben, einklappen und in der Höhe ändern lässt.",
+      "es": "Un indicador de Volumen incluido dibuja el volumen en un panel propio, que se puede mover, plegar y redimensionar como cualquier otro.",
+      "hi": "एक बिल्ट-इन वॉल्यूम इंडिकेटर वॉल्यूम को अपने अलग पेन में दिखाता है, जिसे बाकी पेन की तरह ले जाया, समेटा और छोटा-बड़ा किया जा सकता है।",
+      "ru": "Встроенный индикатор «Объём» рисует объём на отдельной панели, которую можно перемещать, сворачивать и менять по высоте, как любую другую.",
+      "zh": "内置的成交量指标在独立窗格中绘制成交量，可以像其他窗格一样移动、折叠和调整高度。"
+    }
+  }
+]

@@ -1,0 +1,53 @@
+# Jview fork only: a Windows x64 build of each push to main, kept as an artifact to download from the
+# run's page. The upstream project builds Windows only from a signed release tag (release.yml), and
+# this fork pushes no tags, so this is how its Windows executable is made. It is not signed: Windows
+# SmartScreen may warn the first time it is opened.
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Keep in step with ci.yml.
+  RUST_TOOLCHAIN: "1.100.0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build Windows x64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: windows-build
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Build the release executable
+        shell: bash
+        run: cargo build --release --locked
+
+      - name: Gather the executable
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp target/release/degenview.exe dist/Jview.exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Jview-windows-x64
+          path: dist/Jview.exe
+          retention-days: 30

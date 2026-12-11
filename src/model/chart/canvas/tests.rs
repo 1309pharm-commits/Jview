@@ -456,6 +456,7 @@ fn spec(id: u64, collapsed: bool) -> PaneSpec {
         id,
         collapsed,
         share: None,
+        above: false,
     }
 }
 
@@ -529,6 +530,7 @@ fn sized(id: u64, share: f32) -> PaneSpec {
         id,
         collapsed: false,
         share: Some(share),
+        above: false,
     }
 }
 
@@ -783,4 +785,76 @@ fn inputs_are_written_only_with_titles() {
     assert!(!canvas.applies(StatusItem::Inputs));
     assert!(!canvas.writes(StatusItem::Inputs));
     assert!(canvas.writes(StatusItem::Values));
+}
+
+// MARK: Panes above the price chart
+
+fn above(id: u64) -> PaneSpec {
+    PaneSpec {
+        above: true,
+        ..spec(id, false)
+    }
+}
+
+#[test]
+fn panes_above_the_chart_come_first_each_group_in_script_order() {
+    let mut specs = vec![spec(1, false), above(2), spec(3, false), above(4)];
+    let mut ids = vec![1, 2, 3, 4];
+    assert_eq!(above_count(&mut specs, &mut ids, false), 2);
+    assert_eq!(ids, vec![2, 4, 1, 3]);
+    assert_eq!(specs.iter().map(|s| s.id).collect::<Vec<_>>(), ids);
+}
+
+#[test]
+fn a_maximized_pane_leaves_no_pane_above_the_chart() {
+    let mut specs = vec![spec(1, false), above(2)];
+    let mut ids = vec![1, 2];
+    assert_eq!(above_count(&mut specs, &mut ids, true), 0);
+    // The order is still the drawn one, so indices agree with the rectangles.
+    assert_eq!(ids, vec![2, 1]);
+}
+
+#[test]
+fn dragging_under_a_pane_above_trades_height_with_the_price_chart() {
+    let total = 1000.0;
+    let panes = vec![above(1), spec(2, false)];
+    let start = split_panes(total, &panes, None, AXIS);
+    let shares = drag_divider_above(total, &start, &panes, 1, 0, 50.0);
+    let grown = shares.iter().find(|(id, _)| *id == 1).unwrap().1 * total;
+    assert!((grown - (start.panes[0] + 50.0)).abs() < 0.01);
+    // The pane under the chart keeps its height: only the price chart gave way.
+    let kept = shares.iter().find(|(id, _)| *id == 2).unwrap().1 * total;
+    assert!((kept - start.panes[1]).abs() < 0.01);
+}
+
+#[test]
+fn dragging_between_two_panes_above_trades_height_between_them() {
+    let total = 1000.0;
+    let panes = vec![above(1), above(2)];
+    let start = split_panes(total, &panes, None, AXIS);
+    let shares = drag_divider_above(total, &start, &panes, 2, 0, -20.0);
+    let first = shares.iter().find(|(id, _)| *id == 1).unwrap().1 * total;
+    let second = shares.iter().find(|(id, _)| *id == 2).unwrap().1 * total;
+    assert!((first - (start.panes[0] - 20.0)).abs() < 0.01);
+    assert!((second - (start.panes[1] + 20.0)).abs() < 0.01);
+}
+
+#[test]
+fn a_pane_under_the_chart_has_no_line_of_its_own_below_it() {
+    let total = 1000.0;
+    let panes = vec![above(1), spec(2, false)];
+    let start = split_panes(total, &panes, None, AXIS);
+    assert!(drag_divider_above(total, &start, &panes, 1, 1, 10.0).is_empty());
+}
+
+#[test]
+fn the_line_over_the_first_pane_under_the_chart_trades_with_the_chart_not_a_pane_above() {
+    let total = 1000.0;
+    let panes = vec![above(1), spec(2, false)];
+    let start = split_panes(total, &panes, None, AXIS);
+    let shares = drag_divider(total, &start, &panes, 1, 30.0);
+    let pane_above = shares.iter().find(|(id, _)| *id == 1).unwrap().1 * total;
+    let grown = shares.iter().find(|(id, _)| *id == 2).unwrap().1 * total;
+    assert!((pane_above - start.panes[0]).abs() < 0.01);
+    assert!((grown - (start.panes[1] + 30.0)).abs() < 0.01);
 }

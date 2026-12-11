@@ -252,7 +252,18 @@ is inferred).
 ### Panes
 
 Pane order is the order of the scripts on the chart (`PineInstance` list), so moving a pane
-reorders that list and there is no second representation. Collapse and dragged height are the
+reorders that list and there is no second representation. A pane can also stand **above** the
+price chart (`PaneLayout::above`, saved as `pane_above`): the panes above come first in the drawn
+order (`canvas::above_count`, a stable partition, so each group keeps its scripts' order), under
+the header, which then covers none of the price chart (its legend and scale start at its own top).
+Move up on the first pane under the price chart, or Move down on the last pane above it, crosses the
+chart by switching that flag (`ChartCard::crosses_price_chart`); every other move trades places
+with the neighbour as before. A pane above is resized from the line under it
+(`canvas::drag_divider_above`), trading height with the next pane above or the price chart; a pane
+under the chart never trades with a pane above. A maximized pane ignores the flag: the chart is laid
+out as if every pane were under it. The bundled **Volume** indicator (`volume-pane`) is volume in
+such a pane, for those who want it above the chart or between other panes; the native volume stays
+drawn inside the price plot. Collapse and dragged height are the
 instance's pane layout (`PineInstance::pane`, a `PaneLayout`, stored as its `pane_collapsed` and
 `pane_share` fields and saved with the chart; the script still runs). Maximize is view state and is
 not saved. Remove is the same removal as Scripts ▸ Remove from Chart. Layout is

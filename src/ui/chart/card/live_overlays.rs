@@ -162,8 +162,10 @@ impl Overlays for LiveOverlays<'_> {
             slot.tables,
             &layout.style,
             buttons::PaneState {
-                can_move_up: slot.index > 0,
-                can_move_down: slot.index + 1 + waiting < slot.count,
+                // The first pane under the price chart moves up over it, and the last pane above
+                // it moves down under it.
+                can_move_up: slot.index > 0 || !slot.above,
+                can_move_down: slot.index + 1 + waiting < slot.count || slot.above,
                 collapsed: slot.collapsed,
                 maximized: slot.maximized,
             },
