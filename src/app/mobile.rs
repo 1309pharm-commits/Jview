@@ -146,6 +146,11 @@ impl DegenViewApp {
             self.phone_crash_sheet(ui, full, top_inset, bottom_inset, &report);
             return;
         }
+        if self.alerts_open() {
+            // The Alerts window is a window of its own on the desktop; a phone has one window, so
+            // it is a page over the app. Settings it opens lie over it in turn.
+            self.phone_alerts_sheet(ui, full, top_inset, bottom_inset);
+        }
         if settings_open {
             self.phone_settings_sheet(ui, full, top_inset);
             // A tap anywhere off the sheet closes it, as the indicator picker closes.
@@ -392,6 +397,47 @@ impl DegenViewApp {
         // rect here so its own background and scroll area land inside the rounded corner.
         let mut sheet_ui = ui.new_child(egui::UiBuilder::new().max_rect(sheet));
         self.phone_settings(&mut sheet_ui);
+    }
+
+    /// The Alerts window's page, over the whole app between the system bars, with a close button
+    /// in its title row.
+    fn phone_alerts_sheet(
+        &mut self,
+        ui: &mut egui::Ui,
+        full: egui::Rect,
+        top_inset: f32,
+        bottom_inset: f32,
+    ) {
+        let page = egui::Rect::from_min_max(
+            egui::pos2(full.left(), full.top() + top_inset),
+            egui::pos2(full.right(), full.bottom() - bottom_inset),
+        );
+        ui.painter().rect_filled(page, 0.0, theme::background());
+        // Taps meant for the pages under it land on this instead.
+        ui.interact(
+            page,
+            egui::Id::unique("phone_alerts_page"),
+            egui::Sense::click(),
+        );
+        let title = egui::Rect::from_min_size(page.min, egui::vec2(page.width(), 44.0));
+        ui.painter().text(
+            title.left_center() + egui::vec2(16.0, 0.0),
+            egui::Align2::LEFT_CENTER,
+            tr!("Alerts"),
+            egui::FontId::proportional(kit::size::TITLE2),
+            theme::text_primary(),
+        );
+        let close = egui::Rect::from_center_size(
+            title.right_center() - egui::vec2(26.0, 0.0),
+            egui::Vec2::splat(36.0),
+        );
+        if kit::dialog::close_button(ui, egui::Id::unique("phone_alerts_close"), close).clicked() {
+            self.close_alerts();
+        }
+        let body = egui::Rect::from_min_max(egui::pos2(page.left(), title.bottom()), page.max);
+        let mut body_ui = ui.new_child(egui::UiBuilder::new().max_rect(body));
+        body_ui.set_clip_rect(body);
+        self.phone_alerts(&mut body_ui);
     }
 
     /// What the app saw when it last stopped: the panic's message, where it happened and the

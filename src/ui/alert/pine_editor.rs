@@ -226,6 +226,7 @@ pub fn show(
     input: &PineAlertEditorInput,
 ) -> Option<PineAlertEditorOutcome> {
     let mut outcome = None;
+    let width = sheet::fit(ctx, WIDTH);
     sheet::show(ctx, Id::unique("pine-alert-editor"), WIDTH, |ui| {
         ui.spacing_mut().item_spacing = Vec2::ZERO;
         egui::ScrollArea::vertical()
@@ -236,13 +237,13 @@ pub fn show(
                 egui::Frame::new()
                     .inner_margin(egui::Margin::same(INSET as i8))
                     .show(ui, |ui| {
-                        ui.set_width(WIDTH - INSET * 2.0);
+                        ui.set_width(width - INSET * 2.0);
                         if let Some(asked) = form(ui, state, input) {
                             outcome = Some(asked);
                         }
                     });
             });
-        let (line, _) = ui.allocate_exact_size(vec2(WIDTH, 1.0), Sense::hover());
+        let (line, _) = ui.allocate_exact_size(vec2(width, 1.0), Sense::hover());
         ui.painter().hline(
             line.x_range(),
             line.center().y,
@@ -251,7 +252,7 @@ pub fn show(
         egui::Frame::new()
             .inner_margin(egui::Margin::symmetric(INSET as i8, 16))
             .show(ui, |ui| {
-                ui.set_width(WIDTH - INSET * 2.0);
+                ui.set_width(width - INSET * 2.0);
                 if let Some(footer) = footer(ui, state, input) {
                     outcome = Some(footer);
                 }

@@ -60,6 +60,17 @@ pub fn per_window<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> R {
     ui.push_id(window, body).inner
 }
 
+/// `width`, or as much of it as the screen has room for with a margin each side: a sheet made
+/// for the desktop fits a phone held upright instead of running off both edges.
+pub fn fit(ctx: &egui::Context, width: f32) -> f32 {
+    width
+        .min(ctx.content_rect().width() - 2.0 * SCREEN_MARGIN)
+        .max(1.0)
+}
+
+/// The least room a sheet leaves between itself and the screen's edge.
+const SCREEN_MARGIN: f32 = 8.0;
+
 fn modal<R>(
     ctx: &egui::Context,
     id: Id,
@@ -82,7 +93,7 @@ fn modal<R>(
                 }),
         )
         .show(ctx, |ui| {
-            ui.set_width(width);
+            ui.set_width(fit(ctx, width));
             ui.spacing_mut().item_spacing.y = 0.0;
             per_window(ui, body)
         })

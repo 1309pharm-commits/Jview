@@ -96,7 +96,8 @@ pub fn show(
                 }),
         )
         .show(ctx, |ui| {
-            ui.set_width(WIDTH);
+            let width = kit::sheet::fit(ctx, WIDTH);
+            ui.set_width(width);
             ui.spacing_mut().item_spacing = Vec2::ZERO;
             egui::ScrollArea::vertical()
                 .id_salt("price-alert-form")
@@ -106,13 +107,13 @@ pub fn show(
                     egui::Frame::new()
                         .inner_margin(egui::Margin::same(INSET as i8))
                         .show(ui, |ui| {
-                            ui.set_width(WIDTH - INSET * 2.0);
+                            ui.set_width(width - INSET * 2.0);
                             if form(ui, state, endpoints, now_ms) {
                                 outcome = Some(PriceAlertEditorOutcome::OpenWebhookSettings);
                             }
                         });
                 });
-            let (line, _) = ui.allocate_exact_size(Vec2::new(WIDTH, 1.0), Sense::hover());
+            let (line, _) = ui.allocate_exact_size(Vec2::new(width, 1.0), Sense::hover());
             ui.painter().hline(
                 line.x_range(),
                 line.center().y,
@@ -121,7 +122,7 @@ pub fn show(
             egui::Frame::new()
                 .inner_margin(egui::Margin::symmetric(INSET as i8, 16))
                 .show(ui, |ui| {
-                    ui.set_width(WIDTH - INSET * 2.0);
+                    ui.set_width(width - INSET * 2.0);
                     if let Some(footer) = footer(ui, state, now_ms) {
                         outcome = Some(footer);
                     }

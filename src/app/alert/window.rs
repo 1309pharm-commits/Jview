@@ -118,17 +118,28 @@ pub(super) fn sync_viewport(ctx: &egui::Context, env: AlertsWindowEnv) {
 /// Settings host or the registration's locks, one at a time.
 fn show(ui: &mut egui::Ui, env: &AlertsWindowEnv) {
     if ui.input(|input| input.viewport().close_requested()) {
-        env.window.open.store(false, Ordering::Release);
-        if let Ok(store) = env.store.lock()
-            && let Ok(mut host) = env.alert_host.lock()
-        {
-            host.set_alerts_window_active(false, &store, now_ms());
-        }
+        close(env);
         return;
     }
+    let focused = ui.input(|input| input.viewport().focused.unwrap_or(false));
+    body(ui, env, focused);
+}
+
+/// Closes the window: on the desktop its OS close button, on the phone the sheet's.
+pub(super) fn close(env: &AlertsWindowEnv) {
+    env.window.open.store(false, Ordering::Release);
+    if let Ok(store) = env.store.lock()
+        && let Ok(mut host) = env.alert_host.lock()
+    {
+        host.set_alerts_window_active(false, &store, now_ms());
+    }
+}
+
+/// What the window holds, drawn into `ui`: the desktop's viewport, or the phone's sheet, where
+/// it is the page in front (`focused`).
+pub(super) fn body(ui: &mut egui::Ui, env: &AlertsWindowEnv, focused: bool) {
     let store = lock(&env.store);
     if let Ok(mut host) = env.alert_host.lock() {
-        let focused = ui.input(|input| input.viewport().focused.unwrap_or(false));
         host.set_alerts_window_active(focused, &store, now_ms());
     }
     let mut window = lock(&env.window.state);

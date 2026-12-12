@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "On a phone, a tap in the watchlist picks a symbol and a double tap opens its chart; the picked row has a handle to drag it to a new place, and the list scrolls under a finger. The bell opens the alerts as a page, and the price and script alert sheets fit an upright screen.",
+      "de": "Auf dem Handy wählt ein Tippen in der Watchlist ein Symbol und ein Doppeltippen öffnet seinen Chart; die gewählte Zeile hat einen Griff, um sie an eine neue Stelle zu ziehen, und die Liste scrollt unter dem Finger. Die Glocke öffnet die Alarme als Seite, und die Dialoge für Kurs- und Skript-Alarme passen auf einen Bildschirm im Hochformat.",
+      "es": "En el teléfono, un toque en la lista de seguimiento elige un símbolo y un doble toque abre su gráfico; la fila elegida tiene un asa para arrastrarla a otro lugar, y la lista se desplaza con el dedo. La campana abre las alertas como página, y las ventanas de alertas de precio y de script caben en una pantalla vertical.",
+      "hi": "फ़ोन पर वॉचलिस्ट में एक टैप सिंबल चुनता है और दो टैप उसका चार्ट खोलते हैं; चुनी गई पंक्ति में उसे नई जगह खींचने के लिए एक हैंडल है, और सूची उंगली से स्क्रॉल होती है। घंटी अलर्ट को एक पेज के रूप में खोलती है, और कीमत व स्क्रिप्ट अलर्ट की शीट सीधी स्क्रीन में समा जाती हैं।",
+      "ru": "На телефоне касание в списке наблюдения выбирает символ, а двойное касание открывает его график; у выбранной строки есть ручка, чтобы перетащить её на новое место, а список прокручивается пальцем. Колокольчик открывает оповещения отдельной страницей, а окна ценовых оповещений и оповещений скриптов помещаются на вертикальном экране.",
+      "zh": "在手机上，在自选列表中轻点一下选中代码，轻点两下打开其图表；选中的行带有拖动手柄，可拖到新位置，列表可用手指滚动。铃铛会以页面形式打开警报，价格警报和脚本警报窗口也能适配竖屏。"
+    }
+  }
+]
