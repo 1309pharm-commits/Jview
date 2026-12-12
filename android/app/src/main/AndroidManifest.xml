@@ -10,7 +10,7 @@
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
 
     <application
-        android:label="DegenView"
+        android:label="DejaView"
         android:allowBackup="true"
         android:hasFragileUserData="true"
         android:theme="@style/Theme.DegenView">
