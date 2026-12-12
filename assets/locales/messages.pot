@@ -25104,3 +25104,15 @@ msgstr ""
 #: src/model/chart
 msgid "Add alert…"
 msgstr ""
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr ""
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr ""
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr ""

@@ -38,8 +38,8 @@ fn can_feed(symbol_key: &str, timeframe: &str) -> bool {
     market_of(symbol_key).is_some() && Timeframe::parse(timeframe).is_ok()
 }
 
-/// The subscriptions a filled-in Create Script Alert sheet makes, one per timeframe, each with an
-/// id from `new_id`.
+/// The subscriptions a filled-in Create Script Alert sheet makes, one per market and timeframe,
+/// each with an id from `new_id`.
 ///
 /// Each runs on a hidden feed of its own, with the script and inputs the chart had when it was
 /// made, as TradingView keeps a copy of them: the alert goes on whatever the chart shows later, or
@@ -70,6 +70,12 @@ pub(super) fn new_subscriptions(
             timeframes.push(other.clone());
         }
     }
+    let mut symbols = vec![symbol_key.clone()];
+    for other in &choices.symbols {
+        if !symbols.contains(other) {
+            symbols.push(other.clone());
+        }
+    }
     let feeds = !choices.price_based && can_feed(&symbol_key, &timeframe);
     let chart = PineAlertSubscription {
         id: new_id(),
@@ -91,15 +97,20 @@ pub(super) fn new_subscriptions(
         muted_calls: choices.muted_calls,
         group: None,
     };
+    // The chart's market first, each market's timeframes the chart's first.
+    let pairs: Vec<(&String, &String)> = symbols
+        .iter()
+        .flat_map(|symbol| timeframes.iter().map(move |timeframe| (symbol, timeframe)))
+        .collect();
     let mut made: Vec<PineAlertSubscription> = if feeds {
-        timeframes
-            .iter()
-            .map(|timeframe| chart.for_timeframe(new_id(), timeframe))
+        pairs
+            .into_iter()
+            .map(|(symbol, timeframe)| chart.for_market(new_id(), symbol, timeframe))
             .collect()
     } else {
-        let others: Vec<PineAlertSubscription> = timeframes[1..]
+        let others: Vec<PineAlertSubscription> = pairs[1..]
             .iter()
-            .map(|timeframe| chart.for_timeframe(new_id(), timeframe))
+            .map(|(symbol, timeframe)| chart.for_market(new_id(), symbol, timeframe))
             .collect();
         std::iter::once(chart).chain(others).collect()
     };
@@ -275,6 +286,34 @@ mod tests {
         assert_eq!(made[0].workspace_id, Some(3));
         assert_eq!(made[0].instance_id, Some(5));
         assert!(made[1].on_feed());
+        assert!(made.iter().all(|s| s.group == Some(made[0].id)));
+    }
+
+    #[test]
+    fn each_market_runs_on_every_timeframe_the_charts_first() {
+        let mut asked = request("15m", &["5m"], false);
+        let ewy = degenview_market_core::InstrumentId::new(DataSource::Binance, "EWYUSDT").key();
+        asked.choices.symbols = vec![ewy.clone(), asked.symbol_key.clone()];
+        let chart = asked.symbol_key.clone();
+        let made = new_subscriptions(asked, ids(), 1);
+        let pairs: Vec<(&str, &str)> = made
+            .iter()
+            .map(|s| (s.symbol_key.as_str(), s.timeframe.as_str()))
+            .collect();
+        assert_eq!(
+            pairs,
+            [
+                (chart.as_str(), "15m"),
+                (chart.as_str(), "5m"),
+                (ewy.as_str(), "15m"),
+                (ewy.as_str(), "5m"),
+            ],
+            "the chart's market once, first"
+        );
+        assert!(
+            made.iter()
+                .all(|s| s.chart_id == feed_chart_id(&s.symbol_key, &s.timeframe))
+        );
         assert!(made.iter().all(|s| s.group == Some(made[0].id)));
     }
 }

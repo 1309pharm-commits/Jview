@@ -23497,3 +23497,15 @@ msgstr "Mach einen Screenshot davon oder kopiere es und schick es an die Person,
 #: src/model/chart
 msgid "Add alert…"
 msgstr "Alarm hinzufügen…"
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr "Symbole"
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr "Das Symbol des Charts"
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr "Zum Entfernen klicken"

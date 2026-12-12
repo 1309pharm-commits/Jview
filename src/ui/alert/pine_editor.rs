@@ -47,7 +47,18 @@ pub struct PineAlertEditorState {
     pub muted: Vec<String>,
     /// Other timeframes chosen besides the chart's (`Timeframe::interval` spellings).
     pub timeframes: Vec<String>,
+    /// Other markets chosen besides the chart's, each watched on every timeframe.
+    pub symbols: Vec<AlertSymbol>,
     prepared: bool,
+}
+
+/// A market an alert also watches, as the sheet lists it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct AlertSymbol {
+    /// `"<SLUG>:<ticker>"`, what a subscription stores.
+    pub key: String,
+    /// "EWY/USDT".
+    pub label: String,
 }
 
 pub struct PineAlertEditorInput<'a> {
@@ -61,6 +72,8 @@ pub struct PineAlertEditorInput<'a> {
     pub facts: ArmingFacts,
     pub call_sites: &'a [AlertCallSite],
     pub endpoints: &'a [WebhookEndpoint],
+    /// Whoever drew the sheet can search for markets to add (the chart can; Pine Studio cannot).
+    pub can_add_symbols: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -74,6 +87,8 @@ pub enum PineAlertEditorOutcome {
     Cancel,
     /// "Add in Settings" in the webhook section; the sheet stays open.
     OpenWebhookSettings,
+    /// "Add symbol…": search for a market to add; the sheet stays as it is.
+    AddSymbol,
 }
 
 impl PineAlertEditorState {
@@ -109,6 +124,13 @@ impl PineAlertEditorState {
     }
 
     /// Adds timeframe `interval` to those watched besides the chart's, or takes it away.
+    /// Adds `symbol` to the markets watched, once.
+    pub fn add_symbol(&mut self, symbol: AlertSymbol) {
+        if !self.symbols.iter().any(|chosen| chosen.key == symbol.key) {
+            self.symbols.push(symbol);
+        }
+    }
+
     pub fn toggle_timeframe(&mut self, interval: &str) {
         if let Some(at) = self.timeframes.iter().position(|chosen| chosen == interval) {
             self.timeframes.remove(at);
@@ -131,6 +153,11 @@ impl PineAlertEditorState {
             frequency: self.frequency,
             muted_calls: self.muted.clone(),
             timeframes: self.timeframes.clone(),
+            symbols: self
+                .symbols
+                .iter()
+                .map(|symbol| symbol.key.clone())
+                .collect(),
             price_based: false,
         }
     }
@@ -210,8 +237,8 @@ pub fn show(
                     .inner_margin(egui::Margin::same(INSET as i8))
                     .show(ui, |ui| {
                         ui.set_width(WIDTH - INSET * 2.0);
-                        if form(ui, state, input) {
-                            outcome = Some(PineAlertEditorOutcome::OpenWebhookSettings);
+                        if let Some(asked) = form(ui, state, input) {
+                            outcome = Some(asked);
                         }
                     });
             });
@@ -261,8 +288,14 @@ fn section_title(ui: &mut Ui, title: &str) {
     ));
 }
 
-/// Returns whether "Add in Settings" was clicked in the webhook section.
-fn form(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorInput) -> bool {
+/// Returns what a click inside the form asked for: "Add in Settings" in the webhook section, or
+/// "Add symbol…".
+fn form(
+    ui: &mut Ui,
+    state: &mut PineAlertEditorState,
+    input: &PineAlertEditorInput,
+) -> Option<PineAlertEditorOutcome> {
+    let mut asked = None;
     sheet::header(
         ui,
         Icon::AngleBrackets,
@@ -292,6 +325,10 @@ fn form(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorIn
         ui.add_space(GAP);
         frequency_section(ui, state);
         ui.add_space(GAP);
+        if symbols_section(ui, state, input) {
+            asked = Some(PineAlertEditorOutcome::AddSymbol);
+        }
+        ui.add_space(GAP);
         timeframes_section(ui, state, input.timeframe);
         ui.add_space(GAP);
     }
@@ -310,7 +347,10 @@ fn form(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorIn
     ui.add_space(GAP);
 
     footnote(ui);
-    open_settings
+    if open_settings {
+        asked = Some(PineAlertEditorOutcome::OpenWebhookSettings);
+    }
+    asked
 }
 
 /// What is being armed: the script and where it runs, with whether it can be armed.
@@ -376,6 +416,43 @@ const ALSO_WATCHED: [Timeframe; 7] = [
 
 /// The timeframes to watch: the chart's, always, and any others picked, each one more alert in the
 /// same group, run on candles of its own while the app is open.
+/// The markets watched: the chart's, then those added, each removed by a click. Returns whether
+/// "Add symbol…" was clicked.
+fn symbols_section(
+    ui: &mut Ui,
+    state: &mut PineAlertEditorState,
+    input: &PineAlertEditorInput,
+) -> bool {
+    section_title(ui, tr!("Symbols"));
+    ui.add_space(8.0);
+    let mut add = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        let _ =
+            kit::value_chip(ui, input.chart_title, true).on_hover_text(tr!("The chart's symbol"));
+        let mut removed = None;
+        for (at, symbol) in state.symbols.iter().enumerate() {
+            let label = format!("{} ×", symbol.label);
+            if kit::value_chip(ui, &label, true)
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(tr!("Click to remove"))
+                .clicked()
+            {
+                removed = Some(at);
+            }
+        }
+        if let Some(at) = removed {
+            state.symbols.remove(at);
+        }
+        if input.can_add_symbols {
+            add = kit::value_chip(ui, tr!("Add symbol…"), false)
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .clicked();
+        }
+    });
+    add
+}
+
 fn timeframes_section(ui: &mut Ui, state: &mut PineAlertEditorState, chart: &str) {
     section_title(ui, tr!("Timeframes"));
     ui.add_space(8.0);
@@ -1073,6 +1150,8 @@ mod tests {
                             ui.ctx(),
                             &mut state,
                             &PineAlertEditorInput {
+                                can_add_symbols: false,
+                                can_add_symbols: false,
                                 chart_title: "BTC/USDT",
                                 source_name: "Binance",
                                 timeframe: "1h",
@@ -1157,6 +1236,7 @@ mod tests {
                     ctx,
                     &mut state,
                     &PineAlertEditorInput {
+                        can_add_symbols: false,
                         chart_title: "BTC/USDT",
                         source_name: "Binance",
                         timeframe: "1h",
@@ -1200,5 +1280,17 @@ mod tests {
             outcome = show_webhooks(ctx, &mut state, &subscription, &[]);
         });
         assert_eq!(outcome, None);
+    }
+
+    #[test]
+    fn a_market_is_added_once() {
+        let mut state = PineAlertEditorState::default();
+        let ewy = AlertSymbol {
+            key: "BINANCE:EWYUSDT".into(),
+            label: "EWY/USDT".into(),
+        };
+        state.add_symbol(ewy.clone());
+        state.add_symbol(ewy);
+        assert_eq!(state.choices().symbols, ["BINANCE:EWYUSDT"]);
     }
 }

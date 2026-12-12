@@ -23434,3 +23434,15 @@ msgstr "Haz una captura de esto, o cópialo, y envíalo a quien esté arreglando
 #: src/model/chart
 msgid "Add alert…"
 msgstr "Añadir alerta…"
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr "Símbolos"
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr "El símbolo del gráfico"
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr "Haz clic para quitar"

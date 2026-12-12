@@ -196,13 +196,15 @@ impl PineAlertSubscription {
         instance
     }
 
-    /// The same alert on another timeframe, on its hidden feed, under `id`, in this one's group.
-    pub fn for_timeframe(&self, id: u64, timeframe: &str) -> Self {
+    /// The same alert on `symbol_key` at `timeframe`, on its hidden feed, under `id`, in this one's
+    /// group.
+    pub fn for_market(&self, id: u64, symbol_key: &str, timeframe: &str) -> Self {
         Self {
             id,
             workspace_id: Some(FEEDS_WORKSPACE),
-            chart_id: feed_chart_id(&self.symbol_key, timeframe),
+            chart_id: feed_chart_id(symbol_key, timeframe),
             instance_id: Some(id),
+            symbol_key: symbol_key.to_owned(),
             timeframe: timeframe.to_owned(),
             group: Some(self.id),
             ..self.clone()
@@ -281,6 +283,9 @@ pub struct AlertChoices {
     /// Other timeframes to watch the same script on (`Timeframe::interval` spellings), besides
     /// the chart's.
     pub timeframes: Vec<String>,
+    /// Other markets to watch the same script on (`symbol_key`s), besides the chart's, each on
+    /// every timeframe.
+    pub symbols: Vec<String>,
     /// The chart draws bars built from price moves, which only it builds: the alert runs on the
     /// chart rather than on candles of its own.
     pub price_based: bool,

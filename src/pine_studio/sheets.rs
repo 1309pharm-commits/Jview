@@ -178,6 +178,8 @@ impl PineStudio {
                 None
             }
             Some(SheetOutcome::Cancel) => None,
+            // Pine Studio does not offer it (`can_add_symbols`).
+            Some(SheetOutcome::AddSymbol) => Some(Sheet::Alert(sheet)),
             Some(SheetOutcome::OpenWebhookSettings) => {
                 self.actions.push(PineStudioAction::OpenWebhookSettings);
                 Some(Sheet::Alert(sheet))

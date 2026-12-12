@@ -1464,7 +1464,7 @@ mod tests {
     fn an_alert_on_a_hidden_feed_runs_there_and_follows_its_heads_edits() {
         let mut head = subscription(1, TWO_CONDITIONS);
         head.group = Some(1);
-        let member = head.for_timeframe(2, "15m");
+        let member = head.for_market(2, &head.symbol_key, "15m");
         assert!(member.on_feed());
         assert_eq!(member.instance_id, Some(2));
         let (store, mut host) = host_of(&[head.clone(), member.clone()]);

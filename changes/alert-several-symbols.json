@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 8,
+    "text": {
+      "en": "One script alert can watch several symbols: Add symbol… in the alert sheet opened from the chart searches for more. Each symbol runs on every timeframe chosen, the alert list shows them as one row, and each chip names its symbol and timeframe.",
+      "de": "Ein Skript-Alarm kann mehrere Symbole überwachen: „Symbol hinzufügen…“ im Alarm-Dialog, der vom Chart aus geöffnet wird, sucht weitere. Jedes Symbol läuft auf jeder gewählten Zeiteinheit, die Alarmliste zeigt sie als eine Zeile, und jeder Chip nennt Symbol und Zeiteinheit.",
+      "es": "Una alerta de script puede vigilar varios símbolos: Añadir símbolo… en la ventana de alerta abierta desde el gráfico busca más. Cada símbolo funciona en cada temporalidad elegida, la lista de alertas los muestra en una fila y cada chip indica su símbolo y temporalidad.",
+      "hi": "एक स्क्रिप्ट अलर्ट अब कई सिंबल देख सकता है: चार्ट से खुली अलर्ट शीट में “सिंबल जोड़ें…” और सिंबल खोजता है। हर सिंबल चुने गए हर टाइमफ्रेम पर चलता है, अलर्ट सूची उन्हें एक पंक्ति में दिखाती है और हर चिप अपना सिंबल और टाइमफ्रेम बताती है।",
+      "ru": "Одно оповещение скрипта может следить за несколькими символами: «Добавить символ…» в окне оповещения, открытом с графика, ищет новые. Каждый символ работает на каждом выбранном таймфрейме, список оповещений показывает их одной строкой, а каждая метка называет свой символ и таймфрейм.",
+      "zh": "一个脚本警报可以监控多个代码：在从图表打开的警报窗口中点“添加代码…”即可搜索更多。每个代码在所选的每个时间周期上运行，警报列表将它们显示为一行，每个标签注明其代码和时间周期。"
+    }
+  }
+]

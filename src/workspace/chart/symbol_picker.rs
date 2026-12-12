@@ -106,7 +106,12 @@ impl ChartWorkspace {
             Some(Output::AddCard(card)) => {
                 self.add_card(card);
             }
+            Some(Output::Watchlist(result)) if self.alert_symbol_pick => {
+                self.add_pick_to_alert(result.source, &result.symbol);
+            }
             Some(Output::Watchlist(result)) => self.add_pick_to_watchlist(&result),
+            // A portfolio card is not a market an alert can watch.
+            Some(Output::WatchlistCard(_)) if self.alert_symbol_pick => {}
             Some(Output::WatchlistCard(card)) => {
                 let scope = self
                     .card_env
@@ -130,6 +135,9 @@ impl ChartWorkspace {
 
     /// What the watchlist the picker was opened for already holds (nothing for any other mode).
     fn picker_list_instruments(&self) -> Vec<InstrumentId> {
+        if self.alert_symbol_pick {
+            return self.alert_instruments();
+        }
         let Some(list_id) = self.watchlist_pane.picker_target() else {
             return Vec::new();
         };

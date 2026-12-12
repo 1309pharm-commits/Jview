@@ -23527,3 +23527,15 @@ msgstr "इसका स्क्रीनशॉट लें या इसे �
 #: src/model/chart
 msgid "Add alert…"
 msgstr "अलर्ट जोड़ें…"
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr "सिंबल"
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr "चार्ट का सिंबल"
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr "हटाने के लिए क्लिक करें"
