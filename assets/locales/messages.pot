@@ -25092,3 +25092,11 @@ msgstr ""
 #: src/ui/alert
 msgid "Click to resume this timeframe"
 msgstr ""
+
+#: src/app
+msgid "The app closed unexpectedly last time"
+msgstr ""
+
+#: src/app
+msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
+msgstr ""

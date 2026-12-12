@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 6,
+    "text": {
+      "en": "On a phone, Add Symbol in the watchlist opens the search over the watchlist, and the search fills an upright screen with a close button instead of being cut off at both sides.",
+      "de": "Auf dem Handy öffnet „Symbol hinzufügen“ in der Watchlist die Suche über der Watchlist, und die Suche füllt einen Bildschirm im Hochformat mit einer Schließen-Taste, statt an beiden Seiten abgeschnitten zu sein.",
+      "es": "En el teléfono, Añadir símbolo en la lista de seguimiento abre la búsqueda sobre la lista, y la búsqueda ocupa la pantalla vertical con un botón de cerrar en vez de quedar cortada por ambos lados.",
+      "hi": "फ़ोन पर वॉचलिस्ट का Add Symbol अब खोज को वॉचलिस्ट के ऊपर खोलता है, और खोज सीधी स्क्रीन को बंद करने के बटन के साथ भरती है, दोनों तरफ़ कटे बिना।",
+      "ru": "На телефоне кнопка «Добавить символ» в списке наблюдения открывает поиск поверх списка, а поиск занимает вертикальный экран целиком с кнопкой закрытия, а не обрезается с обеих сторон.",
+      "zh": "在手机上，自选列表中的“添加代码”会在自选列表上方打开搜索，竖屏时搜索占满屏幕并带有关闭按钮，不再两侧被截断。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 5,
+    "text": {
+      "en": "On a phone, the app shows what went wrong the next time it opens after it stopped unexpectedly, so the report can be screenshotted or copied.",
+      "de": "Auf dem Handy zeigt die App nach einem unerwarteten Beenden beim nächsten Öffnen, was schiefging, damit der Bericht per Screenshot oder Kopie weitergegeben werden kann.",
+      "es": "En el teléfono, la app muestra qué falló la próxima vez que se abre tras cerrarse inesperadamente, para poder capturar o copiar el informe.",
+      "hi": "फ़ोन पर ऐप अचानक बंद होने के बाद अगली बार खुलने पर दिखाता है कि क्या गड़बड़ हुई, ताकि रिपोर्ट का स्क्रीनशॉट लिया या उसे कॉपी किया जा सके।",
+      "ru": "На телефоне после неожиданного закрытия приложение при следующем запуске показывает, что пошло не так, чтобы отчёт можно было снять на экран или скопировать.",
+      "zh": "在手机上，应用意外关闭后，下次打开时会显示出错信息，便于截图或复制报告。"
+    }
+  }
+]

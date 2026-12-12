@@ -215,6 +215,9 @@ pub struct DegenViewApp {
     /// Where the phone's Settings sheet was drawn last frame, so a tap can be told to be on it or
     /// off it. Empty while the sheet is closed.
     sheet_rect: egui::Rect,
+    /// What the phone shows about the last time the app stopped: `None` until the first frame
+    /// looks, then the summary, or nothing once there was none or it was dismissed.
+    crash_notice: Option<Option<String>>,
 }
 
 impl DegenViewApp {
@@ -519,6 +522,7 @@ impl DegenViewApp {
             ui_mode,
             phone_page: mobile::PhonePage::default(),
             sheet_rect: egui::Rect::NOTHING,
+            crash_notice: None,
         }
     }
 }

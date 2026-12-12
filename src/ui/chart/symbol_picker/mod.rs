@@ -64,6 +64,9 @@ use {
 const SIZE: Vec2 = vec2(1000.0, 660.0);
 /// The narrowest the picker gets: still wide enough for every tab plus the pull-down's icon.
 const MIN_WIDTH: f32 = 560.0;
+/// The close button's square in a picker that fills a phone's screen, where there is no backdrop
+/// left to tap and no Escape key.
+const CLOSE: f32 = 40.0;
 const PADDING: f32 = 20.0;
 const TABS: f32 = 52.0;
 const FOOTER: f32 = 52.0;
@@ -75,6 +78,12 @@ const DETAIL_MAX: f32 = 344.0;
 const DETAIL_MIN_WIDTH: f32 = 760.0;
 /// The search field asks for focus this many frames: the first only measures the modal.
 const FOCUS_FRAMES: u8 = 3;
+
+/// Whether a screen this wide gets the picker over all of it: narrower than the sheet's least
+/// width with its margins, as a phone held upright is.
+fn fills_screen(screen_width: f32) -> bool {
+    screen_width < MIN_WIDTH + 48.0
+}
 
 /// What the picker asks the workspace to do.
 #[derive(Clone, Debug)]
@@ -243,6 +252,10 @@ pub struct SymbolPicker {
     offer_dismissed: bool,
     /// The Settings page a notice's button asked to open.
     settings_request: Option<SettingsPage>,
+    /// The X of a picker that fills the screen was pressed.
+    close_requested: bool,
+    /// This frame's picker covers the whole screen (`fills_screen`).
+    fills: bool,
 }
 
 /// What survives closing the picker: reopening keeps what was read and asks again for what
@@ -311,6 +324,8 @@ impl SymbolPicker {
             pick_needs_credentials: None,
             offer_dismissed: false,
             settings_request: None,
+            close_requested: false,
+            fills: false,
         }
     }
 
@@ -440,10 +455,19 @@ impl SymbolPicker {
         }
 
         let screen = ctx.content_rect().size();
-        let size = vec2(
-            SIZE.x.min(screen.x - 48.0).max(MIN_WIDTH),
-            SIZE.y.min(screen.y - 48.0).max(400.0),
-        );
+        // A screen too narrow for the sheet (a phone held upright) gets the whole screen below
+        // the status bar and above the gesture bar, rather than a sheet cut off at both sides.
+        let fills = fills_screen(screen.x);
+        self.fills = fills;
+        let (top_inset, bottom_inset) = crate::safe_area::phone_insets();
+        let size = if fills {
+            vec2(screen.x, (screen.y - top_inset - bottom_inset).max(200.0))
+        } else {
+            vec2(
+                SIZE.x.min(screen.x - 48.0).max(MIN_WIDTH),
+                SIZE.y.min(screen.y - 48.0).max(400.0),
+            )
+        };
         let related = self
             .highlighted
             .as_ref()
@@ -451,13 +475,25 @@ impl SymbolPicker {
             .cloned()
             .and_then(|result| self.search.related(ctx, &result));
         let mut picked: Option<(Pick, PickKind)> = None;
-        let modal = egui::Modal::new(kit::sheet::window_id(ctx, Id::unique("symbol_picker")))
+        let modal_id = kit::sheet::window_id(ctx, Id::unique("symbol_picker"));
+        let area = if fills {
+            egui::Modal::default_area(modal_id)
+                .anchor(egui::Align2::CENTER_TOP, vec2(0.0, top_inset))
+        } else {
+            egui::Modal::default_area(modal_id)
+        };
+        let modal = egui::Modal::new(modal_id)
+            .area(area)
             .backdrop_color(Color32::from_black_alpha(110))
             .frame(
                 egui::Frame::new()
                     .fill(theme::chrome())
-                    .corner_radius(12.0)
-                    .stroke(Stroke::new(1.0, theme::ink(22)))
+                    .corner_radius(if fills { 0.0 } else { 12.0 })
+                    .stroke(if fills {
+                        Stroke::NONE
+                    } else {
+                        Stroke::new(1.0, theme::ink(22))
+                    })
                     .shadow(egui::Shadow {
                         offset: [0, 12],
                         blur: 40,
@@ -502,7 +538,7 @@ impl SymbolPicker {
         if let Some(right) = keys.side {
             self.set_right(right);
         }
-        if keys.close || clicked_outside {
+        if keys.close || clicked_outside || std::mem::take(&mut self.close_requested) {
             self.close();
         }
         let stays_open = match output {
@@ -1044,10 +1080,29 @@ impl SymbolPicker {
         env: &Env,
     ) -> Option<(Pick, PickKind)> {
         let mut picked = None;
+        let fills = self.fills;
+        // A picker that fills the screen keeps an X at the search box's right: nothing is left
+        // around it to tap, and a phone has no Escape.
+        let close_room = if fills { CLOSE + 8.0 } else { 0.0 };
         let search_area = Rect::from_min_size(
             full.min + vec2(PADDING, PADDING),
-            vec2(full.width() - 2.0 * PADDING, kit::search_box::LARGE_HEIGHT),
+            vec2(
+                full.width() - 2.0 * PADDING - close_room,
+                kit::search_box::LARGE_HEIGHT,
+            ),
         );
+        if fills {
+            let close = Rect::from_center_size(
+                pos2(
+                    search_area.right() + close_room - CLOSE / 2.0,
+                    search_area.center().y,
+                ),
+                Vec2::splat(CLOSE),
+            );
+            if kit::dialog::close_button(ui, search_id.with("close"), close).clicked() {
+                self.close_requested = true;
+            }
+        }
         let mut field = ui.new_child(egui::UiBuilder::new().max_rect(search_area));
         let focus = self.focus_frames > 0;
         self.focus_frames = self.focus_frames.saturating_sub(1);
@@ -1176,6 +1231,7 @@ impl SymbolPicker {
             ),
             ticked: (count >= 1).then(|| self.ticked_label(count)),
             goes_back: self.in_chain(),
+            fills: self.fills,
             added: self.added.as_deref(),
         }
     }
