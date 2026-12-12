@@ -72,7 +72,7 @@ pub fn header_subtitle(build_ms: Option<i64>) -> String {
     }
 }
 
-/// One line for bug reports: "DegenView 0.1.0 (59d2aa59f) · built Oct 11, 2026 at 02:14".
+/// One line for bug reports: "DejaView 0.1.0 (59d2aa59f) · built Oct 11, 2026 at 02:14".
 pub fn clipboard_summary(build_ms: Option<i64>) -> String {
     match build_ms {
         Some(ms) => {
@@ -1087,11 +1087,11 @@ mod tests {
         assert_eq!(header_subtitle(None), format!("Version {VERSION}"));
         assert_eq!(
             clipboard_summary(None),
-            format!("DegenView {VERSION} ({BUILD_ID})")
+            format!("{NAME} {VERSION} ({BUILD_ID})")
         );
         assert_eq!(
             clipboard_summary(Some(ms)),
-            format!("DegenView {VERSION} ({BUILD_ID}) · built Oct 11, 2026 at 02:14")
+            format!("{NAME} {VERSION} ({BUILD_ID}) · built Oct 11, 2026 at 02:14")
         );
     }
 
