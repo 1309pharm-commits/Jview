@@ -409,15 +409,9 @@ impl SyncHost {
 
     /// This device's own sync server, as saved: its address and token (`sync::transport::http`).
     pub fn server(&self) -> (String, String) {
-        let store = lock(&self.store);
-        (
-            store
-                .setting(crate::sync::transport::http::URL_KEY)
-                .unwrap_or_default(),
-            store
-                .setting(crate::sync::transport::http::TOKEN_KEY)
-                .unwrap_or_default(),
-        )
+        // Read from what `configure` loaded, never from the store: the Settings page draws while
+        // the store is already locked, and locking it again froze the app.
+        crate::sync::transport::http::saved()
     }
 
     /// Saves this device's sync server and connects to it at once: sync that was waiting for a

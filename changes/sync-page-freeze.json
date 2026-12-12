@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "Opening Settings ▸ Sync no longer freezes and closes the app on Windows and Android, and the page is called Sync there instead of iCloud Sync.",
+      "de": "Das Öffnen von Einstellungen ▸ Sync friert die App unter Windows und Android nicht mehr ein und schließt sie nicht mehr; die Seite heißt dort jetzt Sync statt iCloud Sync.",
+      "es": "Abrir Ajustes ▸ Sincronizar ya no congela ni cierra la app en Windows y Android, y la página se llama Sincronizar en lugar de iCloud Sync.",
+      "hi": "Windows और Android पर Settings ▸ Sync खोलने से ऐप अब नहीं अटकता और बंद नहीं होता, और वहाँ पेज का नाम iCloud Sync की जगह Sync है।",
+      "ru": "Открытие «Настройки ▸ Синхронизация» больше не подвешивает и не закрывает приложение в Windows и Android, а страница там называется «Синхронизация», а не iCloud Sync.",
+      "zh": "在 Windows 和 Android 上打开 设置 ▸ 同步 不再导致应用卡住并关闭，该页面也改称“同步”而不是 iCloud Sync。"
+    }
+  }
+]
