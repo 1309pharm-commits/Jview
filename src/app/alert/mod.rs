@@ -202,24 +202,40 @@ impl DegenViewApp {
 
     /// Shows the Alerts window while it is open.
     pub(super) fn sync_alerts_viewport(&self, ctx: &egui::Context) {
-        let alerts = &self.alerts;
-        if !alerts.window.is_open() {
+        if !self.alerts.window.is_open() {
             return;
         }
-        window::sync_viewport(
-            ctx,
-            AlertsWindowEnv {
-                window: alerts.window.clone(),
-                alert_host: Arc::clone(&alerts.host),
-                registration: alerts.registration.clone(),
-                fx: alerts.fx.shared().clone(),
-                store: Arc::clone(&self.store),
-                quote_book: self.quote_book.clone(),
-                quote_coordinator: self.quote_coordinator.clone(),
-                settings_host: Arc::clone(&self.settings_host),
-                pine_host: Arc::clone(&self.pine_host),
-                app_actions: Arc::clone(&self.actions),
-            },
-        );
+        window::sync_viewport(ctx, self.alerts_window_env());
+    }
+
+    /// Whether the Alerts window is open (on the phone, its sheet).
+    pub(super) fn alerts_open(&self) -> bool {
+        self.alerts.window.is_open()
+    }
+
+    /// The phone's Alerts page: the window's body, drawn into `ui`.
+    pub(super) fn phone_alerts(&self, ui: &mut egui::Ui) {
+        window::body(ui, &self.alerts_window_env(), true);
+    }
+
+    /// Closes the Alerts window or the phone's sheet of it.
+    pub(super) fn close_alerts(&self) {
+        window::close(&self.alerts_window_env());
+    }
+
+    fn alerts_window_env(&self) -> AlertsWindowEnv {
+        let alerts = &self.alerts;
+        AlertsWindowEnv {
+            window: alerts.window.clone(),
+            alert_host: Arc::clone(&alerts.host),
+            registration: alerts.registration.clone(),
+            fx: alerts.fx.shared().clone(),
+            store: Arc::clone(&self.store),
+            quote_book: self.quote_book.clone(),
+            quote_coordinator: self.quote_coordinator.clone(),
+            settings_host: Arc::clone(&self.settings_host),
+            pine_host: Arc::clone(&self.pine_host),
+            app_actions: Arc::clone(&self.actions),
+        }
     }
 }

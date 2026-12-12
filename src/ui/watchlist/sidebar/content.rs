@@ -90,16 +90,22 @@ pub(super) fn content(
                             trend: input.trends.get(&item.instrument.key()),
                             selected,
                             dragged,
+                            touch: state.touch,
                             divider: previous_symbol_unlit,
                         };
                         let response = rows::instrument_row(ui, item, &style);
                         symbol_unlit = !selected && !response.hovered();
+                        // Beside the values, which a row's extended line goes under.
+                        let trailing = Pos2::new(
+                            response.rect.right() - TRAILING_INSET - 11.0,
+                            response.rect.top() + rows::row_height(&list.display) / 2.0,
+                        );
+                        // A finger has no hover: the picked row shows its buttons, with a handle
+                        // at the end to drag it by.
+                        let handle = (state.touch && selected)
+                            .then(|| Rect::from_center_size(trailing, Vec2::new(28.0, 32.0)));
                         let more_rect = Rect::from_center_size(
-                            Pos2::new(
-                                response.rect.right() - TRAILING_INSET - 11.0,
-                                // Beside the values, which a row's extended line goes under.
-                                response.rect.top() + rows::row_height(&list.display) / 2.0,
-                            ),
+                            trailing - Vec2::new(if handle.is_some() { 30.0 } else { 0.0 }, 0.0),
                             Vec2::splat(22.0),
                         );
                         let more = ui.interact(
@@ -113,7 +119,23 @@ pub(super) fn content(
                         );
                         let popup = kit::menu_popup(&more).width(menu_width(ui, &more));
                         let open = popup.is_open();
-                        if response.hovered() || more.hovered() || open {
+                        let shows_more =
+                            response.hovered() || more.hovered() || open || handle.is_some();
+                        if let Some(handle) = handle {
+                            let grip = ui.interact(
+                                handle,
+                                Id::unique(("watchlist-row-handle", item.id)),
+                                Sense::drag(),
+                            );
+                            paint_handle(ui, handle, grip.dragged());
+                            if grip.drag_started() {
+                                drag_started = Some(index);
+                            }
+                            if grip.drag_stopped() {
+                                drop_requested = true;
+                            }
+                        }
+                        if shows_more {
                             // Opaque, so the row's own trailing text does not show through.
                             ui.painter().rect_filled(more_rect, 6.0, theme::chrome());
                             if open || more.is_pointer_button_down_on() {
@@ -128,7 +150,15 @@ pub(super) fn content(
                                 theme::text_secondary(),
                             );
                         }
-                        if response.clicked() && !more.clicked() {
+                        if state.touch {
+                            // A tap picks the row; a second, quick one opens it.
+                            if response.double_clicked() {
+                                state.select_entry(item.id);
+                                actions.push(WatchlistAction::Open(item.clone()));
+                            } else if response.clicked() && !more.clicked() {
+                                state.select_entry(item.id);
+                            }
+                        } else if response.clicked() && !more.clicked() {
                             state.select_entry(item.id);
                             actions.push(WatchlistAction::Open(item.clone()));
                         }
@@ -269,5 +299,23 @@ fn empty_state(
                 });
             }
         });
+    }
+}
+
+/// The handle a picked row is dragged by on a touch screen: three short lines, brighter while
+/// held.
+fn paint_handle(ui: &egui::Ui, rect: Rect, held: bool) {
+    let color = if held {
+        theme::text_primary()
+    } else {
+        theme::text_secondary()
+    };
+    let center = rect.center();
+    for step in [-5.0, 0.0, 5.0] {
+        ui.painter().hline(
+            (center.x - 7.0)..=(center.x + 7.0),
+            center.y + step,
+            egui::Stroke::new(1.5, color),
+        );
     }
 }

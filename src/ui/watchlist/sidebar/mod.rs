@@ -250,6 +250,9 @@ pub struct WatchlistSidebarState {
     /// The market the detail card drew this frame, for the volume feed.
     detail_demand: Option<InstrumentId>,
     drag: Option<Drag>,
+    /// Drawn for a finger (the phone): a tap picks a row and a double tap opens it, the list
+    /// scrolls under a drag, and the picked row has a handle to drag it by.
+    pub touch: bool,
     synced_focus: Option<String>,
     synced_list: Option<EntryId>,
     /// Markets of the rows drawn this frame, for the quote feed.
@@ -279,6 +282,7 @@ impl Default for WatchlistSidebarState {
             summary: SummaryState::default(),
             detail_demand: None,
             drag: None,
+            touch: false,
             synced_focus: None,
             synced_list: None,
             demand: Vec::new(),

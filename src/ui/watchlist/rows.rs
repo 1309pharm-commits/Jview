@@ -260,6 +260,8 @@ pub struct RowStyle<'a> {
     pub selected: bool,
     /// The row being dragged is drawn quieter.
     pub dragged: bool,
+    /// Drawn for a finger: the row takes taps only, so a drag over it scrolls the list.
+    pub touch: bool,
     /// A hairline at the top parts this row from the symbol row above. Never drawn while the
     /// row is lit.
     pub divider: bool,
@@ -294,7 +296,11 @@ pub fn instrument_row(ui: &mut egui::Ui, item: &WatchlistInstrument, row: &RowSt
     let height = row_height(row.display);
     let (rect, response) = ui.allocate_exact_size(
         Vec2::new(width, height + below.map_or(0.0, |_| EXTENDED_LINE_HEIGHT)),
-        Sense::click_and_drag(),
+        if row.touch {
+            Sense::click()
+        } else {
+            Sense::click_and_drag()
+        },
     );
     // What every row has is laid out as on one without an extended price; the line goes under.
     let body = Rect::from_min_size(rect.min, Vec2::new(width, height));
@@ -954,6 +960,7 @@ mod tests {
                 quote: &lookup,
                 trend: None,
                 selected: false,
+                touch: false,
                 dragged: false,
                 divider: false,
             };

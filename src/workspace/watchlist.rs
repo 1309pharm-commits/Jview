@@ -156,6 +156,8 @@ impl ChartWorkspace {
         ui: &mut egui::Ui,
         ctx: &egui::Context,
     ) -> Vec<WorkspaceAction> {
+        // Only the phone draws this page: rows answer a finger.
+        self.watchlist_pane.sidebar.touch = true;
         egui::Frame::new()
             .fill(crate::ui::theme::chrome())
             .inner_margin(egui::Margin::ZERO)
