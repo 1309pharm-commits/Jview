@@ -1549,7 +1549,6 @@ mod tests {
                 quote: &|_| None,
                 webhook_summary: &|_| None,
                 webhook_failures: &|_| Vec::new(),
-                webhook_failures: &|_| Vec::new(),
                 script_alerts: &[],
                 muted: &muted,
                 sync_enabled: false,

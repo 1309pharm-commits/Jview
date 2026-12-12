@@ -948,8 +948,7 @@ mod tests {
                 "webhooks",
                 PineAlertEditorState {
                     note: "Check the 4h trend first".into(),
-                    sends_to_webhooks: true,
-                    webhook_ids: vec![endpoints[0].id],
+                    ..PineAlertEditorState::with_webhooks(vec![endpoints[0].id])
                 },
                 facts_n(7),
                 &many,
