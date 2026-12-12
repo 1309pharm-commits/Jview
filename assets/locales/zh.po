@@ -23217,3 +23217,7 @@ msgstr "应用上次意外关闭"
 #: src/app
 msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
 msgstr "请截图或复制这些内容，发送给正在修复应用的人。"
+
+#: src/model/chart
+msgid "Add alert…"
+msgstr "添加警报…"

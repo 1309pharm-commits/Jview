@@ -41,7 +41,6 @@ use crate::host::tab::title::TabTitleHost;
 use crate::host::tab::window::Placement;
 use crate::host::update::UpdateHost;
 use crate::model::alert::AlertState;
-use crate::model::alert::pine::ChartKey;
 use crate::model::tab::saved_window::{self, SavedWindow};
 use crate::model::watchlist::WatchlistInstrument;
 use crate::native_bridge;
@@ -135,19 +134,7 @@ enum AppAction {
         source: String,
     },
     /// Create a Pine alert subscription on the focused chart (the Pine Studio's "Create Alert").
-    CreatePineAlert {
-        on: ChartKey,
-        instance_id: u64,
-        script_id: Option<String>,
-        script_name: String,
-        source: String,
-        inputs: std::collections::HashMap<String, crate::model::pine::instance::StoredInput>,
-        symbol_key: String,
-        timeframe: String,
-        note: String,
-        webhook_endpoint_ids: Vec<u64>,
-        choices: crate::model::alert::pine::AlertChoices,
-    },
+    CreatePineAlert(Box<crate::ui::alert::script_sheet::ScriptAlertRequest>),
 }
 
 pub struct DegenViewApp {

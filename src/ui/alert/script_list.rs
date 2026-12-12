@@ -57,12 +57,13 @@ pub struct TimeframeChip {
 pub fn grouped(rows: Vec<ScriptAlertRow>) -> Vec<ScriptAlertRow> {
     let heads: std::collections::HashSet<u64> = rows
         .iter()
-        .filter(|row| row.group == Some(row.id) && !row.on_feed)
+        .filter(|row| row.group == Some(row.id))
         .map(|row| row.id)
         .collect();
-    let (members, mut shown): (Vec<_>, Vec<_>) = rows
-        .into_iter()
-        .partition(|row| row.on_feed && row.group.is_some_and(|group| heads.contains(&group)));
+    let (members, mut shown): (Vec<_>, Vec<_>) = rows.into_iter().partition(|row| {
+        row.group
+            .is_some_and(|group| group != row.id && heads.contains(&group))
+    });
     for head in shown
         .iter_mut()
         .filter(|row| row.group == Some(row.id) && heads.contains(&row.id))
@@ -85,6 +86,16 @@ pub fn grouped(rows: Vec<ScriptAlertRow>) -> Vec<ScriptAlertRow> {
             timeframe: member.timeframe.clone(),
             active: member.active,
         }));
+        // The row speaks for the group: while any timeframe runs, so does the alert.
+        if !head.active
+            && let Some(running) = members
+                .iter()
+                .find(|member| member.group == Some(head.id) && member.active)
+        {
+            head.status = running.status;
+            head.tone = running.tone;
+            head.active = true;
+        }
         head.timeframes = chips;
     }
     shown
@@ -375,10 +386,9 @@ fn card(ui: &mut egui::Ui, row: &ScriptAlertRow, actions: &mut Vec<AlertCenterAc
             })
             .clicked();
         if clicked {
-            actions.push(if chip.active {
-                AlertCenterAction::PauseScript(chip.id)
-            } else {
-                AlertCenterAction::RearmScript(chip.id)
+            actions.push(AlertCenterAction::ToggleScriptTimeframe {
+                id: chip.id,
+                on: !chip.active,
             });
         }
         left = drawn.left();
@@ -621,6 +631,28 @@ mod tests {
         // A member whose head is gone keeps a row of its own.
         let orphans = grouped(vec![row(&hour)]);
         assert_eq!(orphans.len(), 1);
+    }
+
+    #[test]
+    fn a_group_made_on_feeds_folds_under_its_first_and_runs_while_any_timeframe_does() {
+        let chart = subscription(PineAlertState::Active);
+        let mut first = chart.for_timeframe(70, "15m");
+        let mut five = chart.for_timeframe(71, "5m");
+        first.group = Some(first.id);
+        five.group = Some(first.id);
+        first.state = PineAlertState::Paused;
+        let row =
+            |s: &PineAlertSubscription| ScriptAlertRow::from_subscription(s, None, None, None);
+        let rows = grouped(vec![row(&first), row(&five)]);
+        assert_eq!(rows.len(), 1, "one row for the alert");
+        let chips: Vec<(&str, bool)> = rows[0]
+            .timeframes
+            .iter()
+            .map(|chip| (chip.timeframe.as_str(), chip.active))
+            .collect();
+        assert_eq!(chips, [("15m", false), ("5m", true)]);
+        assert!(rows[0].active, "5m still runs");
+        assert_eq!(rows[0].status, tr!("Active"));
     }
 
     #[test]

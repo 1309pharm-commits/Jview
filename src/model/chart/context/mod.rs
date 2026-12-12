@@ -311,6 +311,8 @@ pub enum Command {
     EmaPeriod(usize),
     /// Open the Pine logs pane on this script.
     PineLogs(u64),
+    /// Open the Create Script Alert sheet for this script, over the chart.
+    AddScriptAlert(u64),
     EditAlert(AlertId),
     ToggleAlert(AlertId),
     DeleteAlert(AlertId),
@@ -692,6 +694,10 @@ fn indicator(key: IndicatorKey, facts: &Facts) -> Vec<Entry> {
     let mut script = Vec::new();
     if let IndicatorKey::Script(instance) = key {
         if about.has_source {
+            script.push(Item::new(
+                Command::AddScriptAlert(instance),
+                tr!("Add alert…"),
+            ));
             script.push(Item::new(
                 Command::IndicatorSource(instance),
                 tr!("Source code"),

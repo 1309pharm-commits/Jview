@@ -25165,3 +25165,7 @@ msgstr "В прошлый раз приложение неожиданно за�
 #: src/app
 msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
 msgstr "Сделайте снимок экрана или скопируйте это и отправьте тому, кто исправляет приложение."
+
+#: src/model/chart
+msgid "Add alert…"
+msgstr "Добавить оповещение…"

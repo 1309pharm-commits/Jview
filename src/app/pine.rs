@@ -62,6 +62,22 @@ impl DegenViewApp {
         }
     }
 
+    /// The focused chart as Pine Studio sees it: what its script alerts would watch.
+    pub(super) fn focused_chart_info(&self) -> Option<crate::pine_studio::ChartInfo> {
+        self.focused_pine_target().map(|target| {
+            let alert = target.alert_target();
+            crate::pine_studio::ChartInfo {
+                on: alert.on,
+                title: alert.title,
+                source_name: alert.source_name,
+                timeframe: alert.timeframe,
+                symbol_key: alert.symbol_key,
+                instances: target.instances,
+                price_based: alert.price_based,
+            }
+        })
+    }
+
     /// The first chart tab's focused chart identity, for the Pine integration.
     pub(super) fn focused_pine_target(&self) -> Option<crate::workspace::PineChartTarget> {
         for tab in self.tabs.slots() {

@@ -666,6 +666,7 @@ impl ChartWorkspace {
             }
             Command::OpenPineStudio => actions.push(WorkspaceAction::OpenPineScripts),
             Command::PineLogs(instance) => self.open_pine_logs(chart_id, Some(instance)),
+            Command::AddScriptAlert(instance) => self.open_script_alert(chart_id, instance),
             Command::EditAlert(id) => {
                 if let Some(alert) = self.context.alerts.iter().find(|alert| alert.id == id) {
                     self.alerts.edit(alert);

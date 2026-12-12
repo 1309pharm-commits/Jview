@@ -28,7 +28,7 @@ use crate::host::editor_theme::EditorThemeHost;
 use crate::i18n::tr;
 use crate::model::alert::pine::ChartKey;
 use crate::model::indicators::catalog::EntryKey;
-use crate::model::pine::instance::{PineInstance, StoredInput};
+use crate::model::pine::instance::PineInstance;
 use crate::model::pine::script::{CompileStatus, LocalScript, ScriptDraft, ScriptId, ScriptType};
 use crate::pine::compiler;
 use crate::pine::syntax::token::Limits;
@@ -59,19 +59,7 @@ pub enum PineStudioAction {
         source: String,
     },
     /// Create a Pine alert subscription on the focused chart.
-    CreateAlert {
-        on: ChartKey,
-        instance_id: u64,
-        script_id: Option<String>,
-        script_name: String,
-        source: String,
-        inputs: std::collections::HashMap<String, StoredInput>,
-        symbol_key: String,
-        timeframe: String,
-        note: String,
-        webhook_endpoint_ids: Vec<u64>,
-        choices: Box<crate::model::alert::pine::AlertChoices>,
-    },
+    CreateAlert(Box<crate::ui::alert::script_sheet::ScriptAlertRequest>),
     /// Open Settings on the Alpaca tab.
     OpenAlpacaSettings,
     /// Open the webhooks list in Settings.
@@ -97,6 +85,22 @@ pub struct ChartInfo {
     /// Applied scripts on this chart. Alerts are bound to one of these instances, never merely
     /// to a similarly named library script.
     pub instances: Vec<PineInstance>,
+    /// The chart draws bars built from price moves (`AlertTarget::price_based`).
+    pub price_based: bool,
+}
+
+impl ChartInfo {
+    /// The chart as a script alert made on it sees it.
+    pub fn alert_target(&self) -> crate::ui::alert::script_sheet::AlertTarget {
+        crate::ui::alert::script_sheet::AlertTarget {
+            on: self.on,
+            title: self.title.clone(),
+            source_name: self.source_name.clone(),
+            timeframe: self.timeframe.clone(),
+            symbol_key: self.symbol_key.clone(),
+            price_based: self.price_based,
+        }
+    }
 }
 
 /// How the open editor stands against the file on disk. A write from outside the editor (the
@@ -137,18 +141,7 @@ pub(crate) enum Sheet {
         name: String,
     },
     /// The Create Script Alert sheet for one script.
-    Alert(Box<AlertSheet>),
-}
-
-pub(crate) struct AlertSheet {
-    pub chart: ChartInfo,
-    pub instance: PineInstance,
-    pub name: String,
-    pub source: String,
-    pub state: crate::ui::alert::pine_editor::PineAlertEditorState,
-    pub call_sites: Vec<crate::pine::builtins::alert::call::AlertCallSite>,
-    pub endpoints: Vec<crate::model::webhook::WebhookEndpoint>,
-    pub duplicate_exists: bool,
+    Alert(Box<crate::ui::alert::script_sheet::ScriptAlertSheet>),
 }
 
 pub struct PineStudio {

@@ -281,6 +281,9 @@ pub struct AlertChoices {
     /// Other timeframes to watch the same script on (`Timeframe::interval` spellings), besides
     /// the chart's.
     pub timeframes: Vec<String>,
+    /// The chart draws bars built from price moves, which only it builds: the alert runs on the
+    /// chart rather than on candles of its own.
+    pub price_based: bool,
 }
 
 /// A call's name in a subscription's `muted_calls`: its title, else its message, when they are plain

@@ -25100,3 +25100,7 @@ msgstr ""
 #: src/app
 msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
 msgstr ""
+
+#: src/model/chart
+msgid "Add alert…"
+msgstr ""

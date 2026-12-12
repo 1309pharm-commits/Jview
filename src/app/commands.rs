@@ -5,7 +5,6 @@ use super::tabs::TabContent;
 use crate::host::settings::SettingsHost;
 use crate::host::tab::window::TabRequest;
 use crate::host::tradingview::Start;
-use crate::model::alert::pine::{PineAlertState, PineAlertSubscription};
 use crate::model::alert::{AlertRuntimeCommand, AlertRuntimeCommandPayload};
 use crate::model::pine::command::NewScript;
 use crate::model::tab::windows::WindowClose;
@@ -13,7 +12,6 @@ use crate::model::watchlist::new_id;
 use crate::native_bridge::{self, NativeCommand};
 use crate::pine_studio::ExitReason;
 use crate::pine_studio::editor::EditAction;
-use crate::store::scripts::hash_source;
 use crate::ui::window::tab_bar;
 use crate::workspace::AddOutcome;
 use eframe::egui;
@@ -227,61 +225,17 @@ impl DegenViewApp {
                         self.tabs.show(ctx, tab);
                     }
                 }
-                AppAction::CreatePineAlert {
-                    on,
-                    instance_id,
-                    script_id,
-                    script_name,
-                    source,
-                    inputs,
-                    symbol_key,
-                    timeframe,
-                    note,
-                    webhook_endpoint_ids,
-                    choices,
-                } => {
-                    let source_hash = hash_source(&source);
-                    let id = new_id();
-                    let others: Vec<String> = choices
-                        .timeframes
-                        .iter()
-                        .filter(|other| **other != timeframe)
-                        .cloned()
-                        .collect();
-                    let subscription = PineAlertSubscription {
-                        id,
-                        workspace_id: Some(on.workspace_id),
-                        chart_id: on.chart_id,
-                        instance_id: Some(instance_id),
-                        script_id,
-                        script_name,
-                        source,
-                        inputs,
-                        symbol_key,
-                        timeframe,
-                        source_hash,
-                        note,
-                        state: PineAlertState::Active,
-                        created_at_ms: now_ms(),
-                        webhook_endpoint_ids,
-                        frequency: choices.frequency,
-                        muted_calls: choices.muted_calls,
-                        // Made for several timeframes: the chart's alert heads the group.
-                        group: (!others.is_empty()).then_some(id),
-                    };
-                    // The other timeframes, each on a hidden feed of its own.
-                    let members: Vec<PineAlertSubscription> = others
-                        .iter()
-                        .map(|other| subscription.for_timeframe(new_id(), other))
-                        .collect();
+                AppAction::CreatePineAlert(request) => {
+                    let made = super::alert_feeds::new_subscriptions(*request, new_id, now_ms());
                     if let Ok(store) = self.store.lock() {
-                        let _ = store.set_setting(
-                            crate::model::alert::pine::LAST_WEBHOOKS_KEY,
-                            &subscription.webhook_endpoint_ids,
-                        );
+                        if let Some(first) = made.first() {
+                            let _ = store.set_setting(
+                                crate::model::alert::pine::LAST_WEBHOOKS_KEY,
+                                &first.webhook_endpoint_ids,
+                            );
+                        }
                         let mut subscriptions = store.pine_subscriptions();
-                        subscriptions.push(subscription);
-                        subscriptions.extend(members);
+                        subscriptions.extend(made);
                         let _ = store.replace_pine_subscriptions(&subscriptions);
                         // The runtime host reads its own copy; without this a new alert
                         // would stay silent until the next launch.

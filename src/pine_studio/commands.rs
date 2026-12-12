@@ -2,16 +2,12 @@
 //! renaming, duplicating, exporting and deleting scripts, saving, the panels and the sheets.
 
 use super::library::prefs::{ChartPosition, DrawerTab};
-use super::{AlertSheet, PineStudio, PineStudioAction, Sheet, ai, debug, editor, library};
+use super::{PineStudio, PineStudioAction, Sheet, ai, debug, editor, library};
 use crate::i18n::tr;
 use crate::model::editor_theme::ThemeSelection;
 use crate::model::pine::bundled::BundledIndicator;
 use crate::model::pine::script::{ScriptId, ScriptType};
-use crate::pine::compiler;
-use crate::pine::syntax::token::Limits;
 use crate::service::work_queue;
-use crate::store::scripts::hash_source;
-use crate::store::scripts::registry::LibraryRegistry;
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -263,43 +259,17 @@ impl PineStudio {
                 return;
             }
         };
-        let program = compiler::compile(&instance.source, Limits::default(), &LibraryRegistry);
-        let call_sites = if program.is_valid() {
-            crate::pine::builtins::alert::call::call_sites(&program.statements)
-        } else {
-            Vec::new()
+        let Ok(store) = self.shared.lock() else {
+            return;
         };
-        let hash = hash_source(&instance.source);
-        let (endpoints, duplicate_exists, last_webhooks) = self
-            .shared
-            .lock()
-            .map(|store| {
-                let last: Vec<u64> = store
-                    .setting(crate::model::alert::pine::LAST_WEBHOOKS_KEY)
-                    .unwrap_or_default();
-                let duplicate = store.pine_subscriptions().iter().any(|s| {
-                    s.source_hash == hash
-                        && s.arms(chart.on, instance.id, &chart.symbol_key, &chart.timeframe)
-                });
-                (store.webhook_endpoints(), duplicate, last)
-            })
-            .unwrap_or_default();
-        // The endpoints the last script alert used, those that still exist, start switched on.
-        let webhook_ids: Vec<u64> = last_webhooks
-            .into_iter()
-            .filter(|id| endpoints.iter().any(|endpoint| endpoint.id == *id))
-            .collect();
-        let state = crate::ui::alert::pine_editor::PineAlertEditorState::with_webhooks(webhook_ids);
-        self.sheet = Some(Sheet::Alert(Box::new(AlertSheet {
-            chart,
+        let sheet = crate::ui::alert::script_sheet::ScriptAlertSheet::open(
+            &store,
+            chart.alert_target(),
             instance,
-            name: script.name,
-            source: program.source,
-            state,
-            call_sites,
-            endpoints,
-            duplicate_exists,
-        })));
+            script.name,
+        );
+        drop(store);
+        self.sheet = Some(Sheet::Alert(Box::new(sheet)));
     }
 
     /// Gives the script a new name; the message is what the Rename sheet says when it cannot.

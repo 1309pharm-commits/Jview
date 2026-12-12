@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "new",
+    "rank": 8,
+    "text": {
+      "en": "Script alerts keep running whatever the chart shows: each is made with the script and inputs the chart has then, and runs on candles of its own while the app is open, as TradingView keeps a copy of them. Alerts made before keep working as they did.",
+      "de": "Skript-Alarme laufen weiter, egal was der Chart zeigt: Jeder wird mit dem Skript und den Eingaben angelegt, die der Chart gerade hat, und läuft auf eigenen Kerzen, solange die App geöffnet ist, so wie TradingView eine Kopie davon behält. Früher angelegte Alarme arbeiten weiter wie bisher.",
+      "es": "Las alertas de script siguen funcionando muestre lo que muestre el gráfico: cada una se crea con el script y las entradas que tiene el gráfico en ese momento, y funciona con sus propias velas mientras la app está abierta, como TradingView guarda una copia. Las alertas creadas antes siguen funcionando como antes.",
+      "hi": "स्क्रिप्ट अलर्ट अब चार्ट पर कुछ भी दिखे, चलते रहते हैं: हर अलर्ट उस समय चार्ट की स्क्रिप्ट और इनपुट के साथ बनता है और ऐप खुला रहने तक अपनी कैंडल पर चलता है, जैसे TradingView उनकी एक प्रति रखता है। पहले बने अलर्ट पहले की तरह काम करते हैं।",
+      "ru": "Оповещения скриптов работают, что бы ни показывал график: каждое создаётся со скриптом и входными данными, которые на графике в этот момент, и работает на собственных свечах, пока приложение открыто, как TradingView хранит их копию. Оповещения, созданные раньше, работают как прежде.",
+      "zh": "脚本警报不再受图表显示内容影响：每个警报都按创建时图表上的脚本和输入创建，并在应用打开期间使用自己的K线运行，就像 TradingView 保存一份副本。之前创建的警报照旧运行。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "An indicator's menu on the chart has Add alert…, which opens the script alert sheet over the chart without going to Pine Studio.",
+      "de": "Das Menü eines Indikators im Chart hat „Alarm hinzufügen…“, das den Skript-Alarm-Dialog über dem Chart öffnet, ohne Pine Studio.",
+      "es": "El menú de un indicador en el gráfico tiene Añadir alerta…, que abre la ventana de alerta de script sobre el gráfico sin ir a Pine Studio.",
+      "hi": "चार्ट पर इंडिकेटर के मेनू में अब “अलर्ट जोड़ें…” है, जो Pine Studio में गए बिना चार्ट के ऊपर स्क्रिप्ट अलर्ट शीट खोलता है।",
+      "ru": "В меню индикатора на графике появился пункт «Добавить оповещение…»: он открывает окно оповещения скрипта поверх графика, без Pine Studio.",
+      "zh": "图表上指标的菜单新增“添加警报…”，无需进入 Pine Studio 即可在图表上打开脚本警报窗口。"
+    }
+  }
+]
