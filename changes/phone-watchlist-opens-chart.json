@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 6,
+    "text": {
+      "en": "On a phone, tapping a symbol in the watchlist turns to the chart, where it just opened.",
+      "de": "Auf dem Handy wechselt ein Tippen auf ein Symbol in der Watchlist zum Chart, wo es gerade geöffnet wurde.",
+      "es": "En el teléfono, tocar un símbolo en la lista de seguimiento pasa al gráfico, donde se acaba de abrir.",
+      "hi": "फ़ोन पर वॉचलिस्ट में किसी सिंबल पर टैप करने से अब चार्ट खुल जाता है, जहाँ वह अभी खुला है।",
+      "ru": "На телефоне нажатие на символ в списке наблюдения переключает на график, где он только что открылся.",
+      "zh": "在手机上，点按自选列表中的代码会切换到刚打开它的图表。"
+    }
+  }
+]
