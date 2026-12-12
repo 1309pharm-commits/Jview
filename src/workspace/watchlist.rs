@@ -75,6 +75,8 @@ pub(super) struct WatchlistPane {
     open_financials: Option<(InstrumentId, Place)>,
     /// The detail card asked for the SEC settings.
     open_sec_settings: bool,
+    /// A row put its market on the chart this frame: the phone turns to its chart page.
+    opened_on_chart: bool,
 }
 
 impl WatchlistPane {
@@ -137,6 +139,12 @@ impl WatchlistPane {
 }
 
 impl ChartWorkspace {
+    /// Whether a row put its market on the chart since the last ask: the phone then turns from
+    /// its watchlist page to the chart, where the market just opened.
+    pub(crate) fn take_opened_on_chart(&mut self) -> bool {
+        std::mem::take(&mut self.watchlist_pane.opened_on_chart)
+    }
+
     /// The list filling the whole area: the phone's Watchlist tab. The desktop docks the same list
     /// to the window's right edge as a panel; a phone has no edge to dock to, so this draws the
     /// list itself and skips the panel and its `visible` flag (the tab is the thing showing).
@@ -428,6 +436,7 @@ impl ChartWorkspace {
                 }
             }
         }
+        self.watchlist_pane.opened_on_chart |= !opens.is_empty();
         for (open, item) in opens {
             if open {
                 self.open_watchlist_instrument(&item, ctx);
@@ -601,5 +610,20 @@ mod tests {
         }
         frame(&ctx, &mut workspace, &paper, delete());
         assert_eq!(entries(&workspace), 1);
+    }
+
+    #[test]
+    fn a_row_opened_on_the_chart_is_reported_once_for_the_phone_to_turn_its_page() {
+        use crate::ui::watchlist::sidebar::WatchlistAction;
+        let ctx = egui::Context::default();
+        let mut workspace = empty_workspace(1);
+        assert!(!workspace.take_opened_on_chart());
+        let item = WatchlistInstrument::from_market(DataSource::Binance, "ETHUSDT", "ETHUSDT");
+        let mut output = ctx.run_ui(egui::RawInput::default(), |_| {
+            workspace.apply_watchlist_actions(vec![WatchlistAction::Open(item.clone())], &ctx);
+        });
+        output.textures_delta.clear();
+        assert!(workspace.take_opened_on_chart());
+        assert!(!workspace.take_opened_on_chart());
     }
 }

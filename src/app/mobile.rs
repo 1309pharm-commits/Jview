@@ -371,8 +371,13 @@ impl DegenViewApp {
         };
         let ctx = ui.ctx().clone();
         let actions = workspace.show_watchlist_page(ui, &ctx);
+        let opened = workspace.take_opened_on_chart();
         drop(content);
         super::tabs::forward_workspace_actions(&env, actions);
+        if opened {
+            self.phone_page = PhonePage::Chart;
+            ctx.request_repaint();
+        }
     }
 
     /// The Settings page, laid over the whole app as a sheet: the window's own page body, a
