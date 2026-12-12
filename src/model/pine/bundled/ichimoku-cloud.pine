@@ -23,3 +23,9 @@ plot(base, "Base line", color = color.red)
 leadA = plot(spanA[displacement - 1], "Leading span A", color = color.new(color.green, 50))
 leadB = plot(spanB[displacement - 1], "Leading span B", color = color.new(color.red, 50))
 fill(leadA, leadB, color = spanA[displacement - 1] >= spanB[displacement - 1] ? color.new(color.green, 85) : color.new(color.red, 85), title = "Cloud")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(conversion, base), "Conversion crosses above base")
+alertcondition(ta.crossunder(conversion, base), "Conversion crosses below base")
+alertcondition(ta.crossover(close, math.max(spanA[displacement - 1], spanB[displacement - 1])), "Close breaks above the cloud")
+alertcondition(ta.crossunder(close, math.min(spanA[displacement - 1], spanB[displacement - 1])), "Close breaks below the cloud")

@@ -17,3 +17,7 @@ plot(average(first + 2 * step), "Average 3", color = color.new(color.green, 0))
 plot(average(first + 3 * step), "Average 4", color = color.new(color.yellow, 0))
 plot(average(first + 4 * step), "Average 5", color = color.new(color.orange, 0))
 plot(average(first + 5 * step), "Average 6", color = color.new(color.red, 0))
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(average(first), average(first + 5 * step)), "Fastest crosses above slowest")
+alertcondition(ta.crossunder(average(first), average(first + 5 * step)), "Fastest crosses below slowest")

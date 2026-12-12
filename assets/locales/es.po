@@ -23446,3 +23446,23 @@ msgstr "El símbolo del gráfico"
 #: src/ui/alert
 msgid "Click to remove"
 msgstr "Haz clic para quitar"
+
+#: src/model/pine/bundled
+msgid "Moving Average Exponential"
+msgstr "Media móvil exponencial"
+
+#: src/model/pine/bundled
+msgid "An average with bands a number of standard deviations away."
+msgstr "Una media con bandas a un número de desviaciones estándar."
+
+#: src/model/pine/bundled
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr "Una media móvil, simple por defecto, con bandas a un número elegido de desviaciones estándar por encima y por debajo. Las bandas se ensanchan cuando el precio es volátil y se estrechan cuando está tranquilo. Se pueden ajustar la longitud, la media, la desviación y los colores, y lanza alertas cuando el cierre cruza una banda o la base."
+
+#: src/model/pine/bundled
+msgid "A moving average that weights recent values more."
+msgstr "Una media móvil que da más peso a los valores recientes."
+
+#: src/model/pine/bundled
+msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
+msgstr "Una media móvil exponencial de cualquier longitud y fuente, del color que elijas. Lanza alertas cuando el cierre la cruza."

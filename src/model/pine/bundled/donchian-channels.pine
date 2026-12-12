@@ -14,3 +14,7 @@ top = plot(upper, "Upper", color = color.blue)
 plot(basis, "Basis", color = color.orange)
 bottom = plot(lower, "Lower", color = color.blue)
 fill(top, bottom, color = color.new(color.blue, 92), title = "Channel")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(high >= upper[1], "New channel high")
+alertcondition(low <= lower[1], "New channel low")

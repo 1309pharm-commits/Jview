@@ -1,0 +1,15 @@
+//@version=6
+// Built-in indicator bundled with DegenView. Original work, GPL-3.0-only.
+// EMA: an exponential moving average, weighting recent values more.
+indicator("Moving Average Exponential", shorttitle = "EMA", overlay = true)
+
+length = input.int(9, "Length", minval = 1)
+source = input.source(close, "Source")
+
+value = ta.ema(source, length)
+
+plot(value, "EMA", color = #2962FF)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(close, value), "Close crosses above EMA")
+alertcondition(ta.crossunder(close, value), "Close crosses below EMA")

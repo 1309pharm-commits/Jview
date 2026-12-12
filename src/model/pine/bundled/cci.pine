@@ -14,3 +14,9 @@ top = hline(100, "Upper", color = color.gray)
 hline(0, "Zero", color = color.new(color.gray, 60))
 bottom = hline(-100, "Lower", color = color.gray)
 fill(top, bottom, color = color.new(color.teal, 94), title = "Range")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(value, 100), "CCI crosses above 100")
+alertcondition(ta.crossunder(value, -100), "CCI crosses below -100")
+alertcondition(ta.crossover(value, 0), "CCI crosses above zero")
+alertcondition(ta.crossunder(value, 0), "CCI crosses below zero")

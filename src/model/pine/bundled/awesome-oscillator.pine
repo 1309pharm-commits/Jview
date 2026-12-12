@@ -12,3 +12,9 @@ value = ta.sma(hl2, fastLength) - ta.sma(hl2, slowLength)
 
 plot(value, "AO", style = plot.style_columns, color = value >= value[1] ? color.new(color.teal, 10) : color.new(color.red, 10))
 hline(0, "Zero", color = color.gray)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(value, 0), "AO crosses above zero")
+alertcondition(ta.crossunder(value, 0), "AO crosses below zero")
+alertcondition(value > value[1] and value[1] <= value[2], "AO turns up")
+alertcondition(value < value[1] and value[1] >= value[2], "AO turns down")

@@ -12,3 +12,7 @@ value = math.sum(multiplier * volume, length) / math.sum(volume, length)
 
 plot(value, "CMF", style = plot.style_columns, color = value >= 0 ? color.new(color.teal, 20) : color.new(color.red, 20))
 hline(0, "Zero", color = color.gray)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(value, 0), "CMF crosses above zero")
+alertcondition(ta.crossunder(value, 0), "CMF crosses below zero")

@@ -25116,3 +25116,23 @@ msgstr ""
 #: src/ui/alert
 msgid "Click to remove"
 msgstr ""
+
+#: src/model/pine/bundled
+msgid "Moving Average Exponential"
+msgstr ""
+
+#: src/model/pine/bundled
+msgid "An average with bands a number of standard deviations away."
+msgstr ""
+
+#: src/model/pine/bundled
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr ""
+
+#: src/model/pine/bundled
+msgid "A moving average that weights recent values more."
+msgstr ""
+
+#: src/model/pine/bundled
+msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
+msgstr ""

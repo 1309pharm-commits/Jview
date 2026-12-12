@@ -118,6 +118,11 @@ pub enum BuiltIn {
 impl BuiltIn {
     pub const ALL: [Self; 4] = [Self::Volume, Self::Ema, Self::Bollinger, Self::TrendFlips];
 
+    /// The ones the indicator picker offers. The Bollinger Bands and the EMA gave their place to
+    /// bundled Pine versions with every setting and alerts; charts that have the native ones keep
+    /// them.
+    pub const OFFERED: [Self; 2] = [Self::Volume, Self::TrendFlips];
+
     /// The stable identifier (`volume`, `ema`, `bollinger`, `trend_flips`).
     pub fn id(self) -> &'static str {
         match self {

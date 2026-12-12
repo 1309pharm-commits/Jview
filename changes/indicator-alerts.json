@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "new",
+    "rank": 8,
+    "text": {
+      "en": "The bundled indicators raise alerts as TradingView's versions do: RSI and Stochastic entering or leaving overbought and oversold, MACD and signal crosses, price crossing VWAP, channels and bands, and more. Add an alert from the indicator's menu. Indicators already on a chart get them once added again.",
+      "de": "Die mitgelieferten Indikatoren lösen Alarme wie die TradingView-Versionen aus: RSI und Stochastik beim Eintritt in oder Verlassen von überkauft und überverkauft, MACD-Signal-Kreuzungen, Kurs kreuzt VWAP, Kanäle und Bänder und mehr. Ein Alarm wird über das Menü des Indikators angelegt. Indikatoren, die schon im Chart sind, bekommen sie, wenn sie neu hinzugefügt werden.",
+      "es": "Los indicadores incluidos lanzan alertas como sus versiones de TradingView: RSI y Estocástico al entrar o salir de sobrecompra y sobreventa, cruces de MACD y señal, precio que cruza el VWAP, canales y bandas, y más. Añade una alerta desde el menú del indicador. Los indicadores que ya están en un gráfico las tienen al añadirlos de nuevo.",
+      "hi": "साथ आने वाले इंडिकेटर अब TradingView के संस्करणों की तरह अलर्ट देते हैं: RSI और स्टोकेस्टिक का ओवरबॉट और ओवरसोल्ड में आना या निकलना, MACD और सिग्नल का क्रॉस, कीमत का VWAP, चैनल और बैंड पार करना, और भी। इंडिकेटर के मेनू से अलर्ट जोड़ें। चार्ट पर पहले से लगे इंडिकेटर फिर से जोड़ने पर ये पाते हैं।",
+      "ru": "Встроенные индикаторы подают оповещения, как их версии в TradingView: вход RSI и стохастика в зоны перекупленности и перепроданности и выход из них, пересечения MACD и сигнальной линии, пересечение ценой VWAP, каналов и полос и другое. Оповещение добавляется из меню индикатора. Индикаторы, уже стоящие на графике, получат их после повторного добавления.",
+      "zh": "内置指标现在会像 TradingView 版本一样触发警报：RSI 和随机指标进入或离开超买超卖区、MACD 与信号线交叉、价格穿越 VWAP、通道和带等。从指标菜单添加警报。图表上已有的指标重新添加后即可使用。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "Bollinger Bands and the EMA in the indicator picker are now full versions: length, average type, deviation, source and every line's colour can be set, and they raise alerts. Charts that have the earlier ones keep them.",
+      "de": "Bollinger-Bänder und EMA in der Indikatorauswahl sind jetzt vollständige Versionen: Länge, Durchschnittsart, Abweichung, Quelle und die Farbe jeder Linie sind einstellbar, und sie lösen Alarme aus. Charts mit den früheren behalten diese.",
+      "es": "Las Bandas de Bollinger y la EMA del selector de indicadores son ahora versiones completas: se pueden ajustar la longitud, el tipo de media, la desviación, la fuente y el color de cada línea, y lanzan alertas. Los gráficos que tienen las anteriores las conservan.",
+      "hi": "इंडिकेटर पिकर में बोलिंजर बैंड और EMA अब पूरे संस्करण हैं: लंबाई, औसत का प्रकार, विचलन, सोर्स और हर लाइन का रंग बदला जा सकता है, और ये अलर्ट देते हैं। जिन चार्ट पर पुराने हैं, वे उन्हें रखते हैं।",
+      "ru": "Полосы Боллинджера и EMA в выборе индикаторов теперь полные: можно задать длину, тип средней, отклонение, источник и цвет каждой линии, и они подают оповещения. Графики с прежними версиями сохраняют их.",
+      "zh": "指标选择器中的布林带和 EMA 现在是完整版本：可设置长度、均线类型、标准差、数据源和每条线的颜色，并可触发警报。已有旧版本的图表会保留旧版本。"
+    }
+  }
+]

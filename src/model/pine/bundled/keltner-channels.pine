@@ -16,3 +16,7 @@ top = plot(basis + band, "Upper", color = color.teal)
 plot(basis, "Basis", color = color.orange)
 bottom = plot(basis - band, "Lower", color = color.teal)
 fill(top, bottom, color = color.new(color.teal, 92), title = "Channel")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(close, basis + band), "Close crosses above upper")
+alertcondition(ta.crossunder(close, basis - band), "Close crosses below lower")
