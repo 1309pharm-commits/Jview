@@ -25136,3 +25136,63 @@ msgstr ""
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr ""
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr ""
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr ""
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr ""
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr ""
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr ""
+
+#: src/ui/settings
+msgid "Server address"
+msgstr ""
+
+#: src/ui/settings
+msgid "Token"
+msgstr ""
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr ""
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr ""
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr ""
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr ""
+
+#: src/ui/settings
+msgid "Sync"
+msgstr ""
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr ""
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr ""
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr ""

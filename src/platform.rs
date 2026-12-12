@@ -495,6 +495,17 @@ pub const fn has_icloud_sync() -> bool {
     cfg!(all(target_os = "macos", feature = "icloud"))
 }
 
+/// Whether this build syncs through the person's own server instead (`sync::transport::http`):
+/// every build but the Mac's, which has iCloud.
+pub const fn has_selfhost_sync() -> bool {
+    cfg!(not(target_os = "macos"))
+}
+
+/// Whether this build can sync at all, through iCloud or its own server. Settings shows the page.
+pub const fn has_sync() -> bool {
+    has_icloud_sync() || has_selfhost_sync()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

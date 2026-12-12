@@ -23529,3 +23529,63 @@ msgstr "Ein gleitender Durchschnitt, der jüngere Werte stärker gewichtet."
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr "Ein exponentieller gleitender Durchschnitt beliebiger Länge und Quelle, in der Farbe Ihrer Wahl. Er löst Alarme aus, wenn der Schlusskurs ihn kreuzt."
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr "Der Server hat das Token abgelehnt."
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr "Der Server antwortete mit {status}."
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr "Gib oben die Adresse und das Token deines Sync-Servers ein und tippe dann auf „Verbinden“."
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr "Auf diesem Gerät ist kein Sync-Server eingestellt."
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr "Sync-Server"
+
+#: src/ui/settings
+msgid "Server address"
+msgstr "Serveradresse"
+
+#: src/ui/settings
+msgid "Token"
+msgstr "Token"
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr "Das SYNC_TOKEN, das du für den Server festgelegt hast. Jedes Gerät nutzt dasselbe."
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr "Verbunden und gespeichert."
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr "Verbindung nicht möglich: {why}"
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr "Sync ist noch nicht eingerichtet"
+
+#: src/ui/settings
+msgid "Sync"
+msgstr "Sync"
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr "Mit deinem eigenen Server synchronisieren"
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr "Hält Watchlists, Layouts, Zeichnungen, Vorlagen, Skripte, Portfolios und Papierhandelskonten auf jedem mit deinem Server verbundenen Gerät gleich. Alles bleibt auch auf diesem Gerät."
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr "Wenn du Sync ausschaltest, bleiben alle Daten hier und nichts wird vom Server entfernt."

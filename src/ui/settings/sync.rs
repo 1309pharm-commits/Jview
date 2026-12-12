@@ -184,6 +184,10 @@ pub fn body(ui: &mut egui::Ui, sync: &SyncHost, now_ms: i64) {
 }
 
 fn show(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView, now_ms: i64) {
+    if crate::platform::has_selfhost_sync() {
+        server_section(ui, sync);
+        ui.add_space(14.0);
+    }
     if !setup(ui, sync, view, now_ms) {
         return;
     }
@@ -207,12 +211,18 @@ pub(in crate::ui) fn setup(
     view: &SyncView,
     now_ms: i64,
 ) -> bool {
+    // Builds without iCloud sync through the person's own server: the page names that instead.
+    let own_server = crate::platform::has_selfhost_sync();
     if let Some(reason) = &view.unavailable {
         kit::notice_card(
             ui,
             Icon::TriangleFill,
             kit::ORANGE,
-            tr!("iCloud Sync isn't available"),
+            if own_server {
+                tr!("Sync isn't set up yet")
+            } else {
+                tr!("iCloud Sync isn't available")
+            },
             Some(reason),
             None,
         );
@@ -220,36 +230,136 @@ pub(in crate::ui) fn setup(
     }
     notice(ui, sync, view);
     prompts(ui, sync, view);
-    section(ui, tr!("iCloud Sync"), None, |ui| {
-        card::card(
-            ui,
-            Icon::Cycle,
+    let (title, what, detail) = if own_server {
+        (
+            tr!("Sync"),
+            tr!("Sync with your own server"),
+            tr!(
+                "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+            ),
+        )
+    } else {
+        (
+            tr!("iCloud Sync"),
             tr!("Sync DegenView data with iCloud"),
-            Some(tr!(
+            tr!(
                 "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every Mac signed in to your Apple Account. Everything also stays on this Mac."
-            )),
-            |ui| {
-                let mut on = view.enabled;
-                if card::switch(ui, &mut on) {
-                    sync.act(if on {
-                        SyncAction::Enable
-                    } else {
-                        SyncAction::Disable
-                    });
-                }
-            },
-        );
+            ),
+        )
+    };
+    section(ui, title, None, |ui| {
+        card::card(ui, Icon::Cycle, what, Some(detail), |ui| {
+            let mut on = view.enabled;
+            if card::switch(ui, &mut on) {
+                sync.act(if on {
+                    SyncAction::Enable
+                } else {
+                    SyncAction::Disable
+                });
+            }
+        });
     });
     if !view.enabled {
         ui.add_space(10.0);
         small(
             ui,
-            tr!("Turning sync off keeps all your data here and removes nothing from iCloud."),
+            if own_server {
+                tr!(
+                    "Turning sync off keeps all your data here and removes nothing from the server."
+                )
+            } else {
+                tr!("Turning sync off keeps all your data here and removes nothing from iCloud.")
+            },
         );
         return false;
     }
     status(ui, sync, view, now_ms);
     true
+}
+
+/// What a server test came back with, kept between frames while it runs and after.
+type TestResult = std::sync::Arc<std::sync::Mutex<Option<Result<(), String>>>>;
+
+/// This device's own sync server: its address and token, a button that tests and saves them, and
+/// what the test found. Builds without iCloud sync only through it.
+fn server_section(ui: &mut egui::Ui, sync: &SyncHost) {
+    let id = egui::Id::unique("selfhost-sync-server");
+    let (mut url, mut token) = ui
+        .data(|data| data.get_temp::<(String, String)>(id))
+        .unwrap_or_else(|| sync.server());
+    let result: TestResult = ui
+        .data_mut(|data| data.get_temp::<TestResult>(id.with("result")))
+        .unwrap_or_default();
+    section(ui, tr!("Sync server"), None, |ui| {
+        kit::field(
+            ui,
+            "selfhost-sync-url",
+            tr!("Server address"),
+            None,
+            "https://dejaview-sync.example.workers.dev",
+            &mut url,
+            false,
+        );
+        ui.add_space(10.0);
+        kit::field(
+            ui,
+            "selfhost-sync-token",
+            tr!("Token"),
+            Some(tr!(
+                "The SYNC_TOKEN you set for the server. Every device uses the same one."
+            )),
+            "",
+            &mut token,
+            true,
+        );
+        ui.add_space(10.0);
+        let running = result.lock().is_ok_and(|held| held.is_none())
+            && ui.data(|data| data.get_temp::<bool>(id.with("running")).unwrap_or(false));
+        ui.horizontal(|ui| {
+            let ready = !url.trim().is_empty() && !token.trim().is_empty() && !running;
+            if kit::push_button(ui, None, tr!("Connect"), ready).clicked() {
+                *result
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+                ui.data_mut(|data| data.insert_temp(id.with("running"), true));
+                let (held, ctx) = (result.clone(), ui.ctx().clone());
+                let (sync, url, token) = (sync.clone(), url.clone(), token.clone());
+                std::thread::spawn(move || {
+                    let found = crate::sync::transport::http::check(&url, &token);
+                    if found.is_ok() {
+                        sync.set_server(&url, &token);
+                    }
+                    *held
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(found);
+                    ctx.request_repaint();
+                });
+            }
+            let line = match &*result
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+            {
+                _ if running && result.lock().is_ok_and(|held| held.is_none()) => {
+                    Some((tr!("Connecting…").to_owned(), theme::text_secondary()))
+                }
+                Some(Ok(())) => Some((tr!("Connected and saved.").to_owned(), kit::GREEN)),
+                Some(Err(why)) => Some((tr!("Could not connect: {why}", why = why), kit::RED)),
+                None => None,
+            };
+            if let Some((line, color)) = line {
+                ui.label(kit::text(
+                    &line,
+                    kit::size::CAPTION + 0.5,
+                    kit::REGULAR,
+                    color,
+                ));
+            }
+        });
+    });
+    ui.data_mut(|data| {
+        data.insert_temp(id, (url, token));
+        data.insert_temp(id.with("result"), result);
+    });
 }
 
 /// A finished thing worth a line, until the user dismisses it. Shown even when sync is off, which

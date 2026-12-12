@@ -343,6 +343,10 @@ mod tests {
             "mcp.settings",
             "mcp.permissions",
             "mcp.seal",
+            // This device's own sync server and the token it signs in with.
+            crate::sync::transport::http::URL_KEY,
+            crate::sync::transport::http::TOKEN_KEY,
+            "selfhost_sync.device",
             "alert.health",
             "alert.revision",
             "alert.processedCommandIDs",

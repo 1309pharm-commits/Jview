@@ -39,7 +39,13 @@ fn icloud() -> Option<std::sync::Arc<dyn degenview::TransportFactory>> {
     Some(std::sync::Arc::new(degenview::CloudKitFactory::new(api)))
 }
 
-#[cfg(not(all(target_os = "macos", feature = "icloud")))]
+/// Builds without iCloud sync through the person's own server instead, once it is set.
+#[cfg(not(target_os = "macos"))]
+fn icloud() -> Option<std::sync::Arc<dyn degenview::TransportFactory>> {
+    Some(std::sync::Arc::new(degenview::HttpFactory))
+}
+
+#[cfg(all(target_os = "macos", not(feature = "icloud")))]
 fn icloud() -> Option<std::sync::Arc<dyn degenview::TransportFactory>> {
     None
 }

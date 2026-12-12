@@ -25201,3 +25201,63 @@ msgstr "Скользящая средняя, придающая больший �
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr "Экспоненциальная скользящая средняя любой длины и источника, выбранного вами цвета. При пересечении её закрытием срабатывают оповещения."
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr "Сервер отклонил токен."
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr "Сервер ответил {status}."
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr "Введите выше адрес и токен вашего сервера синхронизации, затем нажмите «Подключить»."
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr "На этом устройстве не задан сервер синхронизации."
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr "Сервер синхронизации"
+
+#: src/ui/settings
+msgid "Server address"
+msgstr "Адрес сервера"
+
+#: src/ui/settings
+msgid "Token"
+msgstr "Токен"
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr "SYNC_TOKEN, заданный для сервера. Все устройства используют один и тот же."
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr "Подключено и сохранено."
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr "Не удалось подключиться: {why}"
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr "Синхронизация ещё не настроена"
+
+#: src/ui/settings
+msgid "Sync"
+msgstr "Синхронизация"
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr "Синхронизация с вашим сервером"
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr "Списки наблюдения, макеты, рисунки, шаблоны, скрипты, портфели и счета бумажной торговли будут одинаковыми на всех устройствах, подключённых к вашему серверу. Всё также остаётся на этом устройстве."
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr "Если выключить синхронизацию, все данные останутся здесь, а с сервера ничего не удалится."

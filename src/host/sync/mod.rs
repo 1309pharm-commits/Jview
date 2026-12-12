@@ -407,6 +407,43 @@ impl SyncHost {
         host
     }
 
+    /// This device's own sync server, as saved: its address and token (`sync::transport::http`).
+    pub fn server(&self) -> (String, String) {
+        let store = lock(&self.store);
+        (
+            store
+                .setting(crate::sync::transport::http::URL_KEY)
+                .unwrap_or_default(),
+            store
+                .setting(crate::sync::transport::http::TOKEN_KEY)
+                .unwrap_or_default(),
+        )
+    }
+
+    /// Saves this device's sync server and connects to it at once: sync that was waiting for a
+    /// server starts, if it is on.
+    pub fn set_server(&self, url: &str, token: &str) {
+        {
+            let store = lock(&self.store);
+            let _ = store.set_setting(crate::sync::transport::http::URL_KEY, &url.trim());
+            let _ = store.set_setting(crate::sync::transport::http::TOKEN_KEY, &token.trim());
+            crate::sync::transport::http::configure(&store);
+        }
+        let unavailable = match &self.factory {
+            None => return,
+            Some(factory) => factory.environment().err(),
+        };
+        if let Some(view) = lock(&self.shared).view.as_mut() {
+            view.unavailable = unavailable.clone();
+        }
+        // A worker made before holds the old address: it is made again.
+        self.shutdown();
+        if unavailable.is_none() && self.store_enabled() {
+            self.start_worker();
+        }
+        (self.repaint)();
+    }
+
     fn refuse_to_start(&self, error: &SyncError) {
         if let Some(view) = lock(&self.shared).view.as_mut() {
             view.last_error = Some(tr!(
@@ -444,7 +481,6 @@ impl SyncHost {
         lock(&self.shared).scripts_changed_at = Some(Instant::now());
     }
 
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn shutdown(&self) {
         if let Some(mut worker) = lock(&self.worker).take() {
             let _ = worker.tx.send(WorkerMsg::Shutdown);

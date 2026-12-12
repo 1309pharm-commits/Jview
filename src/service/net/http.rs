@@ -150,6 +150,15 @@ pub fn post_json_raw(
     post_json_with(&AGENT.get_for(url), url, headers, body, max_body_bytes)
 }
 
+/// One DELETE, its answer returned whatever its status, as [`get_raw`].
+pub fn delete_raw(url: &str, headers: &[(&str, &str)], max_body_bytes: u64) -> Result<Raw, Error> {
+    let mut request = AGENT.get_for(url).delete(url);
+    for &(name, value) in headers {
+        request = request.header(name, value);
+    }
+    raw_answer(request.call(), max_body_bytes)
+}
+
 fn post_json_with(
     agent: &ureq::Agent,
     url: &str,
