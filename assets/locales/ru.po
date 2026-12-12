@@ -25169,3 +25169,15 @@ msgstr "Сделайте снимок экрана или скопируйте �
 #: src/model/chart
 msgid "Add alert…"
 msgstr "Добавить оповещение…"
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr "Символы"
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr "Символ графика"
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr "Щёлкните, чтобы убрать"

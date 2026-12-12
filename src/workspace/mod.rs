@@ -249,6 +249,8 @@ pub struct ChartWorkspace {
     symbol_picker: SymbolPicker,
     /// The Create Script Alert sheet an indicator's menu opened over the chart.
     script_alert: Option<Box<crate::ui::alert::script_sheet::ScriptAlertSheet>>,
+    /// The symbol picker is open to add markets to `script_alert`, not to a watchlist.
+    alert_symbol_pick: bool,
     /// How portfolio cards reach the app's portfolios; set by the window that draws this tab.
     card_env: Option<PortfolioCardEnv>,
     /// The live candle streams, by listing and the candle length streamed.
@@ -413,6 +415,7 @@ impl ChartWorkspace {
             ),
             symbol_picker: SymbolPicker::new(store.clone()),
             script_alert: None,
+            alert_symbol_pick: false,
             card_env: None,
             live_feeds: HashMap::new(),
             overlay_hub: overlay::OverlayHub::new(),

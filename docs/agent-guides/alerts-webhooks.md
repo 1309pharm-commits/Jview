@@ -85,7 +85,7 @@ Full flow: [architecture](../architecture/alerts-webhooks.md).
 A script alert made for several timeframes is a group of subscriptions. The one armed on the chart
 heads it (`group == Some(id)`); each other timeframe is a subscription on a hidden feed
 (`workspace_id == FEEDS_WORKSPACE`, `chart_id == feed_chart_id(symbol_key, timeframe)`,
-`instance_id == Some(id)`, built by `PineAlertSubscription::for_timeframe`). `app::alert_feeds`
+`instance_id == Some(id)`, built by `PineAlertSubscription::for_market`). `app::alert_feeds`
 keeps one hidden `ChartWorkspace` per market and timeframe that an active member needs, brings its
 candles up to date each tick and hands it to the host as a `ChartFeed` whose instances are the
 members' own (`feed_instance`), so reconcile and the run need nothing new. Feeds are opened before
@@ -114,3 +114,14 @@ blocked from re-arming (`PineSubscriptionHost::rearm_block`): its feed opens onc
 The sheet (`ScriptAlertSheet`) is shared: Pine Studio opens it for its script, and an indicator's
 legend menu opens it over the chart (`Command::AddScriptAlert`, `workspace::pine::alert_sheet`),
 which hands the request to the app as `WorkspaceAction::CreateScriptAlert`.
+
+### Several markets
+
+`AlertChoices::symbols` lists markets beside the chart's. `new_subscriptions` makes one
+subscription per market and timeframe (`for_market`), the chart's market first, all in one group.
+The sheet's "Add symbol…" (`SheetOutcome::AddSymbol`, offered where `can_add_symbols`: from the
+chart, not Pine Studio) opens the tab's symbol picker in its watchlist mode with
+`alert_symbol_pick` set: a pick goes to the sheet (`add_pick_to_alert`), the sheet's markets read as
+already added, and the sheet is not drawn while the picker is open nor in the frame it closes (its
+Escape must not close the sheet too). A group of several markets labels its chips "SYMBOL tf" and
+its row "SYMBOL +n".

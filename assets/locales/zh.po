@@ -23221,3 +23221,15 @@ msgstr "请截图或复制这些内容，发送给正在修复应用的人。"
 #: src/model/chart
 msgid "Add alert…"
 msgstr "添加警报…"
+
+#: src/ui/alert
+msgid "Symbols"
+msgstr "代码"
+
+#: src/ui/alert
+msgid "The chart's symbol"
+msgstr "图表的代码"
+
+#: src/ui/alert
+msgid "Click to remove"
+msgstr "点击移除"

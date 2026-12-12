@@ -43,6 +43,8 @@ pub struct ScriptAlertSheet {
     pub call_sites: Vec<AlertCallSite>,
     pub endpoints: Vec<WebhookEndpoint>,
     pub duplicate_exists: bool,
+    /// Whoever opened it can search for markets to add (`SheetOutcome::AddSymbol`).
+    pub can_add_symbols: bool,
 }
 
 /// A script alert to create, as the sheet was filled in.
@@ -67,6 +69,8 @@ pub enum SheetOutcome {
     Cancel,
     /// The person went to set up a webhook; the sheet stays open.
     OpenWebhookSettings,
+    /// The person wants to search for a market to add; the sheet keeps what it has.
+    AddSymbol,
 }
 
 impl ScriptAlertSheet {
@@ -105,7 +109,22 @@ impl ScriptAlertSheet {
             call_sites,
             endpoints,
             duplicate_exists,
+            can_add_symbols: false,
         }
+    }
+
+    /// Adds a market the alert also watches; the chart's own is already watched.
+    pub fn add_symbol(&mut self, symbol: super::pine_editor::AlertSymbol) {
+        if symbol.key != self.target.symbol_key {
+            self.state.add_symbol(symbol);
+        }
+    }
+
+    /// The markets the alert watches: the chart's and those added.
+    pub fn symbol_keys(&self) -> Vec<String> {
+        std::iter::once(self.target.symbol_key.clone())
+            .chain(self.state.symbols.iter().map(|symbol| symbol.key.clone()))
+            .collect()
     }
 
     /// Draws the sheet; `None` while it stays open.
@@ -125,6 +144,7 @@ impl ScriptAlertSheet {
             facts,
             call_sites: &self.call_sites,
             endpoints: &self.endpoints,
+            can_add_symbols: self.can_add_symbols,
         };
         match pine_editor::show(ctx, &mut self.state, &input)? {
             PineAlertEditorOutcome::Create {
@@ -149,6 +169,7 @@ impl ScriptAlertSheet {
             }
             PineAlertEditorOutcome::Cancel => Some(SheetOutcome::Cancel),
             PineAlertEditorOutcome::OpenWebhookSettings => Some(SheetOutcome::OpenWebhookSettings),
+            PineAlertEditorOutcome::AddSymbol => Some(SheetOutcome::AddSymbol),
         }
     }
 }

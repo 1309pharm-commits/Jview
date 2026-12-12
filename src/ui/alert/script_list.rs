@@ -49,11 +49,24 @@ pub struct ScriptAlertRow {
 pub struct TimeframeChip {
     pub id: u64,
     pub timeframe: String,
+    /// The market, when the group watches more than one.
+    pub symbol: Option<String>,
     pub active: bool,
 }
 
-/// The rows as the list shows them: a group's other timeframes fold into its head's row as chips,
-/// sorted by length; one whose head is gone keeps a row of its own.
+impl TimeframeChip {
+    /// "5m", or "EWYUSDT.P 5m" in a group of several markets.
+    pub fn label(&self) -> String {
+        match &self.symbol {
+            Some(symbol) => format!("{symbol} {}", self.timeframe),
+            None => self.timeframe.clone(),
+        }
+    }
+}
+
+/// The rows as the list shows them: a group's other markets and timeframes fold into its head's
+/// row as chips, the head's market first, each market's by length; one whose head is gone keeps a
+/// row of its own.
 pub fn grouped(rows: Vec<ScriptAlertRow>) -> Vec<ScriptAlertRow> {
     let heads: std::collections::HashSet<u64> = rows
         .iter()
@@ -68,24 +81,39 @@ pub fn grouped(rows: Vec<ScriptAlertRow>) -> Vec<ScriptAlertRow> {
         .iter_mut()
         .filter(|row| row.group == Some(row.id) && heads.contains(&row.id))
     {
-        let mut chips = vec![TimeframeChip {
-            id: head.id,
-            timeframe: head.timeframe.clone(),
-            active: head.active,
-        }];
         let mut others: Vec<&ScriptAlertRow> = members
             .iter()
             .filter(|member| member.group == Some(head.id))
             .collect();
         others.sort_by_key(|member| {
-            degenview_market_core::Timeframe::parse(&member.timeframe)
-                .map_or(i64::MAX, |timeframe| timeframe.nominal_ms())
+            (
+                member.symbol != head.symbol,
+                member.symbol.clone(),
+                degenview_market_core::Timeframe::parse(&member.timeframe)
+                    .map_or(i64::MAX, |timeframe| timeframe.nominal_ms()),
+            )
         });
-        chips.extend(others.into_iter().map(|member| TimeframeChip {
-            id: member.id,
-            timeframe: member.timeframe.clone(),
-            active: member.active,
-        }));
+        let markets: Vec<&str> = std::iter::once(head.symbol.as_str())
+            .chain(others.iter().map(|member| member.symbol.as_str()))
+            .fold(Vec::new(), |mut seen, symbol| {
+                if !seen.contains(&symbol) {
+                    seen.push(symbol);
+                }
+                seen
+            });
+        let several = markets.len() > 1;
+        let chip = |row: &ScriptAlertRow| TimeframeChip {
+            id: row.id,
+            timeframe: row.timeframe.clone(),
+            symbol: several.then(|| row.symbol.clone()),
+            active: row.active,
+        };
+        let mut chips = vec![chip(head)];
+        chips.extend(others.into_iter().map(chip));
+        if several {
+            // The row names the first market and how many more; the chips name each.
+            head.symbol = format!("{} +{}", head.symbol, markets.len() - 1);
+        }
         // The row speaks for the group: while any timeframe runs, so does the alert.
         if !head.active
             && let Some(running) = members
@@ -371,7 +399,7 @@ fn card(ui: &mut egui::Ui, row: &ScriptAlertRow, actions: &mut Vec<AlertCenterAc
         } else {
             Icon::PauseFill
         };
-        let drawn = kit::paint_chip(ui, left - 6.0, center_y, icon, &chip.timeframe, tint);
+        let drawn = kit::paint_chip(ui, left - 6.0, center_y, icon, &chip.label(), tint);
         let clicked = ui
             .interact(
                 drawn,
@@ -601,8 +629,8 @@ mod tests {
     fn a_groups_timeframes_fold_into_its_heads_row_shortest_first() {
         let mut head = subscription(PineAlertState::Active);
         head.group = Some(head.id);
-        let hour = head.for_timeframe(80, "4h");
-        let mut five = head.for_timeframe(81, "5m");
+        let hour = head.for_market(80, &head.symbol_key, "4h");
+        let mut five = head.for_market(81, &head.symbol_key, "5m");
         five.state = PineAlertState::Paused;
         let mut lone = subscription(PineAlertState::Active);
         lone.id = 99;
@@ -636,8 +664,8 @@ mod tests {
     #[test]
     fn a_group_made_on_feeds_folds_under_its_first_and_runs_while_any_timeframe_does() {
         let chart = subscription(PineAlertState::Active);
-        let mut first = chart.for_timeframe(70, "15m");
-        let mut five = chart.for_timeframe(71, "5m");
+        let mut first = chart.for_market(70, &chart.symbol_key, "15m");
+        let mut five = chart.for_market(71, &chart.symbol_key, "5m");
         first.group = Some(first.id);
         five.group = Some(first.id);
         first.state = PineAlertState::Paused;
@@ -653,6 +681,36 @@ mod tests {
         assert_eq!(chips, [("15m", false), ("5m", true)]);
         assert!(rows[0].active, "5m still runs");
         assert_eq!(rows[0].status, tr!("Active"));
+        assert!(rows[0].timeframes.iter().all(|chip| chip.symbol.is_none()));
+    }
+
+    #[test]
+    fn a_group_of_several_markets_names_each_on_its_chips() {
+        let chart = subscription(PineAlertState::Active);
+        let mut first = chart.for_market(70, &chart.symbol_key, "15m");
+        first.group = Some(first.id);
+        let other = first.for_market(71, "BINANCE:EWYUSDT", "5m");
+        let own_five = first.for_market(72, &chart.symbol_key, "5m");
+        let row =
+            |s: &PineAlertSubscription| ScriptAlertRow::from_subscription(s, None, None, None);
+        let head_symbol = row(&first).symbol;
+        let rows = grouped(vec![row(&first), row(&other), row(&own_five)]);
+        assert_eq!(rows.len(), 1);
+        let labels: Vec<String> = rows[0]
+            .timeframes
+            .iter()
+            .map(TimeframeChip::label)
+            .collect();
+        assert_eq!(
+            labels,
+            [
+                format!("{head_symbol} 15m"),
+                format!("{head_symbol} 5m"),
+                format!("{} 5m", row(&other).symbol),
+            ],
+            "the chart's market first"
+        );
+        assert_eq!(rows[0].symbol, format!("{head_symbol} +1"));
     }
 
     #[test]
