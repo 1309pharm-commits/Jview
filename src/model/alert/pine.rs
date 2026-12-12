@@ -154,6 +154,60 @@ pub struct PineAlertSubscription {
     /// notifies until it is switched off.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub muted_calls: Vec<String>,
+    /// The alert made with it for several timeframes at once: the id of the one armed on the
+    /// chart. The others run on a hidden feed of their own timeframe ([`FEEDS_WORKSPACE`]) and
+    /// follow that one's script.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<u64>,
+}
+
+/// The workspace id a script alert for another timeframe runs on: no tab has it, and the app
+/// keeps a hidden feed of candles for each market and timeframe such alerts watch.
+pub const FEEDS_WORKSPACE: u64 = u64::MAX - 7;
+
+/// The hidden feed's chart id for `symbol_key` on `timeframe`: the same every run, so an alert
+/// finds its feed again after a restart.
+pub fn feed_chart_id(symbol_key: &str, timeframe: &str) -> u64 {
+    // FNV-1a, a hash that does not change between builds.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in symbol_key.bytes().chain([0]).chain(timeframe.bytes()) {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash >> 1
+}
+
+impl PineAlertSubscription {
+    /// Whether it runs on a hidden feed rather than an open chart.
+    pub fn on_feed(&self) -> bool {
+        self.workspace_id == Some(FEEDS_WORKSPACE)
+    }
+
+    /// The indicator a hidden feed runs for it: its own script and inputs, under the instance id
+    /// it was made with.
+    pub fn feed_instance(&self) -> PineInstance {
+        let mut instance = PineInstance::new(
+            self.instance_id.unwrap_or(self.id),
+            self.script_id.clone(),
+            &self.script_name,
+            &self.source,
+        );
+        instance.inputs = self.inputs.clone();
+        instance
+    }
+
+    /// The same alert on another timeframe, on its hidden feed, under `id`, in this one's group.
+    pub fn for_timeframe(&self, id: u64, timeframe: &str) -> Self {
+        Self {
+            id,
+            workspace_id: Some(FEEDS_WORKSPACE),
+            chart_id: feed_chart_id(&self.symbol_key, timeframe),
+            instance_id: Some(id),
+            timeframe: timeframe.to_owned(),
+            group: Some(self.id),
+            ..self.clone()
+        }
+    }
 }
 
 impl PineAlertSubscription {
@@ -224,6 +278,9 @@ pub const LAST_WEBHOOKS_KEY: &str = "pineAlert.lastWebhooks";
 pub struct AlertChoices {
     pub frequency: Option<AlertFrequency>,
     pub muted_calls: Vec<String>,
+    /// Other timeframes to watch the same script on (`Timeframe::interval` spellings), besides
+    /// the chart's.
+    pub timeframes: Vec<String>,
 }
 
 /// A call's name in a subscription's `muted_calls`: its title, else its message, when they are plain
@@ -406,6 +463,7 @@ mod tests {
             webhook_endpoint_ids: vec![9],
             frequency: None,
             muted_calls: Vec::new(),
+            group: None,
         }
     }
 

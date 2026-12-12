@@ -241,8 +241,15 @@ impl DegenViewApp {
                     choices,
                 } => {
                     let source_hash = hash_source(&source);
+                    let id = new_id();
+                    let others: Vec<String> = choices
+                        .timeframes
+                        .iter()
+                        .filter(|other| **other != timeframe)
+                        .cloned()
+                        .collect();
                     let subscription = PineAlertSubscription {
-                        id: new_id(),
+                        id,
                         workspace_id: Some(on.workspace_id),
                         chart_id: on.chart_id,
                         instance_id: Some(instance_id),
@@ -259,7 +266,14 @@ impl DegenViewApp {
                         webhook_endpoint_ids,
                         frequency: choices.frequency,
                         muted_calls: choices.muted_calls,
+                        // Made for several timeframes: the chart's alert heads the group.
+                        group: (!others.is_empty()).then_some(id),
                     };
+                    // The other timeframes, each on a hidden feed of its own.
+                    let members: Vec<PineAlertSubscription> = others
+                        .iter()
+                        .map(|other| subscription.for_timeframe(new_id(), other))
+                        .collect();
                     if let Ok(store) = self.store.lock() {
                         let _ = store.set_setting(
                             crate::model::alert::pine::LAST_WEBHOOKS_KEY,
@@ -267,6 +281,7 @@ impl DegenViewApp {
                         );
                         let mut subscriptions = store.pine_subscriptions();
                         subscriptions.push(subscription);
+                        subscriptions.extend(members);
                         let _ = store.replace_pine_subscriptions(&subscriptions);
                         // The runtime host reads its own copy; without this a new alert
                         // would stay silent until the next launch.

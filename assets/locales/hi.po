@@ -23495,3 +23495,23 @@ msgstr "चैट ID, जैसे 6578667727"
 #: src/ui/webhook/editor.rs
 msgid "Alerts are sent as Telegram messages: write them as plain text."
 msgstr "अलर्ट Telegram मैसेज के रूप में भेजे जाते हैं: उन्हें सादे टेक्स्ट में लिखें।"
+
+#: src/ui/alert
+msgid "Timeframes"
+msgstr "टाइमफ्रेम"
+
+#: src/ui/alert
+msgid "The chart's timeframe"
+msgstr "चार्ट का टाइमफ्रेम"
+
+#: src/ui/alert
+msgid "The other timeframes run on their own candles while DejaView is open, with no chart needed. They show as one row in the alert list."
+msgstr "बाकी टाइमफ्रेम DejaView खुला रहने तक अपनी कैंडल पर चलते हैं, किसी चार्ट की ज़रूरत नहीं। अलर्ट सूची में ये एक ही पंक्ति में दिखते हैं।"
+
+#: src/ui/alert
+msgid "Click to pause this timeframe"
+msgstr "इस टाइमफ्रेम को रोकने के लिए क्लिक करें"
+
+#: src/ui/alert
+msgid "Click to resume this timeframe"
+msgstr "इस टाइमफ्रेम को फिर शुरू करने के लिए क्लिक करें"

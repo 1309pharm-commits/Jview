@@ -15,6 +15,7 @@ use crate::pine::builtins::alert::frequency::AlertFrequency;
 use crate::ui::icons::{self, Icon};
 use crate::ui::kit::{self, REGULAR, SEMIBOLD, size};
 use crate::ui::{kit::sheet, theme, webhook::picker};
+use degenview_market_core::Timeframe;
 use eframe::egui::{self, Id, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 
 /// More call sites than this scroll instead of growing the sheet.
@@ -44,6 +45,8 @@ pub struct PineAlertEditorState {
     pub frequency: Option<AlertFrequency>,
     /// The calls switched off, by `alert::pine::call_key`.
     pub muted: Vec<String>,
+    /// Other timeframes chosen besides the chart's (`Timeframe::interval` spellings).
+    pub timeframes: Vec<String>,
     prepared: bool,
 }
 
@@ -105,6 +108,15 @@ impl PineAlertEditorState {
         self.frequency = every_update.then_some(AlertFrequency::OncePerBarClose);
     }
 
+    /// Adds timeframe `interval` to those watched besides the chart's, or takes it away.
+    pub fn toggle_timeframe(&mut self, interval: &str) {
+        if let Some(at) = self.timeframes.iter().position(|chosen| chosen == interval) {
+            self.timeframes.remove(at);
+        } else {
+            self.timeframes.push(interval.to_owned());
+        }
+    }
+
     /// Switches the call named `key` off, or back on.
     pub fn toggle_call(&mut self, key: &str) {
         if let Some(at) = self.muted.iter().position(|muted| muted == key) {
@@ -118,6 +130,7 @@ impl PineAlertEditorState {
         alert::pine::AlertChoices {
             frequency: self.frequency,
             muted_calls: self.muted.clone(),
+            timeframes: self.timeframes.clone(),
         }
     }
 
@@ -278,6 +291,8 @@ fn form(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorIn
         ui.add_space(GAP);
         frequency_section(ui, state);
         ui.add_space(GAP);
+        timeframes_section(ui, state, input.timeframe);
+        ui.add_space(GAP);
     }
 
     note_field(ui, state);
@@ -347,6 +362,49 @@ fn script_card(ui: &mut Ui, input: &PineAlertEditorInput) {
 }
 
 /// The script's `alert()` and `alertcondition()` calls, one card each.
+/// The timeframes a script alert can also watch, each on a hidden feed of its own.
+const ALSO_WATCHED: [Timeframe; 7] = [
+    Timeframe::MINUTE_1,
+    Timeframe::MINUTE_5,
+    Timeframe::MINUTE_15,
+    Timeframe::MINUTE_30,
+    Timeframe::HOUR_1,
+    Timeframe::HOUR_4,
+    Timeframe::DAY_1,
+];
+
+/// The timeframes to watch: the chart's, always, and any others picked, each one more alert in the
+/// same group, run on candles of its own while the app is open.
+fn timeframes_section(ui: &mut Ui, state: &mut PineAlertEditorState, chart: &str) {
+    section_title(ui, tr!("Timeframes"));
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+        for timeframe in ALSO_WATCHED {
+            let interval = timeframe.interval();
+            if interval == chart {
+                // The chart's own: always watched.
+                let _ = kit::value_chip(ui, &timeframe.label(), true)
+                    .on_hover_text(tr!("The chart's timeframe"));
+                continue;
+            }
+            let on = state.timeframes.contains(&interval);
+            if kit::value_chip(ui, &timeframe.label(), on).clicked() {
+                state.toggle_timeframe(&interval);
+            }
+        }
+    });
+    if !state.timeframes.is_empty() {
+        ui.add_space(6.0);
+        ui.label(kit::text(
+            tr!("The other timeframes run on their own candles while DejaView is open, with no chart needed. They show as one row in the alert list."),
+            size::CAPTION + 0.5,
+            REGULAR,
+            theme::text_secondary(),
+        ));
+    }
+}
+
 /// How often the alert notifies: as each call says, or narrowed to one choice for all of them.
 fn frequency_section(ui: &mut Ui, state: &mut PineAlertEditorState) {
     section_title(ui, tr!("How often"));
@@ -1048,6 +1106,7 @@ mod tests {
                 webhook_endpoint_ids: vec![endpoints[0].id],
                 frequency: None,
                 muted_calls: Vec::new(),
+                group: None,
             };
             for (name, list) in [("list", &endpoints[..]), ("none", &[][..])] {
                 let mut screen = Screen::new(egui::vec2(640.0, 700.0));
@@ -1131,6 +1190,7 @@ mod tests {
             webhook_endpoint_ids: vec![2, 3],
             frequency: None,
             muted_calls: Vec::new(),
+            group: None,
         };
         let mut state = PineAlertWebhooksState::new(&subscription);
         assert_eq!(state.selection, [2, 3]);

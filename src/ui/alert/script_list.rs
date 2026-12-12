@@ -35,6 +35,59 @@ pub struct ScriptAlertRow {
     /// Why Re-arm is unavailable; `None` when it would work.
     pub rearm_block: Option<RearmBlock>,
     pub created_at_ms: i64,
+    /// The alert heading its group of timeframes (`PineAlertSubscription::group`).
+    pub group: Option<u64>,
+    /// It runs on a hidden feed: one of a group's other timeframes.
+    pub on_feed: bool,
+    /// For a group's head: every timeframe of the group, its own first, each switched on or off by
+    /// a click. Empty for an alert on one timeframe.
+    pub timeframes: Vec<TimeframeChip>,
+}
+
+/// One timeframe of a group of script alerts, as its row shows it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TimeframeChip {
+    pub id: u64,
+    pub timeframe: String,
+    pub active: bool,
+}
+
+/// The rows as the list shows them: a group's other timeframes fold into its head's row as chips,
+/// sorted by length; one whose head is gone keeps a row of its own.
+pub fn grouped(rows: Vec<ScriptAlertRow>) -> Vec<ScriptAlertRow> {
+    let heads: std::collections::HashSet<u64> = rows
+        .iter()
+        .filter(|row| row.group == Some(row.id) && !row.on_feed)
+        .map(|row| row.id)
+        .collect();
+    let (members, mut shown): (Vec<_>, Vec<_>) = rows
+        .into_iter()
+        .partition(|row| row.on_feed && row.group.is_some_and(|group| heads.contains(&group)));
+    for head in shown
+        .iter_mut()
+        .filter(|row| row.group == Some(row.id) && heads.contains(&row.id))
+    {
+        let mut chips = vec![TimeframeChip {
+            id: head.id,
+            timeframe: head.timeframe.clone(),
+            active: head.active,
+        }];
+        let mut others: Vec<&ScriptAlertRow> = members
+            .iter()
+            .filter(|member| member.group == Some(head.id))
+            .collect();
+        others.sort_by_key(|member| {
+            degenview_market_core::Timeframe::parse(&member.timeframe)
+                .map_or(i64::MAX, |timeframe| timeframe.nominal_ms())
+        });
+        chips.extend(others.into_iter().map(|member| TimeframeChip {
+            id: member.id,
+            timeframe: member.timeframe.clone(),
+            active: member.active,
+        }));
+        head.timeframes = chips;
+    }
+    shown
 }
 
 /// What a script alert's badge says: whether it can fire now, and if not, why. `dataset` is the
@@ -54,6 +107,8 @@ pub fn status_of(
             (Some(ScriptFailure::Runtime(_)), _) => {
                 (tr!("Script stopped with an error"), Tone::Bad)
             }
+            // A hidden feed is always there while the app is open.
+            (None, _) if subscription.on_feed() => (tr!("Active"), Tone::Good),
             (None, None) => (tr!("Chart not open"), Tone::Neutral),
             (None, Some((key, timeframe))) if subscription.watches(key, timeframe) => {
                 (tr!("Active"), Tone::Good)
@@ -116,14 +171,22 @@ impl ScriptAlertRow {
             active: subscription.is_active(),
             rearm_block,
             created_at_ms: subscription.created_at_ms,
+            group: subscription.group,
+            on_feed: subscription.on_feed(),
+            timeframes: Vec::new(),
         }
     }
 
     /// "BTCUSDT · 1h · 2 webhooks", or the note in place of the market. An alert that cannot run
-    /// says why where its webhooks would be counted.
+    /// says why where its webhooks would be counted. A group names only the market: its chips say
+    /// the timeframes.
     pub fn detail(&self) -> String {
         let base = if self.note.is_empty() {
-            let market = format!("{} · {}", self.symbol, self.timeframe);
+            let market = if self.timeframes.is_empty() {
+                format!("{} · {}", self.symbol, self.timeframe)
+            } else {
+                self.symbol.clone()
+            };
             if self.session.is_regular() {
                 market
             } else {
@@ -284,6 +347,42 @@ fn card(ui: &mut egui::Ui, row: &ScriptAlertRow, actions: &mut Vec<AlertCenterAc
         },
     );
     let badge = kit::paint_status_badge(ui, more.left() - 8.0, center_y, row.status, row.tone);
+    // A group's timeframes, right to left before the badge: a click switches one on or off.
+    let mut left = badge.left();
+    for chip in row.timeframes.iter().rev() {
+        let tint = if chip.active {
+            kit::GREEN
+        } else {
+            theme::text_tertiary()
+        };
+        let icon = if chip.active {
+            Icon::PlayFill
+        } else {
+            Icon::PauseFill
+        };
+        let drawn = kit::paint_chip(ui, left - 6.0, center_y, icon, &chip.timeframe, tint);
+        let clicked = ui
+            .interact(
+                drawn,
+                Id::unique(("script-alert-timeframe", chip.id)),
+                Sense::click(),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(if chip.active {
+                tr!("Click to pause this timeframe")
+            } else {
+                tr!("Click to resume this timeframe")
+            })
+            .clicked();
+        if clicked {
+            actions.push(if chip.active {
+                AlertCenterAction::PauseScript(chip.id)
+            } else {
+                AlertCenterAction::RearmScript(chip.id)
+            });
+        }
+        left = drawn.left();
+    }
     // The card cuts a long diagnostic short; the badge has all of it.
     if let Some(problem) = &row.problem {
         ui.interact(
@@ -298,7 +397,7 @@ fn card(ui: &mut egui::Ui, row: &ScriptAlertRow, actions: &mut Vec<AlertCenterAc
         ui,
         rect,
         icon.right() + 3.0 + 12.0,
-        badge.left() - 12.0,
+        left - 12.0,
         &row.script_name,
         &row.detail(),
         |_, _, _| 0.0,
@@ -344,6 +443,7 @@ mod tests {
             webhook_endpoint_ids: vec![1, 2],
             frequency: None,
             muted_calls: Vec::new(),
+            group: None,
         }
     }
 
@@ -485,6 +585,42 @@ mod tests {
             ScriptAlertRow::from_subscription(&noted, None, None, None).detail(),
             "Breakout · 1 webhook"
         );
+    }
+
+    #[test]
+    fn a_groups_timeframes_fold_into_its_heads_row_shortest_first() {
+        let mut head = subscription(PineAlertState::Active);
+        head.group = Some(head.id);
+        let hour = head.for_timeframe(80, "4h");
+        let mut five = head.for_timeframe(81, "5m");
+        five.state = PineAlertState::Paused;
+        let mut lone = subscription(PineAlertState::Active);
+        lone.id = 99;
+        let row =
+            |s: &PineAlertSubscription| ScriptAlertRow::from_subscription(s, None, None, None);
+        let rows = grouped(vec![row(&head), row(&hour), row(&five), row(&lone)]);
+        assert_eq!(
+            rows.len(),
+            2,
+            "the head and the lone alert; the members fold in"
+        );
+        let chips: Vec<(&str, bool)> = rows[0]
+            .timeframes
+            .iter()
+            .map(|chip| (chip.timeframe.as_str(), chip.active))
+            .collect();
+        assert_eq!(chips, [("1h", true), ("5m", false), ("4h", true)]);
+        assert!(
+            !rows[0].detail().contains(" · 1h"),
+            "the chips say the timeframes"
+        );
+        assert!(rows[1].timeframes.is_empty());
+        // A member on its own feed is active whenever it is armed: no chart needs to be open.
+        assert_eq!(row(&hour).status, tr!("Active"));
+
+        // A member whose head is gone keeps a row of its own.
+        let orphans = grouped(vec![row(&hour)]);
+        assert_eq!(orphans.len(), 1);
     }
 
     #[test]

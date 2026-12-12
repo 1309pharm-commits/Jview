@@ -2,6 +2,7 @@
 const WINDOW_FRAME_SETTLE_MS: u64 = 1_000;
 
 mod alert;
+mod alert_feeds;
 mod background;
 mod commands;
 mod financials;
@@ -186,6 +187,8 @@ pub struct DegenViewApp {
     /// Price and script alerts: the host, the runtime, FX rates, the Alerts window, the banner.
     alerts: AlertCoordinator,
     pine_host: Arc<Mutex<PineSubscriptionHost>>,
+    /// Hidden candle feeds for script alerts on timeframes no chart shows.
+    alert_feeds: alert_feeds::AlertFeeds,
     /// Looks for a newer release on a schedule; the tab bar and Settings ▸ About draw it.
     updates: UpdateHost,
     /// The Setup Assistant: asks about keys and accounts the first time, and when a step is new.
@@ -503,6 +506,7 @@ impl DegenViewApp {
             mcp,
             alerts,
             pine_host,
+            alert_feeds: Default::default(),
             updates,
             setup,
             reopen_on_exit: false,

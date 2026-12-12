@@ -280,6 +280,32 @@ struct Running {
     notified_on: HashMap<String, i64>,
 }
 
+/// Gives each alert run on a hidden feed the script and inputs of the chart alert heading its group
+/// (`PineAlertSubscription::group`), so editing the indicator on the chart reaches every timeframe.
+/// Returns whether any changed.
+fn follow_group_heads(subscriptions: &mut [PineAlertSubscription]) -> bool {
+    let heads: HashMap<u64, PineAlertSubscription> = subscriptions
+        .iter()
+        .filter(|head| head.group == Some(head.id) && !head.on_feed())
+        .map(|head| (head.id, head.clone()))
+        .collect();
+    let mut changed = false;
+    for member in subscriptions.iter_mut().filter(|member| member.on_feed()) {
+        let Some(head) = member.group.and_then(|group| heads.get(&group)) else {
+            continue;
+        };
+        if member.source_hash != head.source_hash || member.inputs != head.inputs {
+            member.source = head.source.clone();
+            member.source_hash = head.source_hash.clone();
+            member.inputs = head.inputs.clone();
+            member.script_id = head.script_id.clone();
+            member.script_name = head.script_name.clone();
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// The script's alert calls, in source order; none when it does not compile.
 fn calls_of(source: &str) -> Vec<AlertCallSite> {
     let program = crate::pine::compiler::compile(source, Limits::default(), &LibraryRegistry);
@@ -487,6 +513,7 @@ impl PineSubscriptionHost {
                 changed = true;
             }
         }
+        changed |= follow_group_heads(&mut self.subscriptions);
         if changed {
             let _ = store.replace_pine_subscriptions(&self.subscriptions);
         }
@@ -715,6 +742,7 @@ mod tests {
             webhook_endpoint_ids: Vec::new(),
             frequency: None,
             muted_calls: Vec::new(),
+            group: None,
         }
     }
 
@@ -1422,6 +1450,39 @@ mod tests {
             messages.extend(fired.into_iter().map(|(_, alert)| alert.message));
         }
         messages
+    }
+
+    #[test]
+    fn an_alert_on_a_hidden_feed_runs_there_and_follows_its_heads_edits() {
+        let mut head = subscription(1, TWO_CONDITIONS);
+        head.group = Some(1);
+        let member = head.for_timeframe(2, "15m");
+        assert!(member.on_feed());
+        assert_eq!(member.instance_id, Some(2));
+        let (store, mut host) = host_of(&[head.clone(), member.clone()]);
+        let feed = ChartFeed {
+            on: ChartKey {
+                workspace_id: crate::model::alert::pine::FEEDS_WORKSPACE,
+                chart_id: member.chart_id,
+            },
+            symbol_key: member.symbol_key.clone(),
+            timeframe: "15m".into(),
+            bars: bars(),
+            run: ChartRun::default(),
+            instances: vec![member.feed_instance()],
+        };
+        assert!(feed.runs(&member), "the hidden feed runs the member");
+        assert!(!feed.runs(&head), "and not the chart's alert");
+
+        // The indicator is edited on the chart: the member takes the new script.
+        let mut edited = instance(TWO_CONDITIONS);
+        edited.source = format!("{TWO_CONDITIONS}\nplot(close)").into();
+        host.reconcile(&[chart(1, &[edited.clone()]), feed], &store);
+        let stored = store.pine_subscriptions();
+        let member = stored.iter().find(|s| s.id == 2).unwrap();
+        assert_eq!(member.source, edited.source.to_string());
+        assert_eq!(member.state, PineAlertState::Active);
+        assert!(member.on_feed(), "it stays on its feed");
     }
 
     #[test]

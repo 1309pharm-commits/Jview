@@ -23189,3 +23189,23 @@ msgstr "聊天 ID，例如 6578667727"
 #: src/ui/webhook/editor.rs
 msgid "Alerts are sent as Telegram messages: write them as plain text."
 msgstr "警报会作为 Telegram 消息发送：用纯文本书写即可。"
+
+#: src/ui/alert
+msgid "Timeframes"
+msgstr "时间周期"
+
+#: src/ui/alert
+msgid "The chart's timeframe"
+msgstr "图表的时间周期"
+
+#: src/ui/alert
+msgid "The other timeframes run on their own candles while DejaView is open, with no chart needed. They show as one row in the alert list."
+msgstr "其他时间周期在 DejaView 打开期间使用各自的K线运行，无需打开图表。在警报列表中显示为一行。"
+
+#: src/ui/alert
+msgid "Click to pause this timeframe"
+msgstr "点击暂停此时间周期"
+
+#: src/ui/alert
+msgid "Click to resume this timeframe"
+msgstr "点击恢复此时间周期"

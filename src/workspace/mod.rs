@@ -480,6 +480,33 @@ impl ChartWorkspace {
         workspace
     }
 
+    /// A workspace no tab shows, with one chart of `symbol` on `timeframe`: the candles a script
+    /// alert for another timeframe runs on (`app::alert_feeds`). Its id is the feed's.
+    #[allow(clippy::too_many_arguments)]
+    pub fn alert_feed(
+        id: u64,
+        symbol: &str,
+        source: DataSource,
+        timeframe: Timeframe,
+        watchlist: Arc<Mutex<WatchlistStore>>,
+        quote_book: WatchlistQuoteBook,
+        quote_coordinator: WatchlistQuoteCoordinator,
+        store: SharedStore,
+        ctx: &egui::Context,
+    ) -> Self {
+        Self::new_with_source(
+            id,
+            symbol,
+            source,
+            timeframe,
+            watchlist,
+            quote_book,
+            quote_coordinator,
+            store,
+            ctx,
+        )
+    }
+
     pub fn restored(
         saved: PersistedWorkspace,
         watchlist: Arc<Mutex<WatchlistStore>>,

@@ -86,6 +86,7 @@ pub(super) mod tests {
             webhook_endpoint_ids: Vec::new(),
             frequency: None,
             muted_calls: Vec::new(),
+            group: None,
         }
     }
 
