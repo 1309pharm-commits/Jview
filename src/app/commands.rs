@@ -56,7 +56,7 @@ impl DegenViewApp {
                 }
                 NativeCommand::CloseTab => {
                     if let Some(tab) = self.tabs.windows().focused_tab() {
-                        self.tabs.request_close(ctx, tab);
+                        self.close_tab(ctx, tab);
                     }
                 }
                 NativeCommand::MoveTabToNewWindow => self.tabs.windows().detach_active(),
@@ -297,7 +297,7 @@ impl DegenViewApp {
                 TabRequest::New(window) => {
                     self.add_tab(Some(window));
                 }
-                TabRequest::Close(tab) => self.tabs.request_close(ctx, tab),
+                TabRequest::Close(tab) => self.close_tab(ctx, tab),
                 TabRequest::OpenSettings => self.open_settings(ctx),
                 TabRequest::CloseWindow(window) => match self.tabs.windows().close_window(window) {
                     WindowClose::Quit => self.request_quit(ctx),

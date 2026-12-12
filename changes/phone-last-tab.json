@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 6,
+    "text": {
+      "en": "On a phone, closing the last chart tab opens a fresh chart in its place instead of closing the app.",
+      "de": "Auf dem Handy öffnet das Schließen des letzten Chart-Tabs an seiner Stelle einen neuen Chart, statt die App zu beenden.",
+      "es": "En el teléfono, cerrar la última pestaña de gráfico abre un gráfico nuevo en su lugar en vez de cerrar la app.",
+      "hi": "फ़ोन पर आख़िरी चार्ट टैब बंद करने से अब ऐप बंद नहीं होता, उसकी जगह नया चार्ट खुलता है।",
+      "ru": "На телефоне закрытие последней вкладки графика открывает на её месте новый график, а не закрывает приложение.",
+      "zh": "在手机上，关闭最后一个图表标签页会在原处打开新图表，而不是关闭应用。"
+    }
+  }
+]

@@ -484,6 +484,13 @@ impl TabWindowHost {
         self.lock().windows.close_window(window, LAST_WINDOW_QUITS)
     }
 
+    /// The window `tab` is the only tab of, if it is: closing it would close that window.
+    pub fn sole_tab_window(&self, tab: TabId) -> Option<WindowId> {
+        let state = self.lock();
+        let window = state.windows.window_of(tab)?;
+        (state.windows.window(window)?.tabs.len() == 1).then_some(window)
+    }
+
     /// The tabs of `window`, for closing them one by one.
     pub fn tabs_of(&self, window: WindowId) -> Vec<TabId> {
         self.lock()
@@ -1129,6 +1136,16 @@ mod tests {
             WindowClose::CloseTabs
         };
         assert_eq!(host.close_window(window), expected);
+    }
+
+    #[test]
+    fn only_a_windows_last_tab_is_its_sole_tab() {
+        let host = TabWindowHost::restore([1, 2], Placement::default());
+        let window = host.focused_window().unwrap();
+        assert_eq!(host.sole_tab_window(1), None);
+        host.close_tab(2);
+        assert_eq!(host.sole_tab_window(1), Some(window));
+        assert_eq!(host.sole_tab_window(9), None);
     }
 
     #[test]
