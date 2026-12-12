@@ -1151,7 +1151,6 @@ mod tests {
                             &mut state,
                             &PineAlertEditorInput {
                                 can_add_symbols: false,
-                                can_add_symbols: false,
                                 chart_title: "BTC/USDT",
                                 source_name: "Binance",
                                 timeframe: "1h",
