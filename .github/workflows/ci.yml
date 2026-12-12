@@ -85,10 +85,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The shipped platform: the only one that compiles and tests the AppKit bridge.
-          - name: macos
-            os: macos-latest
-          # The coordinator/workspace model must keep building without it.
+          # DejaView fork: no macOS jobs; it ships for Windows and Android only. The platform
+          # independent suite runs here.
           - name: linux
             os: ubuntu-latest
     steps:
@@ -135,6 +133,8 @@ jobs:
   # (the feature recompiles the library, so they share nothing but the dependencies).
   icloud:
     name: Build icloud macos
+    # DejaView fork: no macOS build.
+    if: false
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -168,8 +168,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macos
-            os: macos-latest
+          # DejaView fork: no macOS lint.
           - name: linux
             os: ubuntu-latest
     steps:

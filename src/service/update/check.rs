@@ -215,10 +215,18 @@ pub fn github_headers() -> [(&'static str, &'static str); 3] {
     ]
 }
 
+/// The DejaView fork never takes DegenView's releases (`check`).
+const FORK_TAKES_NO_UPSTREAM_RELEASES: bool = true;
+
 /// Blocking: up to `MAX_PAGES` GETs, and the notes file of an update on offer. Call it from a worker
 /// thread. `previous` is what the last check found: its notes are kept when the release still
 /// carries the same file.
 pub fn check(current: &str, channel: Channel, previous: Option<&Release>) -> UpdateOutcome {
+    // DejaView fork: DegenView's releases would replace the fork with the upstream app, so no
+    // release is ever offered. The fork is updated from its own builds.
+    if FORK_TAKES_NO_UPSTREAM_RELEASES {
+        return UpdateOutcome::UpToDate;
+    }
     let outcome = check_pages(current, channel, |page| {
         let url = format!("{RELEASE_LIST_URL}?per_page={PAGE_SIZE}&page={page}");
         http::get_text(&url, &github_headers(), Retry::Transient)

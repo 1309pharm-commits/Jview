@@ -138,7 +138,7 @@ fn run_gui_inner(
                 // The surface is shared by every window, and eframe reads whether it may be
                 // transparent from this first one (`ui::window::corners`).
                 let base = egui::ViewportBuilder::default()
-                    .with_title("DegenView")
+                    .with_title("DejaView")
                     .with_app_id(ui::window::chrome::APP_ID)
                     .with_transparent(ui::window::chrome::rounded_corners())
                     .with_icon(icon.clone());

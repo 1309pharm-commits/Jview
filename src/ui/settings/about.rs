@@ -13,7 +13,9 @@ use degenview_market_core::calendar::civil_from_days;
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use std::time::{Duration, UNIX_EPOCH};
 
-pub const NAME: &str = "DegenView";
+/// The DejaView fork's name. The data folder and the app's id stay DegenView's, so the fork opens
+/// the same layouts, watchlists and scripts.
+pub const NAME: &str = "DejaView";
 pub const LICENSE: &str = "GPL-3.0-only";
 pub const REPOSITORY_URL: &str = "https://github.com/degenview/degenview";
 pub const DONATION_URL: &str = crate::ui::window::tab_bar::COFFEE_URL;
