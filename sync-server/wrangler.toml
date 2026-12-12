@@ -1,0 +1,10 @@
+# DejaView's own sync server. Deployed by .github/workflows/sync-server.yml, which fills in the
+# database id from the Cloudflare account; `wrangler dev` works with the placeholder.
+name = "dejaview-sync"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dejaview-sync"
+database_id = "00000000-0000-0000-0000-000000000000"

@@ -23253,3 +23253,67 @@ msgstr "一条对近期数值赋予更大权重的移动平均线。"
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr "任意长度和数据源的指数移动平均线，颜色可自选。收盘价穿越它时会触发警报。"
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr "服务器拒绝了此令牌。"
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr "服务器返回了 {status}。"
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr "请在上方输入同步服务器的地址和令牌，然后点“连接”。"
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr "此设备未设置同步服务器。"
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr "同步服务器"
+
+#: src/ui/settings
+msgid "Server address"
+msgstr "服务器地址"
+
+#: src/ui/settings
+msgid "Token"
+msgstr "令牌"
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr "你为服务器设置的 SYNC_TOKEN。所有设备使用同一个。"
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr "已连接并保存。"
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr "无法连接：{why}"
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr "同步尚未设置"
+
+#: src/ui/settings
+msgid "Sync"
+msgstr "同步"
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr "与你自己的服务器同步"
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr "让自选列表、布局、绘图、模板、脚本、投资组合和模拟交易账户在连接到你服务器的每台设备上保持一致。所有数据也会保留在本设备上。"
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr "关闭同步会保留此处的所有数据，也不会从服务器删除任何内容。"
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "测试在完成前停止了。"

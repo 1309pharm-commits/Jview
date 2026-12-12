@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 9,
+    "text": {
+      "en": "Windows and Android can sync watchlists, layouts, drawings, templates, scripts, portfolios and paper trading through your own server: a small Cloudflare Worker in this repository, deployed from GitHub. Enter its address and token under Settings ▸ Sync.",
+      "de": "Windows und Android können Watchlists, Layouts, Zeichnungen, Vorlagen, Skripte, Portfolios und Papierhandel über deinen eigenen Server synchronisieren: einen kleinen Cloudflare Worker in diesem Repository, der von GitHub aus bereitgestellt wird. Adresse und Token kommen unter Einstellungen ▸ Sync.",
+      "es": "Windows y Android pueden sincronizar listas, diseños, dibujos, plantillas, scripts, carteras y paper trading a través de tu propio servidor: un pequeño Cloudflare Worker de este repositorio, desplegado desde GitHub. Introduce su dirección y token en Ajustes ▸ Sincronización.",
+      "hi": "Windows और Android अब आपके अपने सर्वर के ज़रिए वॉचलिस्ट, लेआउट, ड्रॉइंग, टेम्पलेट, स्क्रिप्ट, पोर्टफ़ोलियो और पेपर ट्रेडिंग सिंक कर सकते हैं: इस रिपॉज़िटरी का एक छोटा Cloudflare Worker, जो GitHub से डिप्लॉय होता है। सेटिंग्स ▸ सिंक में उसका पता और टोकन डालें।",
+      "ru": "Windows и Android могут синхронизировать списки наблюдения, макеты, рисунки, шаблоны, скрипты, портфели и бумажную торговлю через ваш собственный сервер: небольшой Cloudflare Worker из этого репозитория, разворачиваемый из GitHub. Адрес и токен вводятся в Настройки ▸ Синхронизация.",
+      "zh": "Windows 和 Android 现在可以通过你自己的服务器同步自选列表、布局、绘图、模板、脚本、投资组合和模拟交易：服务器是本仓库中的一个小型 Cloudflare Worker，从 GitHub 部署。在“设置 ▸ 同步”中填写其地址和令牌。"
+    }
+  }
+]

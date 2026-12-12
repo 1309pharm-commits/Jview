@@ -23559,3 +23559,67 @@ msgstr "एक मूविंग एवरेज जो हाल के मा
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr "किसी भी लंबाई और सोर्स का एक्सपोनेंशियल मूविंग एवरेज, आपके चुने रंग में। क्लोज़ इसे पार करे तो यह अलर्ट देता है।"
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr "सर्वर ने टोकन अस्वीकार कर दिया।"
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr "सर्वर ने {status} जवाब दिया।"
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr "ऊपर अपने सिंक सर्वर का पता और टोकन डालें, फिर कनेक्ट दबाएँ।"
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr "इस डिवाइस पर कोई सिंक सर्वर सेट नहीं है।"
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr "सिंक सर्वर"
+
+#: src/ui/settings
+msgid "Server address"
+msgstr "सर्वर का पता"
+
+#: src/ui/settings
+msgid "Token"
+msgstr "टोकन"
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr "सर्वर के लिए आपके द्वारा सेट किया गया SYNC_TOKEN। हर डिवाइस वही इस्तेमाल करता है।"
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr "कनेक्ट और सेव हो गया।"
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr "कनेक्ट नहीं हो सका: {why}"
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr "सिंक अभी सेट नहीं हुआ है"
+
+#: src/ui/settings
+msgid "Sync"
+msgstr "सिंक"
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr "अपने सर्वर के साथ सिंक करें"
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr "आपकी वॉचलिस्ट, लेआउट, ड्रॉइंग, टेम्पलेट, स्क्रिप्ट, पोर्टफ़ोलियो और पेपर-ट्रेडिंग खाते आपके सर्वर से जुड़े हर डिवाइस पर एक जैसे रखता है। सब कुछ इस डिवाइस पर भी रहता है।"
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr "सिंक बंद करने से आपका सारा डेटा यहीं रहता है और सर्वर से कुछ नहीं हटता।"
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "परीक्षण पूरा होने से पहले रुक गया।"

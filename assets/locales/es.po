@@ -23466,3 +23466,67 @@ msgstr "Una media móvil que da más peso a los valores recientes."
 #: src/model/pine/bundled
 msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
 msgstr "Una media móvil exponencial de cualquier longitud y fuente, del color que elijas. Lanza alertas cuando el cierre la cruza."
+
+#: src/ui/settings
+msgid "The server refused the token."
+msgstr "El servidor rechazó el token."
+
+#: src/ui/settings
+msgid "The server answered {status}."
+msgstr "El servidor respondió {status}."
+
+#: src/ui/settings
+msgid "Enter your sync server's address and token above, then press Connect."
+msgstr "Introduce arriba la dirección y el token de tu servidor de sincronización y pulsa Conectar."
+
+#: src/ui/settings
+msgid "No sync server is set on this device."
+msgstr "No hay ningún servidor de sincronización configurado en este dispositivo."
+
+#: src/ui/settings
+msgid "Sync server"
+msgstr "Servidor de sincronización"
+
+#: src/ui/settings
+msgid "Server address"
+msgstr "Dirección del servidor"
+
+#: src/ui/settings
+msgid "Token"
+msgstr "Token"
+
+#: src/ui/settings
+msgid "The SYNC_TOKEN you set for the server. Every device uses the same one."
+msgstr "El SYNC_TOKEN que configuraste para el servidor. Todos los dispositivos usan el mismo."
+
+#: src/ui/settings
+msgid "Connected and saved."
+msgstr "Conectado y guardado."
+
+#: src/ui/settings
+msgid "Could not connect: {why}"
+msgstr "No se pudo conectar: {why}"
+
+#: src/ui/settings
+msgid "Sync isn't set up yet"
+msgstr "La sincronización aún no está configurada"
+
+#: src/ui/settings
+msgid "Sync"
+msgstr "Sincronización"
+
+#: src/ui/settings
+msgid "Sync with your own server"
+msgstr "Sincronizar con tu propio servidor"
+
+#: src/ui/settings
+msgid "Keeps your watchlists, layouts, drawings, templates, scripts, portfolios and paper-trading accounts the same on every device connected to your server. Everything also stays on this device."
+msgstr "Mantiene iguales tus listas, diseños, dibujos, plantillas, scripts, carteras y cuentas de paper trading en cada dispositivo conectado a tu servidor. Todo se queda también en este dispositivo."
+
+#: src/ui/settings
+msgid "Turning sync off keeps all your data here and removes nothing from the server."
+msgstr "Desactivar la sincronización conserva aquí todos tus datos y no borra nada del servidor."
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "La prueba se detuvo antes de terminar."

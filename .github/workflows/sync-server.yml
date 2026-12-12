@@ -1,0 +1,61 @@
+# Tests DejaView's sync server and deploys it to the owner's Cloudflare account.
+#
+# Needs three repository secrets: CLOUDFLARE_API_TOKEN (a token with "Edit Cloudflare Workers"
+# and "D1 Edit"), CLOUDFLARE_ACCOUNT_ID, and SYNC_TOKEN (the password every device signs in
+# with; any long random text). Without them only the tests run.
+name: Sync server
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "sync-server/**"
+      - ".github/workflows/sync-server.yml"
+  pull_request:
+    paths:
+      - "sync-server/**"
+      - ".github/workflows/sync-server.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-server-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Test the server
+        run: node --test sync-server/test/server.test.mjs
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        working-directory: sync-server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ] || [ -z "${SYNC_TOKEN:-}" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID or SYNC_TOKEN is not set: not deployed."
+            exit 0
+          fi
+          wrangler="npx --yes wrangler@4"
+          # The database, made the first time.
+          id=$($wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);const d=l.find(x=>x.name==="dejaview-sync");process.stdout.write(d?d.uuid:"")})')
+          if [ -z "$id" ]; then
+            $wrangler d1 create dejaview-sync
+            id=$($wrangler d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const l=JSON.parse(s);process.stdout.write(l.find(x=>x.name==="dejaview-sync").uuid)})')
+          fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.toml
+          $wrangler d1 execute dejaview-sync --remote --file schema.sql
+          $wrangler deploy
+          printf '%s' "$SYNC_TOKEN" | $wrangler secret put SYNC_TOKEN
+          echo "Deployed. The server's address is printed above (https://dejaview-sync.<your-subdomain>.workers.dev)."

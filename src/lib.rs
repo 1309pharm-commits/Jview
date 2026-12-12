@@ -29,6 +29,7 @@ use app::DegenViewApp;
 use eframe::egui;
 
 pub use crash_report::{install_panic_hook, note as note_startup};
+pub use sync::transport::http::HttpFactory;
 pub use sync::transport::native::{CloudKitFactory, NativeApi};
 pub use sync::transport::{EventSink, TransportFactory};
 
@@ -52,7 +53,8 @@ fn android_main(app: android_activity::AndroidApp) {
     install_panic_hook(|message| eprintln!("DegenView stopped unexpectedly: {message}"));
     // Before the database opens: `paths::data_dir` asks the activity for the app's files folder.
     paths::set_android_app(app.clone());
-    if let Err(error) = run_gui_inner(None, Some(app)) {
+    let sync: std::sync::Arc<dyn TransportFactory> = std::sync::Arc::new(HttpFactory);
+    if let Err(error) = run_gui_inner(Some(sync), Some(app)) {
         note_startup(&format!("failed: {error}"));
         eprintln!("DegenView failed to start: {error}");
     }
@@ -84,6 +86,8 @@ fn run_gui_inner(
     crash_report::note("opening the database");
     let store = store::open_default()?;
     crash_report::note("database open");
+    // Before sync starts: this device's own sync server, where it has one set.
+    sync::transport::http::configure(&degenview_market_core::lock::lock(&store));
     // Before the first window is built: which layout to draw. The two need opposite root viewports
     // (the desktop's is a hidden coordinator, the phone's is the whole screen), so this is read
     // here, once, and a change reaches it at the next start.

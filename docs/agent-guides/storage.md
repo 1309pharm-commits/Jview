@@ -36,3 +36,14 @@ See [iCloud Sync](../icloud-sync.md) and [Tabs and state](tabs-state.md) for fea
 - **Derived writes.** Only write marks, stale days or rebuilt points for a portfolio still in
   the store. A stale background ledger must never revive one deleted by sync.
   `move_to_new_device` preserves unreadable derived settings.
+
+## Sync through the person's own server (Windows, Android)
+
+Builds without iCloud (`platform::has_selfhost_sync`) sync through `sync::transport::http`, a
+transport for a Cloudflare Worker in `sync-server/` that keeps what `MockCloud` keeps: records with
+change tags (a record's `system_fields` are its tag, eight little-endian bytes), a change log whose
+last fetched `seq` is the checkpoint, one zone. Its address and token are `setting` keys under
+`selfhost_sync.` that stay on the device (unclassified keys are local; the never-sync test names
+them). `configure` reads them at start-up; Settings ▸ Sync ▸ Sync server saves them through
+`SyncHost::set_server`, which restarts the worker on the new server. The server's behaviour is
+tested in `sync-server/test`, the link's against a stand-in in `src/sync/transport/http/tests.rs`.
