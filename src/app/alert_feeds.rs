@@ -111,12 +111,6 @@ impl AlertFeeds {
         }
         feeds
     }
-
-    /// How many hidden feeds are open, for tests.
-    #[cfg(test)]
-    pub(super) fn len(&self) -> usize {
-        self.feeds.len()
-    }
 }
 
 #[cfg(test)]
@@ -125,8 +119,10 @@ mod tests {
 
     #[test]
     fn a_feed_reads_its_market_from_the_alert_key() {
-        let (source, symbol) = market_of("binance:BTCUSDT").expect("a market");
-        assert_eq!(source.watchlist_slug(), "binance");
+        let binance = DataSource::from_watchlist_slug("binance").expect("a source");
+        let key = degenview_market_core::InstrumentId::new(binance, "BTCUSDT").key();
+        let (source, symbol) = market_of(&key).expect("a market");
+        assert_eq!(source, binance);
         assert_eq!(symbol, "BTCUSDT");
         assert!(market_of("no-colon").is_none());
     }
