@@ -81,7 +81,7 @@ const FOCUS_FRAMES: u8 = 3;
 
 /// Whether a screen this wide gets the picker over all of it: narrower than the sheet's least
 /// width with its margins, as a phone held upright is.
-pub(super) fn fills_screen(screen_width: f32) -> bool {
+fn fills_screen(screen_width: f32) -> bool {
     screen_width < MIN_WIDTH + 48.0
 }
 
@@ -254,6 +254,8 @@ pub struct SymbolPicker {
     settings_request: Option<SettingsPage>,
     /// The X of a picker that fills the screen was pressed.
     close_requested: bool,
+    /// This frame's picker covers the whole screen (`fills_screen`).
+    fills: bool,
 }
 
 /// What survives closing the picker: reopening keeps what was read and asks again for what
@@ -323,6 +325,7 @@ impl SymbolPicker {
             offer_dismissed: false,
             settings_request: None,
             close_requested: false,
+            fills: false,
         }
     }
 
@@ -455,6 +458,7 @@ impl SymbolPicker {
         // A screen too narrow for the sheet (a phone held upright) gets the whole screen below
         // the status bar and above the gesture bar, rather than a sheet cut off at both sides.
         let fills = fills_screen(screen.x);
+        self.fills = fills;
         let (top_inset, bottom_inset) = crate::safe_area::phone_insets();
         let size = if fills {
             vec2(screen.x, (screen.y - top_inset - bottom_inset).max(200.0))
@@ -1076,7 +1080,7 @@ impl SymbolPicker {
         env: &Env,
     ) -> Option<(Pick, PickKind)> {
         let mut picked = None;
-        let fills = fills_screen(full.width());
+        let fills = self.fills;
         // A picker that fills the screen keeps an X at the search box's right: nothing is left
         // around it to tap, and a phone has no Escape.
         let close_room = if fills { CLOSE + 8.0 } else { 0.0 };
@@ -1227,6 +1231,7 @@ impl SymbolPicker {
             ),
             ticked: (count >= 1).then(|| self.ticked_label(count)),
             goes_back: self.in_chain(),
+            fills: self.fills,
             added: self.added.as_deref(),
         }
     }

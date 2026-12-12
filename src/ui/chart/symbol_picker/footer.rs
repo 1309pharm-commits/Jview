@@ -23,6 +23,8 @@ pub(super) struct Footer<'a> {
     pub added: Option<&'a str>,
     /// Escape leads back instead of closing.
     pub goes_back: bool,
+    /// The picker covers a phone's screen, which has no keys to name.
+    pub fills: bool,
 }
 
 /// The keys that work here, and the button for ticked choices, whose press is returned. A narrow
@@ -98,7 +100,7 @@ pub(super) fn show(ui: &mut Ui, area: Rect, footer: Footer) -> bool {
         pos2(right, area.bottom()),
     );
     // A picker over a whole phone screen has no keyboard to name keys for.
-    if super::fills_screen(area.width()) {
+    if footer.fills {
         return pressed;
     }
     spaced_hint_row(
