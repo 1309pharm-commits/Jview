@@ -613,6 +613,7 @@ mod tests {
             is_enabled: enabled,
             created_at_ms: 0,
             updated_at_ms: 0,
+            telegram_chat_id: None,
         }
     }
 

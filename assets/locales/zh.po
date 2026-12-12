@@ -23169,3 +23169,23 @@ msgstr "每次调用触发时，在每次价格更新时。"
 #: src/ui/alert/pine_editor.rs
 msgid "Each call as the script sets it. alertcondition() calls fire on every update."
 msgstr "每个调用按脚本设置。alertcondition() 调用会在每次更新时触发。"
+
+#: src/ui/webhook/editor.rs
+msgid "Telegram chat"
+msgstr "Telegram 聊天"
+
+#: src/ui/webhook/editor.rs
+msgid "Use Telegram's address"
+msgstr "使用 Telegram 的地址"
+
+#: src/ui/webhook/editor.rs
+msgid "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+msgstr "填入 Telegram 机器人的地址。将机器人的令牌放在“密钥”中。"
+
+#: src/ui/webhook/editor.rs
+msgid "Chat ID, such as 6578667727"
+msgstr "聊天 ID，例如 6578667727"
+
+#: src/ui/webhook/editor.rs
+msgid "Alerts are sent as Telegram messages: write them as plain text."
+msgstr "警报会作为 Telegram 消息发送：用纯文本书写即可。"

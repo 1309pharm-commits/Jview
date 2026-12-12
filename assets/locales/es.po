@@ -23382,3 +23382,23 @@ msgstr "Cada vez que una llamada se dispara, con cada actualización del precio.
 #: src/ui/alert/pine_editor.rs
 msgid "Each call as the script sets it. alertcondition() calls fire on every update."
 msgstr "Cada llamada según la define el script. Las llamadas alertcondition() se disparan en cada actualización."
+
+#: src/ui/webhook/editor.rs
+msgid "Telegram chat"
+msgstr "Chat de Telegram"
+
+#: src/ui/webhook/editor.rs
+msgid "Use Telegram's address"
+msgstr "Usar la dirección de Telegram"
+
+#: src/ui/webhook/editor.rs
+msgid "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+msgstr "Rellena la dirección de un bot de Telegram. Pon el token del bot en Secreto."
+
+#: src/ui/webhook/editor.rs
+msgid "Chat ID, such as 6578667727"
+msgstr "ID del chat, como 6578667727"
+
+#: src/ui/webhook/editor.rs
+msgid "Alerts are sent as Telegram messages: write them as plain text."
+msgstr "Las alertas se envían como mensajes de Telegram: escríbelas como texto normal."

@@ -191,7 +191,7 @@ pub fn deliver(
         Err(error) => return result(Some(error), None),
     };
 
-    let payload = WebhookPayload::new(message);
+    let payload = WebhookPayload::for_endpoint(message, endpoint.telegram_chat_id.as_deref());
     let mut headers: Vec<(String, String)> = resolved
         .headers
         .into_iter()

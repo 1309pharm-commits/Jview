@@ -23475,3 +23475,23 @@ msgstr "हर बार जब कॉल फायर हो, हर प्र�
 #: src/ui/alert/pine_editor.rs
 msgid "Each call as the script sets it. alertcondition() calls fire on every update."
 msgstr "हर कॉल वैसे ही जैसे स्क्रिप्ट तय करती है। alertcondition() कॉल हर अपडेट पर फायर होती हैं।"
+
+#: src/ui/webhook/editor.rs
+msgid "Telegram chat"
+msgstr "Telegram चैट"
+
+#: src/ui/webhook/editor.rs
+msgid "Use Telegram's address"
+msgstr "Telegram का पता इस्तेमाल करें"
+
+#: src/ui/webhook/editor.rs
+msgid "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+msgstr "Telegram बॉट का पता भरें। बॉट का टोकन सीक्रेट में डालें।"
+
+#: src/ui/webhook/editor.rs
+msgid "Chat ID, such as 6578667727"
+msgstr "चैट ID, जैसे 6578667727"
+
+#: src/ui/webhook/editor.rs
+msgid "Alerts are sent as Telegram messages: write them as plain text."
+msgstr "अलर्ट Telegram मैसेज के रूप में भेजे जाते हैं: उन्हें सादे टेक्स्ट में लिखें।"

@@ -170,6 +170,27 @@ fn show(ui: &mut egui::Ui, env: &AlertsWindowEnv) {
                 })
             },
             webhook_summary: &|event_id| store.webhook_delivery_summary(event_id),
+            webhook_failures: &|event_id| {
+                let endpoints = store.webhook_endpoints();
+                store
+                    .webhook_deliveries(&[event_id])
+                    .remove(&event_id)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|record| {
+                        let reason = crate::ui::webhook::settings::failure_reason(record)?;
+                        let name = endpoints
+                            .iter()
+                            .find(|endpoint| endpoint.id == record.endpoint_id)
+                            .map_or("", |endpoint| endpoint.name.as_str());
+                        Some(if name.is_empty() {
+                            reason
+                        } else {
+                            format!("{name}: {reason}")
+                        })
+                    })
+                    .collect()
+            },
             script_alerts: &script_alerts,
             muted: &muted,
             sync_enabled,

@@ -691,6 +691,7 @@ impl SettingsHost {
                         endpoint.method = result.method;
                         endpoint.headers = result.headers.clone();
                         endpoint.is_enabled = result.is_enabled;
+                        endpoint.telegram_chat_id = result.telegram_chat_id.clone();
                         endpoint.updated_at_ms = now_ms;
                     }
                 }
@@ -703,6 +704,7 @@ impl SettingsHost {
                 endpoint.method = result.method;
                 endpoint.headers = result.headers.clone();
                 endpoint.is_enabled = result.is_enabled;
+                endpoint.telegram_chat_id = result.telegram_chat_id.clone();
                 let id = endpoint.id;
                 next.push(endpoint);
                 id

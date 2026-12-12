@@ -16,6 +16,7 @@ fn a_test_runs_off_the_ui_thread_and_its_result_lands_later() {
         is_enabled: true,
         created_at_ms: 0,
         updated_at_ms: 0,
+        telegram_chat_id: None,
     };
     let mut host = SettingsHost::default();
     let mut out = Vec::new();
@@ -73,6 +74,7 @@ fn saving_an_endpoint_drops_what_was_tested_before() {
                 headers: Vec::new(),
                 secret: String::new(),
                 is_enabled: true,
+                telegram_chat_id: None,
             },
             &store,
             std::slice::from_ref(&endpoint),

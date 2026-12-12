@@ -23445,3 +23445,23 @@ msgstr "Jedes Mal, wenn ein Aufruf auslöst, bei jeder Kursänderung."
 #: src/ui/alert/pine_editor.rs
 msgid "Each call as the script sets it. alertcondition() calls fire on every update."
 msgstr "Jeder Aufruf so, wie das Skript es festlegt. alertcondition()-Aufrufe lösen bei jeder Aktualisierung aus."
+
+#: src/ui/webhook/editor.rs
+msgid "Telegram chat"
+msgstr "Telegram-Chat"
+
+#: src/ui/webhook/editor.rs
+msgid "Use Telegram's address"
+msgstr "Telegram-Adresse verwenden"
+
+#: src/ui/webhook/editor.rs
+msgid "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+msgstr "Trägt die Adresse eines Telegram-Bots ein. Das Token des Bots gehört unter Secret."
+
+#: src/ui/webhook/editor.rs
+msgid "Chat ID, such as 6578667727"
+msgstr "Chat-ID, etwa 6578667727"
+
+#: src/ui/webhook/editor.rs
+msgid "Alerts are sent as Telegram messages: write them as plain text."
+msgstr "Alarme werden als Telegram-Nachrichten gesendet: Schreib sie als einfachen Text."
