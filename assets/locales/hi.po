@@ -23515,3 +23515,11 @@ msgstr "इस टाइमफ्रेम को रोकने के लि�
 #: src/ui/alert
 msgid "Click to resume this timeframe"
 msgstr "इस टाइमफ्रेम को फिर शुरू करने के लिए क्लिक करें"
+
+#: src/app
+msgid "The app closed unexpectedly last time"
+msgstr "पिछली बार ऐप अचानक बंद हो गया था"
+
+#: src/app
+msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
+msgstr "इसका स्क्रीनशॉट लें या इसे कॉपी करें, और इसे ऐप ठीक करने वाले को भेजें।"

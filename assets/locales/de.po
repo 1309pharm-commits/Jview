@@ -23485,3 +23485,11 @@ msgstr "Klicken, um diese Zeiteinheit zu pausieren"
 #: src/ui/alert
 msgid "Click to resume this timeframe"
 msgstr "Klicken, um diese Zeiteinheit fortzusetzen"
+
+#: src/app
+msgid "The app closed unexpectedly last time"
+msgstr "Die App wurde beim letzten Mal unerwartet beendet"
+
+#: src/app
+msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
+msgstr "Mach einen Screenshot davon oder kopiere es und schick es an die Person, die die App repariert."

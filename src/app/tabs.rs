@@ -77,6 +77,40 @@ type TabRegistry = Arc<Mutex<std::collections::HashMap<u64, Arc<Mutex<TabContent
 /// use, the portfolio cards (`1 << 61`), the alert sheet (`1 << 62`) and the alert runtime.
 const TAB_QUOTE_OWNER: u64 = 1 << 60;
 
+/// Hands what a chart workspace asked for to the app, which carries it out after the frame.
+pub(super) fn forward_workspace_actions(env: &WindowEnv, actions: Vec<WorkspaceAction>) {
+    if !actions.is_empty()
+        && let Ok(mut pending) = env.app_actions.lock()
+    {
+        pending.extend(actions.into_iter().map(|action| match action {
+            WorkspaceAction::OpenPortfolio => AppAction::OpenPortfolio,
+            WorkspaceAction::OpenPineScripts => AppAction::OpenPine,
+            WorkspaceAction::ScriptsImported => AppAction::ScriptsImported,
+            WorkspaceAction::OpenPineSource(target) => AppAction::OpenPineSource(target),
+            WorkspaceAction::OpenAlerts => AppAction::OpenAlerts,
+            WorkspaceAction::OpenFinancials(instrument, place) => {
+                AppAction::OpenFinancials(instrument, place)
+            }
+            WorkspaceAction::SavePriceAlert { alert, baseline } => {
+                AppAction::SavePriceAlert { alert, baseline }
+            }
+            WorkspaceAction::OpenWebhookSettings => AppAction::OpenWebhookSettings,
+            WorkspaceAction::OpenWatchlistInNewTab(item) => AppAction::OpenWatchlistInNewTab(item),
+            WorkspaceAction::OpenAlpacaSettings => AppAction::OpenAlpacaSettings,
+            WorkspaceAction::OpenSecSettings => AppAction::OpenSecSettings,
+            WorkspaceAction::OpenOandaSettings => AppAction::OpenOandaSettings,
+            WorkspaceAction::OpenTiingoSettings => AppAction::OpenTiingoSettings,
+            WorkspaceAction::OpenBrokerSettings => AppAction::OpenBrokerSettings,
+            WorkspaceAction::OpenSnapshotSettings => AppAction::OpenSnapshotSettings,
+            WorkspaceAction::SetAlertState { id, state } => AppAction::SetAlertState { id, state },
+            WorkspaceAction::DeleteAlert(id) => AppAction::DeleteAlert(id),
+            WorkspaceAction::MoveAlert { alert, baseline } => {
+                AppAction::MoveAlert { alert, baseline }
+            }
+        }));
+    }
+}
+
 /// The tab showing in a window: its content, and the app actions that content asks for.
 pub(super) fn show_tab(
     ui: &mut egui::Ui,
@@ -107,40 +141,7 @@ pub(super) fn show_tab(
                 // The root window collects them; it only draws when asked.
                 ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
             }
-            if !actions.is_empty()
-                && let Ok(mut pending) = env.app_actions.lock()
-            {
-                pending.extend(actions.into_iter().map(|action| match action {
-                    WorkspaceAction::OpenPortfolio => AppAction::OpenPortfolio,
-                    WorkspaceAction::OpenPineScripts => AppAction::OpenPine,
-                    WorkspaceAction::ScriptsImported => AppAction::ScriptsImported,
-                    WorkspaceAction::OpenPineSource(target) => AppAction::OpenPineSource(target),
-                    WorkspaceAction::OpenAlerts => AppAction::OpenAlerts,
-                    WorkspaceAction::OpenFinancials(instrument, place) => {
-                        AppAction::OpenFinancials(instrument, place)
-                    }
-                    WorkspaceAction::SavePriceAlert { alert, baseline } => {
-                        AppAction::SavePriceAlert { alert, baseline }
-                    }
-                    WorkspaceAction::OpenWebhookSettings => AppAction::OpenWebhookSettings,
-                    WorkspaceAction::OpenWatchlistInNewTab(item) => {
-                        AppAction::OpenWatchlistInNewTab(item)
-                    }
-                    WorkspaceAction::OpenAlpacaSettings => AppAction::OpenAlpacaSettings,
-                    WorkspaceAction::OpenSecSettings => AppAction::OpenSecSettings,
-                    WorkspaceAction::OpenOandaSettings => AppAction::OpenOandaSettings,
-                    WorkspaceAction::OpenTiingoSettings => AppAction::OpenTiingoSettings,
-                    WorkspaceAction::OpenBrokerSettings => AppAction::OpenBrokerSettings,
-                    WorkspaceAction::OpenSnapshotSettings => AppAction::OpenSnapshotSettings,
-                    WorkspaceAction::SetAlertState { id, state } => {
-                        AppAction::SetAlertState { id, state }
-                    }
-                    WorkspaceAction::DeleteAlert(id) => AppAction::DeleteAlert(id),
-                    WorkspaceAction::MoveAlert { alert, baseline } => {
-                        AppAction::MoveAlert { alert, baseline }
-                    }
-                }));
-            }
+            forward_workspace_actions(env, actions);
         }
         TabContent::Portfolio(portfolio) => {
             if let Ok(mut host) = env.portfolio_host.lock() {

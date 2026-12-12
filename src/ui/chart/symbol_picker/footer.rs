@@ -97,6 +97,10 @@ pub(super) fn show(ui: &mut Ui, area: Rect, footer: Footer) -> bool {
         pos2(area.left() + PADDING, area.top()),
         pos2(right, area.bottom()),
     );
+    // A picker over a whole phone screen has no keyboard to name keys for.
+    if super::fills_screen(area.width()) {
+        return pressed;
+    }
     spaced_hint_row(
         ui,
         row,

@@ -124,6 +124,16 @@ impl DegenViewApp {
         let mut bar_ui = ui.new_child(egui::UiBuilder::new().max_rect(bar));
         self.phone_tabs(&mut bar_ui);
 
+        let crash = self
+            .crash_notice
+            .get_or_insert_with(crate::crash_report::unseen_crash)
+            .clone();
+        if let Some(report) = crash {
+            // Over everything else: it is the first thing seen after the app stopped, and it
+            // stays until it is closed.
+            self.phone_crash_sheet(ui, full, top_inset, bottom_inset, &report);
+            return;
+        }
         if settings_open {
             self.phone_settings_sheet(ui, full, top_inset);
             // A tap anywhere off the sheet closes it, as the indicator picker closes.
@@ -348,7 +358,9 @@ impl DegenViewApp {
             return;
         };
         let ctx = ui.ctx().clone();
-        workspace.show_watchlist_page(ui, &ctx);
+        let actions = workspace.show_watchlist_page(ui, &ctx);
+        drop(content);
+        super::tabs::forward_workspace_actions(&env, actions);
     }
 
     /// The Settings page, laid over the whole app as a sheet: the window's own page body, a
@@ -379,6 +391,95 @@ impl DegenViewApp {
         // rect here so its own background and scroll area land inside the rounded corner.
         let mut sheet_ui = ui.new_child(egui::UiBuilder::new().max_rect(sheet));
         self.phone_settings(&mut sheet_ui);
+    }
+
+    /// What the app saw when it last stopped: the panic's message, where it happened and the
+    /// app's own frames, laid over the screen until it is closed.
+    ///
+    /// A phone shows no dialog at the moment of a crash and keeps `crash.log` in a folder only
+    /// the app can open, so this is the one way the report reaches whoever fixes it: a
+    /// screenshot, or the text copied.
+    fn phone_crash_sheet(
+        &mut self,
+        ui: &mut egui::Ui,
+        full: egui::Rect,
+        top_inset: f32,
+        bottom_inset: f32,
+        report: &str,
+    ) {
+        let sheet = egui::Rect::from_min_max(
+            egui::pos2(
+                full.left() + SHEET_MARGIN,
+                full.top() + top_inset + SHEET_MARGIN,
+            ),
+            egui::pos2(
+                full.right() - SHEET_MARGIN,
+                full.bottom() - bottom_inset - SHEET_MARGIN,
+            ),
+        );
+        let painter = ui.painter();
+        painter.rect_filled(full, 0.0, egui::Color32::from_black_alpha(150));
+        painter.rect_filled(sheet, 12.0, theme::background());
+        painter.rect_stroke(
+            sheet,
+            12.0,
+            egui::Stroke::new(1.0, theme::separator()),
+            egui::StrokeKind::Inside,
+        );
+        // Taps meant for the page under the sheet land on this instead.
+        ui.interact(
+            full,
+            egui::Id::unique("phone_crash_scrim"),
+            egui::Sense::click(),
+        );
+
+        let mut sheet_ui = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(sheet.shrink(16.0))
+                .layout(egui::Layout::top_down(egui::Align::Min)),
+        );
+        let ui = &mut sheet_ui;
+        ui.label(kit::text(
+            tr!("The app closed unexpectedly last time"),
+            kit::size::TITLE2,
+            kit::SEMIBOLD,
+            theme::text_primary(),
+        ));
+        ui.add_space(6.0);
+        ui.label(kit::text(
+            tr!("Take a screenshot of this, or copy it, and send it to whoever is fixing the app."),
+            kit::size::BODY,
+            kit::REGULAR,
+            theme::text_secondary(),
+        ));
+        ui.add_space(10.0);
+        let mut close = false;
+        let mut copy = false;
+        ui.horizontal(|ui| {
+            copy = kit::push_button(ui, None, tr!("Copy"), true).clicked();
+            close = kit::push_button(ui, None, tr!("Close"), true).clicked();
+        });
+        ui.add_space(10.0);
+        egui::ScrollArea::both()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.add(
+                    egui::Label::new(
+                        egui::RichText::new(report)
+                            .monospace()
+                            .size(11.0)
+                            .color(theme::text_primary()),
+                    )
+                    .wrap_mode(egui::TextWrapMode::Wrap),
+                );
+            });
+        if copy {
+            ui.ctx().copy_text(report.to_owned());
+        }
+        if close {
+            crate::crash_report::mark_crash_seen();
+            self.crash_notice = Some(None);
+        }
     }
 
     /// The settings page: the Settings window's own page body, filling the area it is given.

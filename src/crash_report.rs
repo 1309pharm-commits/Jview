@@ -166,6 +166,70 @@ pub fn install_panic_hook(notify: fn(&str)) {
     }));
 }
 
+/// Where the size `crash.log` had when its newest entry was last shown is kept.
+const CRASH_SEEN: &str = "crash.seen";
+/// How many of the app's own frames a summary keeps: enough to say where, short enough to read
+/// off a phone's screen.
+const SUMMARY_FRAMES: usize = 12;
+
+/// The newest `crash.log` entry, summed up, if it came after the last one shown.
+///
+/// A phone has no dialog at the moment of a panic and no way to open the app's own folder, so
+/// the next launch shows this instead. `None` once [`mark_crash_seen`] has run for it.
+pub fn unseen_crash() -> Option<String> {
+    let dir = crate::paths::data_dir()?;
+    let text = std::fs::read_to_string(dir.join(CRASH_LOG)).ok()?;
+    let seen = std::fs::read_to_string(dir.join(CRASH_SEEN))
+        .ok()
+        .and_then(|seen| seen.trim().parse::<usize>().ok());
+    if text.trim().is_empty() || seen == Some(text.len()) {
+        return None;
+    }
+    newest_entry(&text).map(summary)
+}
+
+/// Remembers that the newest entry was shown, so it is not shown again.
+pub fn mark_crash_seen() {
+    let Some(dir) = crate::paths::data_dir() else {
+        return;
+    };
+    let length = std::fs::metadata(dir.join(CRASH_LOG)).map_or(0, |meta| meta.len());
+    let _ = std::fs::write(dir.join(CRASH_SEEN), length.to_string());
+}
+
+/// The last entry of a `crash.log`: from its last header line to the end.
+fn newest_entry(log: &str) -> Option<&str> {
+    let start = log
+        .match_indices("--- ")
+        .filter(|(at, _)| *at == 0 || log.as_bytes()[at - 1] == b'\n')
+        .map(|(at, _)| at)
+        .last()?;
+    Some(&log[start..])
+}
+
+/// An entry cut to what can be read off a screen: its header, thread, message and place, and the
+/// backtrace's frames in the app's own code.
+fn summary(entry: &str) -> String {
+    let mut lines = entry.lines();
+    let mut out: Vec<String> = lines
+        .by_ref()
+        .take(4)
+        .map(|line| line.trim_start_matches("--- ").to_owned())
+        .collect();
+    let own: Vec<String> = lines
+        .map(str::trim)
+        .filter(|line| line.contains("degenview::") && !line.contains("crash_report"))
+        .take(SUMMARY_FRAMES)
+        .map(|line| {
+            line.split_once(": ")
+                .map_or(line, |(_, frame)| frame)
+                .to_owned()
+        })
+        .collect();
+    out.extend(own);
+    out.join("\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +331,35 @@ mod tests {
         assert!(text.contains("boom"));
         assert!(text.contains(CRASH_LOG));
         assert!(!notice("boom", None).contains(CRASH_LOG));
+    }
+
+    #[test]
+    fn the_newest_entry_is_summed_up_to_its_message_and_the_apps_own_frames() {
+        let log = format!(
+            "{}{}",
+            format_report("main", "old", Some("src/a.rs:1:1"), "frames", 1),
+            format_report(
+                "main",
+                "index out of bounds",
+                Some("src/ui/watchlist/sidebar/content.rs:9:5"),
+                "   0: std::panicking::begin_panic\n   1: degenview::crash_report::hook\n   2: degenview::ui::watchlist::sidebar::show\n             at ./src/ui/watchlist/sidebar/mod.rs:3:1\n   3: core::ops::function::FnOnce::call_once",
+                2,
+            )
+        );
+        let entry = newest_entry(&log).unwrap();
+        assert!(entry.contains("index out of bounds"));
+        assert!(!entry.contains("old"));
+        let text = summary(entry);
+        assert!(text.starts_with("DegenView"));
+        assert!(text.contains("panic: index out of bounds"));
+        assert!(text.contains("at: src/ui/watchlist/sidebar/content.rs:9:5"));
+        assert!(text.contains("degenview::ui::watchlist::sidebar::show"));
+        assert!(!text.contains("crash_report"));
+        assert!(!text.contains("call_once"));
+    }
+
+    #[test]
+    fn an_empty_log_has_no_entry() {
+        assert_eq!(newest_entry(""), None);
     }
 }

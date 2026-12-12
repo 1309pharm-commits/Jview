@@ -439,4 +439,35 @@ mod tests {
             crate::ui::chart::symbol_picker::PickMode::Add
         );
     }
+
+    #[test]
+    fn the_phone_watchlist_page_draws_the_picker_it_opened_on_a_narrow_screen() {
+        let ctx = egui::Context::default();
+        let mut workspace = empty_workspace(1);
+        let phone = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(393.0, 800.0),
+            )),
+            ..Default::default()
+        };
+        let frame = |workspace: &mut ChartWorkspace| {
+            let mut output = ctx.run_ui(phone.clone(), |ui| {
+                let ctx = ui.ctx().clone();
+                let _ = workspace.show_watchlist_page(ui, &ctx);
+            });
+            output.textures_delta.clear();
+        };
+        // The empty list, then its picker, then the list again: a page turn must not stop the app.
+        frame(&mut workspace);
+        workspace.watchlist_pane.set_picker_target(Some(7));
+        workspace.symbol_picker.open_for_watchlist("Favorites");
+        for _ in 0..4 {
+            frame(&mut workspace);
+        }
+        assert!(workspace.symbol_picker.is_open());
+        workspace.symbol_picker.close();
+        frame(&mut workspace);
+        assert!(!workspace.symbol_picker.is_open());
+    }
 }

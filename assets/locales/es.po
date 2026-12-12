@@ -23422,3 +23422,11 @@ msgstr "Haz clic para pausar esta temporalidad"
 #: src/ui/alert
 msgid "Click to resume this timeframe"
 msgstr "Haz clic para reanudar esta temporalidad"
+
+#: src/app
+msgid "The app closed unexpectedly last time"
+msgstr "La app se cerró inesperadamente la última vez"
+
+#: src/app
+msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
+msgstr "Haz una captura de esto, o cópialo, y envíalo a quien esté arreglando la app."

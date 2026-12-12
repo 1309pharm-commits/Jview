@@ -23209,3 +23209,11 @@ msgstr "点击暂停此时间周期"
 #: src/ui/alert
 msgid "Click to resume this timeframe"
 msgstr "点击恢复此时间周期"
+
+#: src/app
+msgid "The app closed unexpectedly last time"
+msgstr "应用上次意外关闭"
+
+#: src/app
+msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
+msgstr "请截图或复制这些内容，发送给正在修复应用的人。"
