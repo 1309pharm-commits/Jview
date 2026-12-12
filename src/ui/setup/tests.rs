@@ -470,7 +470,11 @@ fn the_welcome_waits_while_the_machine_is_looked_at() {
 fn a_row_of_the_list_opens_its_step() {
     let mut scene = scene(Occasion::First, Page::Welcome);
     scene.settle();
-    scene.click("iCloud Sync");
+    scene.click(if crate::platform::has_selfhost_sync() {
+        "Sync"
+    } else {
+        "iCloud Sync"
+    });
     assert_eq!(scene.take(), [SetupAction::Show(StepKey::Sync)]);
 }
 
