@@ -13,7 +13,9 @@ use degenview_market_core::calendar::civil_from_days;
 use eframe::egui::{self, Color32, Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2};
 use std::time::{Duration, UNIX_EPOCH};
 
-pub const NAME: &str = "DegenView";
+/// The DejaView fork's name. The data folder and the app's id stay DegenView's, so the fork opens
+/// the same layouts, watchlists and scripts.
+pub const NAME: &str = "DejaView";
 pub const LICENSE: &str = "GPL-3.0-only";
 pub const REPOSITORY_URL: &str = "https://github.com/degenview/degenview";
 pub const DONATION_URL: &str = crate::ui::window::tab_bar::COFFEE_URL;
@@ -70,7 +72,7 @@ pub fn header_subtitle(build_ms: Option<i64>) -> String {
     }
 }
 
-/// One line for bug reports: "DegenView 0.1.0 (59d2aa59f) · built Oct 11, 2026 at 02:14".
+/// One line for bug reports: "DejaView 0.1.0 (59d2aa59f) · built Oct 11, 2026 at 02:14".
 pub fn clipboard_summary(build_ms: Option<i64>) -> String {
     match build_ms {
         Some(ms) => {
@@ -1085,11 +1087,11 @@ mod tests {
         assert_eq!(header_subtitle(None), format!("Version {VERSION}"));
         assert_eq!(
             clipboard_summary(None),
-            format!("DegenView {VERSION} ({BUILD_ID})")
+            format!("{NAME} {VERSION} ({BUILD_ID})")
         );
         assert_eq!(
             clipboard_summary(Some(ms)),
-            format!("DegenView {VERSION} ({BUILD_ID}) · built Oct 11, 2026 at 02:14")
+            format!("{NAME} {VERSION} ({BUILD_ID}) · built Oct 11, 2026 at 02:14")
         );
     }
 
