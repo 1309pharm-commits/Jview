@@ -619,9 +619,10 @@ mod tests {
         let mut workspace = empty_workspace(1);
         assert!(!workspace.take_opened_on_chart());
         let item = WatchlistInstrument::from_market(DataSource::Binance, "ETHUSDT", "ETHUSDT");
-        let _ = ctx.run_ui(egui::RawInput::default(), |_| {
+        let mut output = ctx.run_ui(egui::RawInput::default(), |_| {
             workspace.apply_watchlist_actions(vec![WatchlistAction::Open(item.clone())], &ctx);
         });
+        output.textures_delta.clear();
         assert!(workspace.take_opened_on_chart());
         assert!(!workspace.take_opened_on_chart());
     }
