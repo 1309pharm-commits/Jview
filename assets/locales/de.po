@@ -23465,3 +23465,23 @@ msgstr "Chat-ID, etwa 6578667727"
 #: src/ui/webhook/editor.rs
 msgid "Alerts are sent as Telegram messages: write them as plain text."
 msgstr "Alarme werden als Telegram-Nachrichten gesendet: Schreib sie als einfachen Text."
+
+#: src/ui/alert
+msgid "Timeframes"
+msgstr "Zeiteinheiten"
+
+#: src/ui/alert
+msgid "The chart's timeframe"
+msgstr "Die Zeiteinheit des Charts"
+
+#: src/ui/alert
+msgid "The other timeframes run on their own candles while DejaView is open, with no chart needed. They show as one row in the alert list."
+msgstr "Die anderen Zeiteinheiten laufen auf eigenen Kerzen, solange DejaView geöffnet ist, ohne dass ein Chart nötig ist. In der Alarmliste erscheinen sie als eine Zeile."
+
+#: src/ui/alert
+msgid "Click to pause this timeframe"
+msgstr "Klicken, um diese Zeiteinheit zu pausieren"
+
+#: src/ui/alert
+msgid "Click to resume this timeframe"
+msgstr "Klicken, um diese Zeiteinheit fortzusetzen"

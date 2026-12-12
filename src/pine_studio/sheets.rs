@@ -203,7 +203,7 @@ impl PineStudio {
                     timeframe: chart.timeframe.clone(),
                     note,
                     webhook_endpoint_ids,
-                    choices,
+                    choices: Box::new(choices),
                 });
                 None
             }

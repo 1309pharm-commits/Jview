@@ -79,3 +79,18 @@
   rows are dropped when the snapshot is rewritten.
 
 Full flow: [architecture](../architecture/alerts-webhooks.md).
+
+## DejaView: script alerts on several timeframes
+
+A script alert made for several timeframes is a group of subscriptions. The one armed on the chart
+heads it (`group == Some(id)`); each other timeframe is a subscription on a hidden feed
+(`workspace_id == FEEDS_WORKSPACE`, `chart_id == feed_chart_id(symbol_key, timeframe)`,
+`instance_id == Some(id)`, built by `PineAlertSubscription::for_timeframe`). `app::alert_feeds`
+keeps one hidden `ChartWorkspace` per market and timeframe that an active member needs, brings its
+candles up to date each tick and hands it to the host as a `ChartFeed` whose instances are the
+members' own (`feed_instance`), so reconcile and the run need nothing new. Feeds are opened before
+the tick takes the store lock. `follow_group_heads` copies the head's script and inputs to its
+members, so an edit on the chart reaches every timeframe. The Alerts window folds members into
+their head's row as timeframe chips (`script_list::grouped`); Pause and Delete on the head take the
+members along, a chip pauses or resumes one member, and resuming a member just sets it Active (it
+has no chart to be armed on). Feeds run while the app is open, like charts.

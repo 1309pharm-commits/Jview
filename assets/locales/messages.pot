@@ -25072,3 +25072,23 @@ msgstr ""
 #: src/ui/webhook/editor.rs
 msgid "Alerts are sent as Telegram messages: write them as plain text."
 msgstr ""
+
+#: src/ui/alert
+msgid "Timeframes"
+msgstr ""
+
+#: src/ui/alert
+msgid "The chart's timeframe"
+msgstr ""
+
+#: src/ui/alert
+msgid "The other timeframes run on their own candles while DejaView is open, with no chart needed. They show as one row in the alert list."
+msgstr ""
+
+#: src/ui/alert
+msgid "Click to pause this timeframe"
+msgstr ""
+
+#: src/ui/alert
+msgid "Click to resume this timeframe"
+msgstr ""

@@ -462,6 +462,7 @@ fn a_script_with_an_armed_alert_keeps_its_inputs_and_stays_on_the_chart() {
         webhook_endpoint_ids: Vec::new(),
         frequency: None,
         muted_calls: Vec::new(),
+        group: None,
     };
     let armed = [alert(PineAlertState::Active, id, chart_id)];
     let set: InputArgs = serde_json::from_value(serde_json::json!({"len": 5})).unwrap();
@@ -543,6 +544,7 @@ fn script_alert_subscriptions_are_listed_without_webhooks_or_invented_history() 
         webhook_endpoint_ids: vec![424_242],
         frequency: None,
         muted_calls: Vec::new(),
+        group: None,
     };
     let store = Store::open_in_memory().expect("open");
     let result = pine_alerts(&[subscription], &PineSubscriptionHost::load(&store));
@@ -587,6 +589,7 @@ fn an_active_script_alert_that_cannot_run_is_listed_with_why() {
         webhook_endpoint_ids: Vec::new(),
         frequency: None,
         muted_calls: Vec::new(),
+        group: None,
     };
     let uncompilable = "//@version=6\nindicator(\"S\")\nplot(nope)";
     let stops = "//@version=6\nindicator(\"S\")\nruntime.error(\"early\")";

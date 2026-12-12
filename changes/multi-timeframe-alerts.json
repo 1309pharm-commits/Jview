@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 8,
+    "text": {
+      "en": "One script alert can watch several timeframes: pick them when creating it. The other timeframes run on their own candles while the app is open, with no chart needed, and the alert list shows them as one row whose timeframes pause and resume with a click.",
+      "de": "Ein Skript-Alarm kann mehrere Zeiteinheiten überwachen: beim Anlegen auswählen. Die anderen Zeiteinheiten laufen auf eigenen Kerzen, solange die App geöffnet ist, ohne Chart, und die Alarmliste zeigt sie als eine Zeile, deren Zeiteinheiten sich per Klick pausieren und fortsetzen lassen.",
+      "es": "Una alerta de script puede vigilar varias temporalidades: elígelas al crearla. Las demás funcionan con sus propias velas mientras la app está abierta, sin gráfico, y la lista de alertas las muestra en una fila cuyas temporalidades se pausan y reanudan con un clic.",
+      "hi": "एक स्क्रिप्ट अलर्ट अब कई टाइमफ्रेम देख सकता है: बनाते समय उन्हें चुनें। बाकी टाइमफ्रेम ऐप खुला रहने तक अपनी कैंडल पर चलते हैं, बिना चार्ट के, और अलर्ट सूची उन्हें एक पंक्ति में दिखाती है जिसके टाइमफ्रेम एक क्लिक से रुकते और फिर शुरू होते हैं।",
+      "ru": "Одно оповещение скрипта может следить за несколькими таймфреймами: выберите их при создании. Остальные таймфреймы работают на собственных свечах, пока приложение открыто, без графика, а список оповещений показывает их одной строкой, где таймфреймы ставятся на паузу и возобновляются щелчком.",
+      "zh": "一个脚本警报可以监控多个时间周期：创建时选择即可。其他时间周期在应用打开期间使用各自的K线运行，无需图表；警报列表将它们显示为一行，点击即可暂停或恢复各个时间周期。"
+    }
+  }
+]

@@ -77,6 +77,16 @@ impl DegenViewApp {
     /// Runs the script alerts. A tab holding an armed one keeps its data current from here, on
     /// screen or not; other tabs fetch only while they are drawn.
     pub(super) fn tick_pine(&mut self, ctx: &egui::Context) {
+        // Alerts for timeframes no chart shows run on hidden feeds of their own. Opened before the
+        // store is held below: building a feed's chart may read the store itself.
+        let subscriptions = lock(&self.store).pine_subscriptions();
+        let deps = super::alert_feeds::FeedDeps {
+            watchlist: &self.watchlist,
+            quote_book: &self.quote_book,
+            quote_coordinator: &self.quote_coordinator,
+            store: &self.store,
+        };
+        let hidden = self.alert_feeds.update(&subscriptions, &deps, ctx);
         let store = lock(&self.store);
         let now = now_ms();
         let mut fired = Vec::new();
@@ -112,6 +122,7 @@ impl DegenViewApp {
                 feeds.extend(workspace.charts_candles());
             }
         }
+        feeds.extend(hidden);
         if let Ok(mut host) = self.pine_host.lock() {
             host.reconcile(&feeds, &store);
             for feed in &feeds {

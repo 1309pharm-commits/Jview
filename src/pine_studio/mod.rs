@@ -70,7 +70,7 @@ pub enum PineStudioAction {
         timeframe: String,
         note: String,
         webhook_endpoint_ids: Vec<u64>,
-        choices: crate::model::alert::pine::AlertChoices,
+        choices: Box<crate::model::alert::pine::AlertChoices>,
     },
     /// Open Settings on the Alpaca tab.
     OpenAlpacaSettings,
