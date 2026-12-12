@@ -15,3 +15,7 @@ top = plot(regression + deviation, "Upper", color = color.new(color.blue, 30))
 plot(regression, "Regression", color = color.orange, linewidth = 2)
 bottom = plot(regression - deviation, "Lower", color = color.new(color.blue, 30))
 fill(top, bottom, color = color.new(color.blue, 93), title = "Bands")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(close, regression + deviation), "Close crosses above upper")
+alertcondition(ta.crossunder(close, regression - deviation), "Close crosses below lower")

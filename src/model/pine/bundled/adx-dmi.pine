@@ -14,3 +14,8 @@ plot(adx, "ADX", color = color.orange, linewidth = 2)
 plot(plusDI, "+DI", color = color.teal)
 plot(minusDI, "-DI", color = color.red)
 hline(threshold, "Threshold", color = color.gray)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(plusDI, minusDI), "+DI crosses above -DI")
+alertcondition(ta.crossunder(plusDI, minusDI), "+DI crosses below -DI")
+alertcondition(ta.crossover(adx, threshold), "ADX rises above threshold")

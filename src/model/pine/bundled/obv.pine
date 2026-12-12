@@ -11,3 +11,7 @@ value = ta.obv
 
 plot(value, "OBV", color = color.blue, linewidth = 2)
 plot(ta.sma(value, signalLength), "Signal", color = color.orange)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(value, ta.sma(value, signalLength)), "OBV crosses above signal")
+alertcondition(ta.crossunder(value, ta.sma(value, signalLength)), "OBV crosses below signal")

@@ -18,3 +18,9 @@ plot(histogram, "Histogram", style = plot.style_columns, color = histogramColor)
 plot(macdLine, "MACD", color = color.blue)
 plot(signalLine, "Signal", color = color.orange)
 hline(0, "Zero", color = color.gray)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(macdLine, signalLine), "MACD crosses above signal")
+alertcondition(ta.crossunder(macdLine, signalLine), "MACD crosses below signal")
+alertcondition(ta.crossover(macdLine, 0), "MACD crosses above zero")
+alertcondition(ta.crossunder(macdLine, 0), "MACD crosses below zero")

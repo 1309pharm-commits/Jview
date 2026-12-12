@@ -23233,3 +23233,23 @@ msgstr "图表的代码"
 #: src/ui/alert
 msgid "Click to remove"
 msgstr "点击移除"
+
+#: src/model/pine/bundled
+msgid "Moving Average Exponential"
+msgstr "指数移动平均线"
+
+#: src/model/pine/bundled
+msgid "An average with bands a number of standard deviations away."
+msgstr "一条均线，带有相距若干个标准差的通道。"
+
+#: src/model/pine/bundled
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr "一条均线（默认为简单均线），上下各有相距所选标准差数的通道。价格波动大时通道变宽，平静时变窄。可设置长度、均线类型、标准差、偏移和颜色，收盘价穿越通道或中轨时会触发警报。"
+
+#: src/model/pine/bundled
+msgid "A moving average that weights recent values more."
+msgstr "一条对近期数值赋予更大权重的移动平均线。"
+
+#: src/model/pine/bundled
+msgid "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
+msgstr "任意长度和数据源的指数移动平均线，可设偏移并叠加一条可选的平滑线。收盘价穿越它时会触发警报。"

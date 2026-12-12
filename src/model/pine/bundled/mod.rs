@@ -58,7 +58,7 @@ macro_rules! indicator {
 }
 
 /// Every bundled indicator: overlays first, then the ones with a pane of their own.
-pub static ALL: [BundledIndicator; 22] = [
+pub static ALL: [BundledIndicator; 24] = [
     indicator!(
         "ichimoku-cloud",
         tr_noop!("Ichimoku Cloud"),
@@ -91,6 +91,28 @@ pub static ALL: [BundledIndicator; 22] = [
             "Draws the highest high and lowest low over a window with their midpoint. A close beyond a band is a breakout, which is the entry rule of the classic turtle system."
         ),
         ["donchian", "turtle", "price channel"]
+    ),
+    indicator!(
+        "bollinger-bands",
+        tr_noop!("Bollinger Bands"),
+        Volatility,
+        true,
+        tr_noop!("An average with bands a number of standard deviations away."),
+        tr_noop!(
+            "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
+        ),
+        ["bbands", "bb", "bollinger"]
+    ),
+    indicator!(
+        "moving-average-exponential",
+        tr_noop!("Moving Average Exponential"),
+        Trend,
+        true,
+        tr_noop!("A moving average that weights recent values more."),
+        tr_noop!(
+            "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
+        ),
+        ["ema", "exponential moving average", "moving average", "ma"]
     ),
     indicator!(
         "keltner-channels",

@@ -14,3 +14,7 @@ plot(vwap, "VWAP", color = color.purple, linewidth = 2)
 top = plot(upper, "Upper band", color = color.new(color.purple, 40))
 bottom = plot(lower, "Lower band", color = color.new(color.purple, 40))
 fill(top, bottom, color = color.new(color.purple, 92), title = "Bands")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(close, vwap), "Close crosses above VWAP")
+alertcondition(ta.crossunder(close, vwap), "Close crosses below VWAP")

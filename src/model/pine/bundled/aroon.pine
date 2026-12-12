@@ -13,3 +13,7 @@ plot(up, "Aroon Up", color = color.teal)
 plot(down, "Aroon Down", color = color.red)
 hline(70, "Upper", color = color.new(color.gray, 40))
 hline(30, "Lower", color = color.new(color.gray, 40))
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(up, down), "Aroon Up crosses above Down")
+alertcondition(ta.crossunder(up, down), "Aroon Up crosses below Down")

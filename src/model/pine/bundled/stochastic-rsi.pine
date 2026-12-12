@@ -20,3 +20,9 @@ top = hline(80, "Overbought", color = color.gray)
 hline(50, "Midline", color = color.new(color.gray, 60))
 bottom = hline(20, "Oversold", color = color.gray)
 fill(top, bottom, color = color.new(color.blue, 94), title = "Range")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(k, d), "%K crosses above %D")
+alertcondition(ta.crossunder(k, d), "%K crosses below %D")
+alertcondition(ta.crossover(k, 80), "%K enters overbought")
+alertcondition(ta.crossunder(k, 20), "%K enters oversold")

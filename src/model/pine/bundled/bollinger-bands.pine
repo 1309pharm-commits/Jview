@@ -1,0 +1,36 @@
+//@version=6
+// Built-in indicator bundled with DegenView. Original work, GPL-3.0-only.
+// Bollinger Bands: a moving average with bands a number of standard deviations above and below it.
+// The bands widen when price is volatile and narrow when it is quiet.
+indicator("Bollinger Bands", shorttitle = "BB", overlay = true)
+
+length = input.int(20, "Length", minval = 1)
+maType = input.string("SMA", "Basis MA Type", options = ["SMA", "EMA", "SMMA (RMA)", "WMA", "VWMA"])
+source = input.source(close, "Source")
+mult = input.float(2.0, "StdDev", minval = 0.001, maxval = 50, step = 0.1)
+offset = input.int(0, "Offset", minval = -500, maxval = 500)
+
+average(series float src, simple int len) =>
+    switch maType
+        "EMA" => ta.ema(src, len)
+        "SMMA (RMA)" => ta.rma(src, len)
+        "WMA" => ta.wma(src, len)
+        "VWMA" => ta.vwma(src, len)
+        => ta.sma(src, len)
+
+basis = average(source, length)
+dev = mult * ta.stdev(source, length)
+upper = basis + dev
+lower = basis - dev
+
+plot(basis, "Basis", color = #FF6D00, offset = offset)
+top = plot(upper, "Upper", color = #2962FF, offset = offset)
+bottom = plot(lower, "Lower", color = #2962FF, offset = offset)
+fill(top, bottom, color = color.rgb(33, 150, 243, 95), title = "Background")
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(close, upper), "Close crosses above upper")
+alertcondition(ta.crossunder(close, upper), "Close crosses below upper")
+alertcondition(ta.crossover(close, lower), "Close crosses above lower")
+alertcondition(ta.crossunder(close, lower), "Close crosses below lower")
+alertcondition(ta.cross(close, basis), "Close crosses basis")

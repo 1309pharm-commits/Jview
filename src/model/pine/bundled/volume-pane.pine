@@ -11,3 +11,6 @@ downColor = input.color(color.new(color.red, 40), "Down")
 
 plot(volume, "Volume", color = close >= open ? upColor : downColor, style = plot.style_columns)
 plot(ta.sma(volume, maLength), "MA", color = color.orange)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(volume > 2 * ta.sma(volume, maLength), "Volume above twice its average")

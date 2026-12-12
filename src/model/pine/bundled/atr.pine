@@ -10,3 +10,6 @@ asPercent = input.bool(false, "Show as percent of close")
 value = asPercent ? 100.0 * ta.atr(length) / close : ta.atr(length)
 
 plot(value, "ATR", color = color.orange, linewidth = 2)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(ta.crossover(value, ta.sma(value, length)), "ATR rises above its average")

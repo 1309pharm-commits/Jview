@@ -11,3 +11,7 @@ maximum = input.float(0.2, "Maximum", minval = 0.01, step = 0.01)
 sar = ta.sar(start, increment, maximum)
 
 plot(sar, "SAR", style = plot.style_circles, color = sar < close ? color.teal : color.red, linewidth = 2)
+
+// Alerts, as TradingView's version of the study offers them.
+alertcondition(sar < close and sar[1] >= close[1], "SAR flips below price")
+alertcondition(sar > close and sar[1] <= close[1], "SAR flips above price")

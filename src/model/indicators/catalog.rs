@@ -93,11 +93,17 @@ impl EntryKey {
     pub fn parse(stored: &str) -> Option<Self> {
         let (kind, id) = stored.split_once(':')?;
         match kind {
-            // RSI was a native indicator until it got a pane of its own as a bundled one: a
-            // favorite stored then names the bundled one now.
+            // RSI was a native indicator until it got a pane of its own as a bundled one, and
+            // the bands and the EMA until bundled ones with every setting and alerts took their
+            // place in the picker: a favorite stored then names the bundled one now.
             "native" if id == "rsi" => {
                 bundled::find("rsi").map(|indicator| Self::Bundled(indicator.id))
             }
+            "native" if id == "bollinger" => {
+                bundled::find("bollinger-bands").map(|indicator| Self::Bundled(indicator.id))
+            }
+            "native" if id == "ema" => bundled::find("moving-average-exponential")
+                .map(|indicator| Self::Bundled(indicator.id)),
             "native" => BuiltIn::ALL
                 .into_iter()
                 .find(|built_in| built_in.id() == id)
@@ -264,10 +270,13 @@ impl CatalogEntry {
     }
 }
 
-/// Every native built-in, then every bundled Pine indicator, then the saved scripts, each in its
-/// own order.
+/// Every native built-in the picker still offers, then every bundled Pine indicator, then the saved
+/// scripts, each in its own order.
 pub fn all(scripts: &[Arc<LocalScript>]) -> Vec<CatalogEntry> {
-    let mut found: Vec<CatalogEntry> = BuiltIn::ALL.into_iter().map(CatalogEntry::native).collect();
+    let mut found: Vec<CatalogEntry> = BuiltIn::OFFERED
+        .into_iter()
+        .map(CatalogEntry::native)
+        .collect();
     found.extend(bundled::ALL.iter().map(CatalogEntry::bundled));
     found.extend(scripts.iter().map(CatalogEntry::script));
     found
@@ -308,8 +317,8 @@ mod tests {
         let origins: Vec<Origin> = found.iter().map(|entry| entry.origin).collect();
         let first_bundled = origins.iter().position(|o| *o == Origin::Bundled).unwrap();
         let first_script = origins.iter().position(|o| *o == Origin::Script).unwrap();
-        assert_eq!(first_bundled, BuiltIn::ALL.len());
-        assert_eq!(first_script, BuiltIn::ALL.len() + bundled::ALL.len());
+        assert_eq!(first_bundled, BuiltIn::OFFERED.len());
+        assert_eq!(first_script, BuiltIn::OFFERED.len() + bundled::ALL.len());
         assert_eq!(found.len(), first_script + 1);
     }
 
