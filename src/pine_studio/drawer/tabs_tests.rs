@@ -141,6 +141,7 @@ fn alert(id: usize, live: bool) -> AlertEvent {
         frequency: AlertFrequency::OncePerBar,
         is_realtime: live,
         is_confirmed: true,
+        call: crate::pine::syntax::token::SourceRange::ZERO,
     }
 }
 

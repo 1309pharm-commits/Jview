@@ -644,6 +644,30 @@ pub struct WebhookPayload {
 }
 
 impl WebhookPayload {
+    /// What `message` is posted to `endpoint` as: wrapped for Telegram when the endpoint names a
+    /// chat, unless the message already is Telegram's JSON (one written by hand, with its own
+    /// `chat_id`), else as it is (`new`).
+    pub fn for_endpoint(message: &str, telegram_chat_id: Option<&str>) -> Self {
+        let chat = telegram_chat_id
+            .map(str::trim)
+            .filter(|chat| !chat.is_empty());
+        let Some(chat) = chat else {
+            return Self::new(message);
+        };
+        let written_for_telegram = matches!(
+            serde_json::from_str::<serde_json::Value>(message),
+            Ok(serde_json::Value::Object(fields)) if fields.contains_key("chat_id")
+        );
+        if written_for_telegram {
+            return Self::new(message);
+        }
+        let body = serde_json::json!({ "chat_id": chat, "text": message });
+        Self {
+            body: body.to_string().into_bytes(),
+            content_type: JSON_CONTENT_TYPE,
+        }
+    }
+
     pub fn new(message: &str) -> Self {
         Self {
             body: message.as_bytes().to_vec(),
@@ -1279,6 +1303,33 @@ mod tests {
         assert!(
             price_event_is_sendable(&future, true, now),
             "clock skew is not staleness"
+        );
+    }
+
+    #[test]
+    fn a_telegram_endpoint_wraps_a_plain_message_and_keeps_one_written_for_it() {
+        let wrapped = WebhookPayload::for_endpoint("GJ LONG 한글", Some(" 6578667727 "));
+        assert_eq!(wrapped.content_type, JSON_CONTENT_TYPE);
+        let body: serde_json::Value = serde_json::from_slice(&wrapped.body).unwrap();
+        assert_eq!(body["chat_id"], "6578667727");
+        assert_eq!(body["text"], "GJ LONG 한글");
+
+        let handwritten = r#"{"chat_id":"1","text":"GJ SHORT"}"#;
+        let kept = WebhookPayload::for_endpoint(handwritten, Some("6578667727"));
+        assert_eq!(kept.body, handwritten.as_bytes());
+
+        // Other JSON is a message like any other: Telegram is sent it as text.
+        let other = WebhookPayload::for_endpoint(r#"{"side":"buy"}"#, Some("9"));
+        let body: serde_json::Value = serde_json::from_slice(&other.body).unwrap();
+        assert_eq!(body["text"], r#"{"side":"buy"}"#);
+
+        assert_eq!(
+            WebhookPayload::for_endpoint("BUY", None),
+            WebhookPayload::new("BUY")
+        );
+        assert_eq!(
+            WebhookPayload::for_endpoint("BUY", Some("  ")),
+            WebhookPayload::new("BUY")
         );
     }
 }

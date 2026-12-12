@@ -99,6 +99,9 @@ pub struct AlertCenterInput<'a> {
     pub quote: &'a dyn Fn(&str) -> Option<QuoteSummary>,
     /// `(delivered, total)` webhook results for a trigger, if it posted to any.
     pub webhook_summary: &'a dyn Fn(u64) -> Option<(usize, usize)>,
+    /// Why a trigger's webhooks failed, one line per failed endpoint; asked only while its
+    /// delivery mark is hovered.
+    pub webhook_failures: &'a dyn Fn(u64) -> Vec<String>,
     pub script_alerts: &'a [ScriptAlertRow],
     /// Alerts defined here but not watched on this Mac (they came from another Mac).
     pub muted: &'a std::collections::HashSet<AlertId>,
@@ -1212,15 +1215,29 @@ fn history_row(
 
     if let Some((delivered, total)) = (input.webhook_summary)(event.id) {
         let (label, tone) = webhook_chip(delivered, total);
-        left = kit::paint_chip(
+        let chip = kit::paint_chip(
             ui,
             left - 8.0,
             center_y,
             Icon::ArrowUpRightSquare,
             &label,
             tone.color(),
-        )
-        .left();
+        );
+        // Hovering a failed delivery says why it failed.
+        if delivered < total {
+            let response = ui.interact(
+                chip,
+                Id::unique(("alert-webhook-chip", event.id)),
+                Sense::hover(),
+            );
+            if response.hovered() {
+                let reasons = (input.webhook_failures)(event.id);
+                if !reasons.is_empty() {
+                    response.on_hover_text(reasons.join("\n"));
+                }
+            }
+        }
+        left = chip.left();
     }
     if event.delivery.state == AlertDeliveryState::Failed {
         let warning = Rect::from_min_size(
@@ -1406,6 +1423,7 @@ mod tests {
             health,
             quote: &|_| None,
             webhook_summary: &|_| None,
+            webhook_failures: &|_| Vec::new(),
             script_alerts: &[],
             muted: &NO_MUTED,
             sync_enabled: false,
@@ -1530,6 +1548,7 @@ mod tests {
                 health: &health,
                 quote: &|_| None,
                 webhook_summary: &|_| None,
+                webhook_failures: &|_| Vec::new(),
                 script_alerts: &[],
                 muted: &muted,
                 sync_enabled: false,

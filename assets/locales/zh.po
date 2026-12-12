@@ -23141,3 +23141,51 @@ msgstr "将每根K线的成交量绘制为柱状图，按K线收涨或收跌着�
 #: src/model/pine/bundled/mod.rs
 msgid "Volume Pane"
 msgstr "成交量窗格"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Bar close"
+msgstr "K线收盘"
+
+#: src/ui/alert/pine_editor.rs
+msgid "As scripted"
+msgstr "按脚本"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Click to switch this alert on or off."
+msgstr "点击以开启或关闭此警报。"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Once when the bar closes, after the signal is settled."
+msgstr "在K线收盘时触发一次，此时信号已确定。"
+
+#: src/ui/alert/pine_editor.rs
+msgid "The first time a call fires in each bar, even if the signal goes away before the bar closes."
+msgstr "每根K线中调用第一次触发时，即使信号在收盘前消失。"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Every time a call fires, on each price update."
+msgstr "每次调用触发时，在每次价格更新时。"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Each call as the script sets it. alertcondition() calls fire on every update."
+msgstr "每个调用按脚本设置。alertcondition() 调用会在每次更新时触发。"
+
+#: src/ui/webhook/editor.rs
+msgid "Telegram chat"
+msgstr "Telegram 聊天"
+
+#: src/ui/webhook/editor.rs
+msgid "Use Telegram's address"
+msgstr "使用 Telegram 的地址"
+
+#: src/ui/webhook/editor.rs
+msgid "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+msgstr "填入 Telegram 机器人的地址。将机器人的令牌放在“密钥”中。"
+
+#: src/ui/webhook/editor.rs
+msgid "Chat ID, such as 6578667727"
+msgstr "聊天 ID，例如 6578667727"
+
+#: src/ui/webhook/editor.rs
+msgid "Alerts are sent as Telegram messages: write them as plain text."
+msgstr "警报会作为 Telegram 消息发送：用纯文本书写即可。"

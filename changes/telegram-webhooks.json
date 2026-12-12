@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "A webhook can send to a Telegram chat: enter the chat ID and the bot's token, and alerts written as plain text arrive as Telegram messages. Hovering a failed webhook in the alert history says why it failed.",
+      "de": "Ein Webhook kann an einen Telegram-Chat senden: Chat-ID und Bot-Token eintragen, und als einfacher Text geschriebene Alarme kommen als Telegram-Nachrichten an. Fährt man im Alarmverlauf über einen fehlgeschlagenen Webhook, steht dort der Grund.",
+      "es": "Un webhook puede enviar a un chat de Telegram: introduce el ID del chat y el token del bot, y las alertas escritas como texto normal llegan como mensajes de Telegram. Al pasar el cursor sobre un webhook fallido en el historial se ve el motivo.",
+      "hi": "वेबहुक अब Telegram चैट पर भेज सकता है: चैट ID और बॉट टोकन डालें, और सादे टेक्स्ट में लिखे अलर्ट Telegram मैसेज के रूप में पहुंचते हैं। अलर्ट हिस्ट्री में फेल हुए वेबहुक पर होवर करने से कारण दिखता है।",
+      "ru": "Вебхук может отправлять в чат Telegram: укажите ID чата и токен бота, и оповещения, написанные обычным текстом, приходят сообщениями Telegram. При наведении на неудачный вебхук в истории оповещений видна причина.",
+      "zh": "Webhook 现在可以发送到 Telegram 聊天：填写聊天 ID 和机器人令牌，以纯文本书写的警报就会作为 Telegram 消息送达。在警报历史中悬停失败的 Webhook 可查看失败原因。"
+    }
+  }
+]

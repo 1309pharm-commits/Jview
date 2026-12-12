@@ -145,6 +145,7 @@ enum AppAction {
         timeframe: String,
         note: String,
         webhook_endpoint_ids: Vec<u64>,
+        choices: crate::model::alert::pine::AlertChoices,
     },
 }
 

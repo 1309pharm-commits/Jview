@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "A script alert can leave out some of the script's alerts and choose how often it notifies: once at bar close, once per bar, or every update. An alertcondition() with no message sends the script, the condition, the market and the price.",
+      "de": "Ein Skript-Alarm kann einzelne Alarme des Skripts auslassen und wählen, wie oft er meldet: einmal zum Kerzenschluss, einmal pro Kerze oder bei jeder Aktualisierung. Ein alertcondition() ohne Nachricht sendet Skript, Bedingung, Markt und Preis.",
+      "es": "Una alerta de script puede omitir algunas de las alertas del script y elegir con qué frecuencia avisa: una vez al cierre de la vela, una vez por vela o en cada actualización. Un alertcondition() sin mensaje envía el script, la condición, el mercado y el precio.",
+      "hi": "स्क्रिप्ट अलर्ट अब स्क्रिप्ट के कुछ अलर्ट छोड़ सकता है और चुन सकता है कि कितनी बार सूचना दे: बार क्लोज़ पर एक बार, हर बार में एक बार, या हर अपडेट पर। बिना मैसेज वाला alertcondition() स्क्रिप्ट, शर्त, मार्केट और कीमत भेजता है।",
+      "ru": "Оповещение скрипта может пропускать отдельные оповещения скрипта и выбирать, как часто сообщать: один раз при закрытии бара, один раз за бар или при каждом обновлении. alertcondition() без сообщения отправляет скрипт, условие, рынок и цену.",
+      "zh": "脚本警报可以跳过脚本中的部分警报，并选择通知频率：K线收盘时一次、每根K线一次或每次更新。没有消息的 alertcondition() 会发送脚本、条件、市场和价格。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 6,
+    "text": {
+      "en": "Editing a script on the chart no longer stops its alerts: they carry on with the new version. A new script alert starts with the webhooks the last one used.",
+      "de": "Das Bearbeiten eines Skripts im Chart stoppt seine Alarme nicht mehr: Sie laufen mit der neuen Version weiter. Ein neuer Skript-Alarm beginnt mit den Webhooks des letzten.",
+      "es": "Editar un script en el gráfico ya no detiene sus alertas: siguen con la nueva versión. Una nueva alerta de script empieza con los webhooks que usó la anterior.",
+      "hi": "चार्ट पर स्क्रिप्ट एडिट करने से अब उसके अलर्ट बंद नहीं होते: वे नए वर्ज़न के साथ चलते रहते हैं। नया स्क्रिप्ट अलर्ट पिछले अलर्ट वाले वेबहुक के साथ शुरू होता है।",
+      "ru": "Правка скрипта на графике больше не останавливает его оповещения: они продолжают работать с новой версией. Новое оповещение скрипта начинается с вебхуков предыдущего.",
+      "zh": "在图表上编辑脚本不会再停止其警报：警报会继续使用新版本。新建脚本警报时会沿用上一次使用的 Webhook。"
+    }
+  }
+]

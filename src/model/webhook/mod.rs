@@ -81,7 +81,15 @@ pub struct WebhookEndpoint {
     pub created_at_ms: i64,
     #[serde(default)]
     pub updated_at_ms: i64,
+    /// Set for a Telegram bot endpoint: the chat each message goes to. The app then sends a plain
+    /// message as Telegram's `{"chat_id": …, "text": …}`, so alerts need no JSON written for it
+    /// (`WebhookPayload::for_endpoint`). `None` posts the message as it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub telegram_chat_id: Option<String>,
 }
+
+/// The URL a Telegram bot endpoint posts to; the bot's token is the endpoint's secret.
+pub const TELEGRAM_URL: &str = "https://api.telegram.org/bot{{secret}}/sendMessage";
 
 fn enabled() -> bool {
     true
@@ -108,6 +116,7 @@ impl WebhookEndpoint {
             is_enabled: true,
             created_at_ms: now_ms,
             updated_at_ms: now_ms,
+            telegram_chat_id: None,
         }
     }
 }

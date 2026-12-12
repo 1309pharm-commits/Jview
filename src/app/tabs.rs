@@ -189,6 +189,7 @@ pub(super) fn show_tab(
                         timeframe,
                         note,
                         webhook_endpoint_ids,
+                        choices,
                     } => AppAction::CreatePineAlert {
                         on,
                         instance_id,
@@ -200,6 +201,7 @@ pub(super) fn show_tab(
                         timeframe,
                         note,
                         webhook_endpoint_ids,
+                        choices,
                     },
                     PineStudioAction::OpenAlpacaSettings => AppAction::OpenAlpacaSettings,
                     PineStudioAction::OpenWebhookSettings => AppAction::OpenWebhookSettings,

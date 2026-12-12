@@ -29,6 +29,8 @@ pub struct WebhookEditorResult {
     /// Empty means "no secret"; the store removes any saved one.
     pub secret: String,
     pub is_enabled: bool,
+    /// The Telegram chat a bot endpoint sends to (`WebhookEndpoint::telegram_chat_id`).
+    pub telegram_chat_id: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -60,6 +62,8 @@ pub struct WebhookEditorState {
     pub headers: Vec<WebhookHeader>,
     pub headers_expanded: bool,
     pub is_enabled: bool,
+    /// The Telegram chat, typed; empty for an ordinary webhook.
+    pub telegram_chat_id: String,
     /// Set by the host when saving failed, shown under the form.
     pub failure: Option<String>,
     secret_revealed: bool,
@@ -82,6 +86,7 @@ impl WebhookEditorState {
             headers: Vec::new(),
             headers_expanded: false,
             is_enabled: true,
+            telegram_chat_id: String::new(),
             failure: None,
             secret_revealed: false,
             url_has_focus: false,
@@ -102,6 +107,7 @@ impl WebhookEditorState {
             headers: endpoint.headers.clone(),
             headers_expanded: !endpoint.headers.is_empty(),
             is_enabled: endpoint.is_enabled,
+            telegram_chat_id: endpoint.telegram_chat_id.clone().unwrap_or_default(),
             failure: None,
             secret_revealed: false,
             url_has_focus: false,
@@ -281,7 +287,15 @@ impl WebhookEditorState {
             headers: self.filled_headers(),
             secret: self.secret.clone(),
             is_enabled: self.is_enabled,
+            telegram_chat_id: Some(self.telegram_chat_id.trim().to_owned())
+                .filter(|chat| !chat.is_empty()),
         })
+    }
+
+    /// Makes this a Telegram bot endpoint: Telegram's address, with the bot's token as the secret.
+    pub fn use_telegram(&mut self) {
+        self.url = webhook::TELEGRAM_URL.to_owned();
+        self.method = WebhookHttpMethod::Post;
     }
 }
 
@@ -385,6 +399,8 @@ fn form(ui: &mut egui::Ui, state: &mut WebhookEditorState) {
     ui.add_space(SECTION_GAP);
 
     url_section(ui, state);
+    ui.add_space(SECTION_GAP);
+    telegram_section(ui, state);
     ui.add_space(SECTION_GAP);
     secret_section(ui, state);
 
@@ -641,6 +657,44 @@ fn url_section(ui: &mut egui::Ui, state: &mut WebhookEditorState) {
             )
             .on_hover_text(tr!("What will be requested, with the secret hidden"));
         });
+    }
+}
+
+/// A Telegram bot as the destination: the chat to send to, and a button that fills in Telegram's
+/// address. Alerts are then written as plain text and sent as Telegram messages.
+fn telegram_section(ui: &mut egui::Ui, state: &mut WebhookEditorState) {
+    optional_title(ui, tr!("Telegram chat"), |ui| {
+        let is_telegram = state.trimmed_url() == webhook::TELEGRAM_URL;
+        if link_button(ui, Icon::Plus, tr!("Use Telegram's address"), !is_telegram)
+            .on_hover_text(tr!(
+                "Fill in the address of a Telegram bot. Put the bot's token in Secret."
+            ))
+            .clicked()
+        {
+            state.use_telegram();
+        }
+    });
+    ui.add_space(8.0);
+    let chat_id = Id::unique("webhook-telegram-chat");
+    field(ui, chat_id, false, |ui| {
+        icons::inline(ui, Icon::Bell, FIELD_ICON, theme::text_secondary());
+        let width = ui.available_width();
+        input(
+            ui,
+            chat_id,
+            &mut state.telegram_chat_id,
+            tr!("Chat ID, such as 6578667727"),
+            true,
+            width,
+        );
+    });
+    if !state.telegram_chat_id.trim().is_empty() {
+        status_line(
+            ui,
+            Icon::CheckCircleFill,
+            theme::text_secondary(),
+            tr!("Alerts are sent as Telegram messages: write them as plain text."),
+        );
     }
 }
 

@@ -45,6 +45,22 @@ pub enum Tone {
     Bad,
 }
 
+/// Why a logged delivery failed, in the words a test result uses ("HTTP 400 · 120 ms", "Could not
+/// connect"); `None` for one that was delivered.
+pub fn failure_reason(record: &crate::model::webhook::WebhookDeliveryRecord) -> Option<String> {
+    let error = record.error?;
+    let duration_secs = record.duration_secs.unwrap_or(0.0);
+    let state = match error {
+        WebhookDeliveryError::Timeout => WebhookTestState::TimedOut { duration_secs },
+        error => WebhookTestState::Failed {
+            error,
+            status: record.status_code,
+            duration_secs,
+        },
+    };
+    state.detail()
+}
+
 impl WebhookTestState {
     pub fn from_result(result: &WebhookDeliveryResult) -> Self {
         match result.error {
@@ -748,6 +764,7 @@ mod tests {
             is_enabled: enabled,
             created_at_ms: 0,
             updated_at_ms: 0,
+            telegram_chat_id: None,
         }
     }
 

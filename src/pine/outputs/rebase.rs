@@ -424,6 +424,7 @@ mod tests {
             frequency: AlertFrequency::OncePerBar,
             is_realtime: false,
             is_confirmed: true,
+            call: crate::pine::syntax::token::SourceRange::ZERO,
         };
         let run = VisualOutput {
             bar_count: 5,

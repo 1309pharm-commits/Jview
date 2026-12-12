@@ -145,6 +145,15 @@ pub struct PineAlertSubscription {
     /// endpoint needs no change here. Alerts saved before webhooks existed have none.
     #[serde(default)]
     pub webhook_endpoint_ids: Vec<u64>,
+    /// How often the alert may notify, chosen when it was created: `None` keeps each call's own
+    /// (`alert()`'s `freq`, every update for `alertcondition()`). A choice only ever narrows a call:
+    /// a script that notifies once per bar close is not made to notify on every update.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frequency: Option<AlertFrequency>,
+    /// The calls this alert does not notify for, by [`call_key`]. A call the script gains later
+    /// notifies until it is switched off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub muted_calls: Vec<String>,
 }
 
 impl PineAlertSubscription {
@@ -204,6 +213,56 @@ impl PineAlertSubscription {
             .map(|(id, value)| (id.clone(), value.clone().into()))
             .collect()
     }
+}
+
+/// The webhook endpoints the last script alert was created with, offered again on the next.
+/// Per computer, as the endpoints are.
+pub const LAST_WEBHOOKS_KEY: &str = "pineAlert.lastWebhooks";
+
+/// What the person chose for a new script alert beyond its note and endpoints.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct AlertChoices {
+    pub frequency: Option<AlertFrequency>,
+    pub muted_calls: Vec<String>,
+}
+
+/// A call's name in a subscription's `muted_calls`: its title, else its message, when they are plain
+/// strings, so it keeps its name when the script is edited around it; else its place among the
+/// script's calls.
+pub fn call_key(site: &AlertCallSite, index: usize) -> String {
+    match (&site.title, &site.message) {
+        (Some(title), _) => format!("title:{title}"),
+        (None, Some(message)) => format!("message:{message}"),
+        (None, None) => format!("call:{index}"),
+    }
+}
+
+/// Whether `frequency`, chosen for an alert, lets an event through that its call raised under
+/// `own`: a choice only narrows. `once_per_bar` asks whether the call has not already notified on
+/// this bar.
+pub fn admits(chosen: Option<AlertFrequency>, is_confirmed: bool, first_on_bar: bool) -> bool {
+    match chosen {
+        None | Some(AlertFrequency::All) => true,
+        Some(AlertFrequency::OncePerBar) => first_on_bar,
+        Some(AlertFrequency::OncePerBarClose) => is_confirmed,
+    }
+}
+
+/// The message an `alertcondition()` without one of its own sends: the script, the condition's
+/// title, the market and timeframe, and the price, as `GJ Miracle · LONG · BTCUSDT 15m @ 97250.5`.
+pub fn condition_message(
+    script: &str,
+    title: &str,
+    ticker: &str,
+    timeframe: &str,
+    price: Option<&str>,
+) -> String {
+    let mut text = format!("{script} · {title} · {ticker} {timeframe}");
+    if let Some(price) = price {
+        text.push_str(" @ ");
+        text.push_str(price);
+    }
+    text
 }
 
 /// How a call's frequency reads in the UI, rather than its Pine constant.
@@ -312,6 +371,7 @@ mod tests {
             range: SourceRange::new(SourcePosition::new(7, 1, 0), SourcePosition::new(7, 9, 8)),
             title: title.map(str::to_owned),
             message: message.map(str::to_owned),
+            has_message: message.is_some(),
         }
     }
 
@@ -344,6 +404,8 @@ mod tests {
             state: PineAlertState::Active,
             created_at_ms: 0,
             webhook_endpoint_ids: vec![9],
+            frequency: None,
+            muted_calls: Vec::new(),
         }
     }
 
@@ -463,5 +525,57 @@ mod tests {
         .unwrap();
         assert_eq!(duplicate.title, "Already armed");
         assert!(duplicate.detail.contains("already has an active alert"));
+    }
+
+    #[test]
+    fn a_call_is_named_by_its_title_then_its_message_then_its_place() {
+        assert_eq!(
+            call_key(&site(true, Some("LONG"), Some("m")), 3),
+            "title:LONG"
+        );
+        assert_eq!(call_key(&site(false, None, Some("Buy")), 3), "message:Buy");
+        assert_eq!(call_key(&site(false, None, None), 3), "call:3");
+    }
+
+    #[test]
+    fn a_chosen_frequency_only_narrows_what_a_call_raises() {
+        assert!(admits(None, false, false));
+        assert!(admits(Some(AlertFrequency::All), false, false));
+        assert!(!admits(Some(AlertFrequency::OncePerBarClose), false, true));
+        assert!(admits(Some(AlertFrequency::OncePerBarClose), true, false));
+        assert!(admits(Some(AlertFrequency::OncePerBar), false, true));
+        assert!(!admits(Some(AlertFrequency::OncePerBar), true, false));
+    }
+
+    #[test]
+    fn a_condition_without_a_message_names_the_script_title_market_and_price() {
+        assert_eq!(
+            condition_message("GJ Miracle", "LONG", "BTCUSDT", "15m", Some("97250.5")),
+            "GJ Miracle · LONG · BTCUSDT 15m @ 97250.5"
+        );
+        assert_eq!(
+            condition_message("GJ", "SHORT", "QQQ", "1h", None),
+            "GJ · SHORT · QQQ 1h"
+        );
+    }
+
+    #[test]
+    fn the_new_choices_are_left_out_of_rows_that_do_not_make_them() {
+        let json = r#"{"id":1,"chart_id":2,"script_name":"s","symbol_key":"binance:BTCUSDT",
+            "timeframe":"1h","source_hash":"abc","created_at_ms":5}"#;
+        let stored: PineAlertSubscription = serde_json::from_str(json).unwrap();
+        assert_eq!(stored.frequency, None);
+        assert!(stored.muted_calls.is_empty());
+        let written = serde_json::to_value(&stored).unwrap();
+        assert!(written.get("frequency").is_none() && written.get("muted_calls").is_none());
+        let mut chosen = stored;
+        chosen.frequency = Some(AlertFrequency::OncePerBarClose);
+        chosen.muted_calls = vec!["title:SHORT".into()];
+        let written = serde_json::to_value(&chosen).unwrap();
+        assert_eq!(written["frequency"], "once_per_bar_close");
+        assert_eq!(
+            serde_json::from_value::<PineAlertSubscription>(written).unwrap(),
+            chosen
+        );
     }
 }
