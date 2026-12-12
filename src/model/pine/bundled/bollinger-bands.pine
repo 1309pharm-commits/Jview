@@ -8,7 +8,6 @@ length = input.int(20, "Length", minval = 1)
 maType = input.string("SMA", "Basis MA Type", options = ["SMA", "EMA", "SMMA (RMA)", "WMA", "VWMA"])
 source = input.source(close, "Source")
 mult = input.float(2.0, "StdDev", minval = 0.001, maxval = 50, step = 0.1)
-offset = input.int(0, "Offset", minval = -500, maxval = 500)
 
 average(series float src, simple int len) =>
     switch maType
@@ -23,9 +22,9 @@ dev = mult * ta.stdev(source, length)
 upper = basis + dev
 lower = basis - dev
 
-plot(basis, "Basis", color = #FF6D00, offset = offset)
-top = plot(upper, "Upper", color = #2962FF, offset = offset)
-bottom = plot(lower, "Lower", color = #2962FF, offset = offset)
+plot(basis, "Basis", color = #FF6D00)
+top = plot(upper, "Upper", color = #2962FF)
+bottom = plot(lower, "Lower", color = #2962FF)
 fill(top, bottom, color = color.rgb(33, 150, 243, 95), title = "Background")
 
 // Alerts, as TradingView's version of the study offers them.

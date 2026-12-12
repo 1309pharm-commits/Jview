@@ -15,12 +15,12 @@
     "kind": "new",
     "rank": 7,
     "text": {
-      "en": "Bollinger Bands and the EMA in the indicator picker are now full versions: length, average type, deviation, source, offset and every line's colour can be set, and they raise alerts. Charts that have the earlier ones keep them.",
-      "de": "Bollinger-Bänder und EMA in der Indikatorauswahl sind jetzt vollständige Versionen: Länge, Durchschnittsart, Abweichung, Quelle, Versatz und die Farbe jeder Linie sind einstellbar, und sie lösen Alarme aus. Charts mit den früheren behalten diese.",
-      "es": "Las Bandas de Bollinger y la EMA del selector de indicadores son ahora versiones completas: se pueden ajustar la longitud, el tipo de media, la desviación, la fuente, el desplazamiento y el color de cada línea, y lanzan alertas. Los gráficos que tienen las anteriores las conservan.",
-      "hi": "इंडिकेटर पिकर में बोलिंजर बैंड और EMA अब पूरे संस्करण हैं: लंबाई, औसत का प्रकार, विचलन, सोर्स, ऑफ़सेट और हर लाइन का रंग बदला जा सकता है, और ये अलर्ट देते हैं। जिन चार्ट पर पुराने हैं, वे उन्हें रखते हैं।",
-      "ru": "Полосы Боллинджера и EMA в выборе индикаторов теперь полные: можно задать длину, тип средней, отклонение, источник, смещение и цвет каждой линии, и они подают оповещения. Графики с прежними версиями сохраняют их.",
-      "zh": "指标选择器中的布林带和 EMA 现在是完整版本：可设置长度、均线类型、标准差、数据源、偏移和每条线的颜色，并可触发警报。已有旧版本的图表会保留旧版本。"
+      "en": "Bollinger Bands and the EMA in the indicator picker are now full versions: length, average type, deviation, source and every line's colour can be set, and they raise alerts. Charts that have the earlier ones keep them.",
+      "de": "Bollinger-Bänder und EMA in der Indikatorauswahl sind jetzt vollständige Versionen: Länge, Durchschnittsart, Abweichung, Quelle und die Farbe jeder Linie sind einstellbar, und sie lösen Alarme aus. Charts mit den früheren behalten diese.",
+      "es": "Las Bandas de Bollinger y la EMA del selector de indicadores son ahora versiones completas: se pueden ajustar la longitud, el tipo de media, la desviación, la fuente y el color de cada línea, y lanzan alertas. Los gráficos que tienen las anteriores las conservan.",
+      "hi": "इंडिकेटर पिकर में बोलिंजर बैंड और EMA अब पूरे संस्करण हैं: लंबाई, औसत का प्रकार, विचलन, सोर्स और हर लाइन का रंग बदला जा सकता है, और ये अलर्ट देते हैं। जिन चार्ट पर पुराने हैं, वे उन्हें रखते हैं।",
+      "ru": "Полосы Боллинджера и EMA в выборе индикаторов теперь полные: можно задать длину, тип средней, отклонение, источник и цвет каждой линии, и они подают оповещения. Графики с прежними версиями сохраняют их.",
+      "zh": "指标选择器中的布林带和 EMA 现在是完整版本：可设置长度、均线类型、标准差、数据源和每条线的颜色，并可触发警报。已有旧版本的图表会保留旧版本。"
     }
   }
 ]

@@ -23549,13 +23549,13 @@ msgid "An average with bands a number of standard deviations away."
 msgstr "एक औसत, जिसके बैंड कुछ मानक विचलन की दूरी पर हैं।"
 
 #: src/model/pine/bundled
-msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
-msgstr "एक मूविंग एवरेज, डिफ़ॉल्ट रूप से सिंपल, जिसके ऊपर और नीचे चुने गए मानक विचलन की दूरी पर बैंड हैं। कीमत में उतार-चढ़ाव होने पर बैंड चौड़े और शांत होने पर संकरे होते हैं। लंबाई, औसत, विचलन, ऑफ़सेट और रंग बदले जा सकते हैं, और क्लोज़ किसी बैंड या बेसिस को पार करे तो यह अलर्ट देता है।"
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr "एक मूविंग एवरेज, डिफ़ॉल्ट रूप से सिंपल, जिसके ऊपर और नीचे चुने गए मानक विचलन की दूरी पर बैंड हैं। कीमत में उतार-चढ़ाव होने पर बैंड चौड़े और शांत होने पर संकरे होते हैं। लंबाई, औसत, विचलन और रंग बदले जा सकते हैं, और क्लोज़ किसी बैंड या बेसिस को पार करे तो यह अलर्ट देता है।"
 
 #: src/model/pine/bundled
 msgid "A moving average that weights recent values more."
 msgstr "एक मूविंग एवरेज जो हाल के मानों को ज़्यादा महत्व देता है।"
 
 #: src/model/pine/bundled
-msgid "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
-msgstr "किसी भी लंबाई और सोर्स का एक्सपोनेंशियल मूविंग एवरेज, ऑफ़सेट और ऊपर एक वैकल्पिक स्मूदिंग लाइन के साथ। क्लोज़ इसे पार करे तो यह अलर्ट देता है।"
+msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
+msgstr "किसी भी लंबाई और सोर्स का एक्सपोनेंशियल मूविंग एवरेज, आपके चुने रंग में। क्लोज़ इसे पार करे तो यह अलर्ट देता है।"

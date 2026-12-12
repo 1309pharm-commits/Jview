@@ -467,7 +467,7 @@ mod tests {
         let catalog = crate::model::indicators::catalog::all(&[]);
         let ema = catalog
             .iter()
-            .find(|entry| entry.key == EntryKey::Native(BuiltIn::Ema))
+            .find(|entry| entry.key == EntryKey::Native(BuiltIn::Volume))
             .unwrap();
         assert!(previews.get(&ctx, ema).is_some());
         let macd = catalog

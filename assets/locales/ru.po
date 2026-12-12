@@ -25191,13 +25191,13 @@ msgid "An average with bands a number of standard deviations away."
 msgstr "Средняя с полосами на заданном числе стандартных отклонений."
 
 #: src/model/pine/bundled
-msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
-msgstr "Скользящая средняя, по умолчанию простая, с полосами на выбранном числе стандартных отклонений выше и ниже. Полосы расширяются при волатильности и сужаются в спокойном рынке. Длину, тип средней, отклонение, смещение и цвета можно настроить, а при пересечении закрытием полосы или базовой линии срабатывают оповещения."
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr "Скользящая средняя, по умолчанию простая, с полосами на выбранном числе стандартных отклонений выше и ниже. Полосы расширяются при волатильности и сужаются в спокойном рынке. Длину, тип средней, отклонение и цвета можно настроить, а при пересечении закрытием полосы или базовой линии срабатывают оповещения."
 
 #: src/model/pine/bundled
 msgid "A moving average that weights recent values more."
 msgstr "Скользящая средняя, придающая больший вес последним значениям."
 
 #: src/model/pine/bundled
-msgid "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
-msgstr "Экспоненциальная скользящая средняя любой длины и источника, со смещением и необязательной линией сглаживания. При пересечении её закрытием срабатывают оповещения."
+msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
+msgstr "Экспоненциальная скользящая средняя любой длины и источника, выбранного вами цвета. При пересечении её закрытием срабатывают оповещения."

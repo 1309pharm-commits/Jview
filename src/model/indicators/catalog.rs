@@ -93,17 +93,11 @@ impl EntryKey {
     pub fn parse(stored: &str) -> Option<Self> {
         let (kind, id) = stored.split_once(':')?;
         match kind {
-            // RSI was a native indicator until it got a pane of its own as a bundled one, and
-            // the bands and the EMA until bundled ones with every setting and alerts took their
-            // place in the picker: a favorite stored then names the bundled one now.
+            // RSI was a native indicator until it got a pane of its own as a bundled one: a
+            // favorite stored then names the bundled one now.
             "native" if id == "rsi" => {
                 bundled::find("rsi").map(|indicator| Self::Bundled(indicator.id))
             }
-            "native" if id == "bollinger" => {
-                bundled::find("bollinger-bands").map(|indicator| Self::Bundled(indicator.id))
-            }
-            "native" if id == "ema" => bundled::find("moving-average-exponential")
-                .map(|indicator| Self::Bundled(indicator.id)),
             "native" => BuiltIn::ALL
                 .into_iter()
                 .find(|built_in| built_in.id() == id)

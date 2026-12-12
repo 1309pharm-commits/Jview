@@ -1,25 +1,14 @@
 //@version=6
 // Built-in indicator bundled with DegenView. Original work, GPL-3.0-only.
-// EMA: an exponential moving average, weighting recent values more, with an optional smoothing
-// line over it.
+// EMA: an exponential moving average, weighting recent values more.
 indicator("Moving Average Exponential", shorttitle = "EMA", overlay = true)
 
 length = input.int(9, "Length", minval = 1)
 source = input.source(close, "Source")
-offset = input.int(0, "Offset", minval = -500, maxval = 500)
-smoothing = input.string("None", "Smoothing", options = ["None", "SMA", "EMA", "SMMA (RMA)", "WMA"], group = "Smoothing")
-smoothingLength = input.int(5, "Smoothing length", minval = 1, group = "Smoothing")
 
 value = ta.ema(source, length)
-smoothed = switch smoothing
-    "SMA" => ta.sma(value, smoothingLength)
-    "EMA" => ta.ema(value, smoothingLength)
-    "SMMA (RMA)" => ta.rma(value, smoothingLength)
-    "WMA" => ta.wma(value, smoothingLength)
-    => na
 
-plot(value, "EMA", color = #2962FF, offset = offset)
-plot(smoothed, "Smoothing line", color = #FFEB3B, offset = offset)
+plot(value, "EMA", color = #2962FF)
 
 // Alerts, as TradingView's version of the study offers them.
 alertcondition(ta.crossover(close, value), "Close crosses above EMA")

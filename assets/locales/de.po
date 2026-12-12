@@ -23519,13 +23519,13 @@ msgid "An average with bands a number of standard deviations away."
 msgstr "Ein Durchschnitt mit Bändern im Abstand einer Anzahl Standardabweichungen."
 
 #: src/model/pine/bundled
-msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
-msgstr "Ein gleitender Durchschnitt, standardmäßig einfach, mit Bändern eine gewählte Anzahl Standardabweichungen darüber und darunter. Die Bänder weiten sich bei volatilen Kursen und verengen sich bei ruhigen. Länge, Durchschnitt, Abweichung, Versatz und Farben sind einstellbar, und er löst Alarme aus, wenn der Schlusskurs ein Band oder die Basis kreuzt."
+msgid "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+msgstr "Ein gleitender Durchschnitt, standardmäßig einfach, mit Bändern eine gewählte Anzahl Standardabweichungen darüber und darunter. Die Bänder weiten sich bei volatilen Kursen und verengen sich bei ruhigen. Länge, Durchschnitt, Abweichung und Farben sind einstellbar, und er löst Alarme aus, wenn der Schlusskurs ein Band oder die Basis kreuzt."
 
 #: src/model/pine/bundled
 msgid "A moving average that weights recent values more."
 msgstr "Ein gleitender Durchschnitt, der jüngere Werte stärker gewichtet."
 
 #: src/model/pine/bundled
-msgid "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
-msgstr "Ein exponentieller gleitender Durchschnitt beliebiger Länge und Quelle, mit Versatz und einer optionalen Glättungslinie darüber. Er löst Alarme aus, wenn der Schlusskurs ihn kreuzt."
+msgid "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
+msgstr "Ein exponentieller gleitender Durchschnitt beliebiger Länge und Quelle, in der Farbe Ihrer Wahl. Er löst Alarme aus, wenn der Schlusskurs ihn kreuzt."

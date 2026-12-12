@@ -82,6 +82,17 @@ pub static ALL: [BundledIndicator; 24] = [
         ["psar", "stop and reverse", "sar"]
     ),
     indicator!(
+        "bollinger-bands",
+        tr_noop!("Bollinger Bands"),
+        Volatility,
+        true,
+        tr_noop!("An average with bands a number of standard deviations away."),
+        tr_noop!(
+            "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation and colours can be set, and it raises alerts when the close crosses a band or the basis."
+        ),
+        ["bbands", "bb", "bollinger"]
+    ),
+    indicator!(
         "donchian-channels",
         tr_noop!("Donchian Channels"),
         Volatility,
@@ -93,24 +104,13 @@ pub static ALL: [BundledIndicator; 24] = [
         ["donchian", "turtle", "price channel"]
     ),
     indicator!(
-        "bollinger-bands",
-        tr_noop!("Bollinger Bands"),
-        Volatility,
-        true,
-        tr_noop!("An average with bands a number of standard deviations away."),
-        tr_noop!(
-            "A moving average, simple by default, with bands a chosen number of standard deviations above and below. The bands widen when price is volatile and narrow when it is quiet. Its length, average, deviation, offset and colours can be set, and it raises alerts when the close crosses a band or the basis."
-        ),
-        ["bbands", "bb", "bollinger"]
-    ),
-    indicator!(
         "moving-average-exponential",
         tr_noop!("Moving Average Exponential"),
         Trend,
         true,
         tr_noop!("A moving average that weights recent values more."),
         tr_noop!(
-            "An exponential moving average of any length and source, with an offset and an optional smoothing line over it. It raises alerts when the close crosses it."
+            "An exponential moving average of any length and source, in the colour you choose. It raises alerts when the close crosses it."
         ),
         ["ema", "exponential moving average", "moving average", "ma"]
     ),

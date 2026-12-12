@@ -166,7 +166,7 @@ fn availability_follows_the_chart_and_the_indicator() {
     let catalog = catalog::all(&[]);
     let find = |key: EntryKey| catalog.iter().find(|entry| entry.key == key).unwrap();
     let rsi = find(EntryKey::Bundled("rsi"));
-    let ema = find(EntryKey::Native(BuiltIn::Ema));
+    let ema = find(EntryKey::Native(BuiltIn::TrendFlips));
     let macd = find(EntryKey::Bundled("macd"));
     let volume = find(EntryKey::Native(BuiltIn::Volume));
 
@@ -176,7 +176,7 @@ fn availability_follows_the_chart_and_the_indicator() {
     assert_eq!(availability(macd, Some(&market)), Availability::Add);
 
     let mut busy = market.clone();
-    busy.config.show_ema = true;
+    busy.config.show_trend_flips = true;
     busy.on_chart.push("builtin:macd".to_owned());
     busy.on_chart.push("builtin:rsi".to_owned());
     assert_eq!(availability(ema, Some(&busy)), Availability::Remove);
@@ -198,15 +198,15 @@ fn availability_follows_the_chart_and_the_indicator() {
 fn actions_follow_what_the_entry_is() {
     let catalog = catalog::all(&[]);
     let find = |key: EntryKey| catalog.iter().find(|entry| entry.key == key).unwrap();
-    let ema = find(EntryKey::Native(BuiltIn::Ema));
+    let ema = find(EntryKey::Native(BuiltIn::TrendFlips));
     let macd = find(EntryKey::Bundled("macd"));
     assert_eq!(
         action_for(ema, Availability::Add),
-        Some(Action::Add(BuiltIn::Ema))
+        Some(Action::Add(BuiltIn::TrendFlips))
     );
     assert_eq!(
         action_for(ema, Availability::Remove),
-        Some(Action::Remove(BuiltIn::Ema))
+        Some(Action::Remove(BuiltIn::TrendFlips))
     );
     assert_eq!(
         action_for(macd, Availability::AddAnother),
@@ -298,9 +298,9 @@ fn nothing_is_added_without_a_chart_or_for_an_indicator_that_cannot_run_there() 
 fn return_never_takes_an_indicator_off() {
     let mut rig = Rig::new(1100.0);
     let mut busy = target(DataSource::Binance);
-    busy.config.show_ema = true;
+    busy.config.show_trend_flips = true;
     rig.target = Some(busy);
-    rig.type_text("ema");
+    rig.type_text("trend flips");
     assert_eq!(rig.key(Key::Enter, Modifiers::NONE), None);
     assert!(rig.picker.is_open());
 }
@@ -321,7 +321,13 @@ fn picking_a_sidebar_section_changes_the_list_and_clears_the_search() {
     rig.frame(Vec::new());
     let output = rig.key(Key::Enter, Modifiers::NONE);
     // The first volatility entry in catalog order is Bollinger Bands.
-    assert_eq!(output, apply(Action::Add(BuiltIn::Bollinger), false));
+    assert_eq!(
+        output,
+        apply(
+            Action::AddBundled(bundled::find("bollinger-bands").unwrap()),
+            false
+        )
+    );
 }
 
 #[test]
@@ -369,7 +375,7 @@ fn recents_are_listed_as_they_were_when_the_picker_opened() {
             .unwrap()
     };
     used(EntryKey::Bundled("macd"));
-    used(EntryKey::Native(BuiltIn::Bollinger));
+    used(EntryKey::Native(BuiltIn::TrendFlips));
     rig.picker.open_on(Section::Recents);
     for _ in 0..4 {
         rig.frame(Vec::new());
@@ -382,7 +388,7 @@ fn recents_are_listed_as_they_were_when_the_picker_opened() {
         .unwrap();
     assert_eq!(
         rig.key(Key::Enter, Modifiers::NONE),
-        apply(Action::Add(BuiltIn::Bollinger), false)
+        apply(Action::Add(BuiltIn::TrendFlips), false)
     );
 }
 
