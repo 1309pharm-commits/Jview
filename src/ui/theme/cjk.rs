@@ -1,7 +1,8 @@
 //! The fonts that draw Han characters.
 //!
 //! egui draws from the fonts it is given and has no system fallback, and neither Inter nor egui's own
-//! fonts have a Han character. Two things need one, whatever the other does:
+//! fonts have a Han character. Two things need one, whatever the other does (Hangul, which no
+//! catalog writes yet, is read from the system's Korean font in any language: [`hangul_font`]):
 //!
 //! * A Chinese interface. Its font is a file of the system, never bundled (a font with the
 //!   characters a catalog needs is megabytes), and is read only when the language in use needs it:
@@ -121,6 +122,59 @@ fn parse_fontconfig_ranking(output: &str, languages: &[&str]) -> Option<Face> {
 /// interface's text is set in (Inter): the Han font is shifted to share its baseline.
 pub(super) fn system_font(locale: Locale, reference: &[u8]) -> Option<egui::FontData> {
     faces(locale).into_iter().find_map(|face| {
+        let bytes = std::fs::read(&face.path).ok()?;
+        let offset = baseline_offset(&bytes, face.index, reference)?;
+        let mut data = shifted(egui::FontData::from_owned(bytes), offset);
+        data.index = face.index;
+        Some(data)
+    })
+}
+
+/// Korean fonts the systems ship, best first, for Hangul (`hangul_font`). Windows has Malgun Gothic
+/// in its font folder since Vista; macOS has Apple SD Gothic Neo; Android's Noto Sans CJK collection
+/// holds Korean as its second face (Japanese, Korean, Simplified, Traditional, Hong Kong).
+const HANGUL_WINDOWS: &[(&str, u32)] = &[("malgun.ttf", 0), ("gulim.ttc", 0)];
+const HANGUL_MACOS: &[(&str, u32)] = &[("/System/Library/Fonts/AppleSDGothicNeo.ttc", 0)];
+const HANGUL_ANDROID: &[(&str, u32)] = &[
+    ("/system/fonts/NotoSansCJK-Regular.ttc", 1),
+    ("/system/fonts/NanumGothic.ttf", 0),
+];
+
+/// The faces Hangul can be drawn with on this machine, best first.
+fn hangul_faces() -> Vec<Face> {
+    let fixed = |list: &'static [(&'static str, u32)]| {
+        list.iter().map(|(path, index)| Face {
+            path: PathBuf::from(path),
+            index: *index,
+        })
+    };
+    let windows = std::env::var_os("WINDIR")
+        .map(|root| PathBuf::from(root).join("Fonts"))
+        .into_iter()
+        .flat_map(|folder| {
+            HANGUL_WINDOWS.iter().map(move |(name, index)| Face {
+                path: folder.join(name),
+                index: *index,
+            })
+        });
+    let android = cfg!(target_os = "android")
+        .then(|| fixed(HANGUL_ANDROID))
+        .into_iter()
+        .flatten();
+    fontconfig(&["ko"])
+        .into_iter()
+        .chain(windows)
+        .chain(fixed(HANGUL_MACOS))
+        .chain(android)
+        .collect()
+}
+
+/// The system's Korean font, whatever the interface's language, so Hangul a person types (a script's
+/// comments and inputs, an alert's message, a watchlist's name) draws instead of showing the
+/// missing-glyph box. Shifted onto `reference`'s baseline like [`system_font`]'s. `None` when the
+/// machine has none of the files.
+pub(super) fn hangul_font(reference: &[u8]) -> Option<egui::FontData> {
+    hangul_faces().into_iter().find_map(|face| {
         let bytes = std::fs::read(&face.path).ok()?;
         let offset = baseline_offset(&bytes, face.index, reference)?;
         let mut data = shifted(egui::FontData::from_owned(bytes), offset);
