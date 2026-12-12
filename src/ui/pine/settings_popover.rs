@@ -138,7 +138,7 @@ impl PineSettingsPopover {
     pub fn show(&mut self, ctx: &Context) -> Outcome {
         let id = Id::unique(("pine-settings-popover", self.chart_id, self.instance_id));
         let mut outcome = Outcome::Open;
-        let content_width = WIDTH - 2.0 * f32::from(PADDING) - 2.0;
+        let content_width = kit::popover::fit(ctx, WIDTH) - 2.0 * f32::from(PADDING) - 2.0;
         let switcher = self.has_inputs() && self.has_style();
         let page_height = page_height(ctx.content_rect().height(), switcher);
         let dismissed = popover::show(ctx, id, self.anchor, WIDTH, PADDING, true, |ui| {
