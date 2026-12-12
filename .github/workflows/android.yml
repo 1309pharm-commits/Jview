@@ -16,7 +16,7 @@ on:
       bundle-prefix:
         description: "Start of the APK's file name; the CPU label and .apk follow"
         type: string
-        default: "DegenView-android"
+        default: "DejaView-android"
     outputs:
       signer:
         description: "SHA-256 of the key the APK was signed with"
@@ -232,7 +232,7 @@ jobs:
           RELEASE_KEY: ${{ steps.key.outputs.release }}
         run: |
           mkdir -p dist
-          prefix="${{ inputs.bundle-prefix || 'DegenView-android' }}"
+          prefix="${{ inputs.bundle-prefix || 'DejaView-android' }}"
           cp android/app/build/outputs/apk/release/app-release.apk \
             "dist/${prefix}-arm64-v8a.apk"
           # Beside the APK: the key that signed it, and whether that key is the repository's
@@ -247,6 +247,6 @@ jobs:
           cat dist/signing.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: DegenView-android
+          name: DejaView-android
           path: dist/*
           if-no-files-found: error

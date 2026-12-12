@@ -44,10 +44,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp target/release/degenview.exe dist/Jview.exe
+          cp target/release/degenview.exe dist/DejaView.exe
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Jview-windows-x64
-          path: dist/Jview.exe
+          name: DejaView-windows-x64
+          path: dist/DejaView.exe
           retention-days: 30
