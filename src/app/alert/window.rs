@@ -250,36 +250,27 @@ fn show(ui: &mut egui::Ui, env: &AlertsWindowEnv) {
                 }
             }
             AlertCenterAction::RearmScript(id) => {
-                // A timeframe on a hidden feed has no chart to be armed on: it takes its head's
-                // script (`follow_group_heads`) and runs again. A group's head, armed on its
-                // chart, brings its timeframes back with it.
+                // The row speaks for its group: every timeframe comes back.
+                resume_scripts(&store, env, |s| s.id == id || s.group == Some(id));
+            }
+            AlertCenterAction::ToggleScriptTimeframe { id, on: true } => {
+                resume_scripts(&store, env, |s| s.id == id);
+            }
+            AlertCenterAction::ToggleScriptTimeframe { id, on: false } => {
                 let mut subscriptions = store.pine_subscriptions();
-                let on_feed = subscriptions.iter().any(|s| s.id == id && s.on_feed());
-                let mut resumed = false;
-                for s in subscriptions
-                    .iter_mut()
-                    .filter(|s| s.on_feed() && (s.id == id || (!on_feed && s.group == Some(id))))
-                {
-                    s.state = PineAlertState::Active;
-                    resumed = true;
+                for s in subscriptions.iter_mut().filter(|s| s.id == id) {
+                    s.state = PineAlertState::Paused;
                 }
-                if resumed {
-                    let _ = store.replace_pine_subscriptions(&subscriptions);
-                }
+                let _ = store.replace_pine_subscriptions(&subscriptions);
                 if let Ok(mut host) = env.pine_host.lock() {
-                    if on_feed {
-                        host.reload(&store);
-                    } else {
-                        host.rearm(id, &store);
-                    }
+                    host.reload(&store);
                 }
             }
             AlertCenterAction::PauseScript(id) | AlertCenterAction::DeleteScript(id) => {
                 let mut subscriptions = store.pine_subscriptions();
-                // On a group's head, pausing or deleting takes its timeframes with it; on one
-                // timeframe of a group, only that one.
+                // The row speaks for its group: pausing or deleting it takes every timeframe.
                 let touched = |s: &crate::model::alert::pine::PineAlertSubscription| {
-                    s.id == id || (s.group == Some(id) && s.on_feed())
+                    s.id == id || s.group == Some(id)
                 };
                 if matches!(action, AlertCenterAction::DeleteScript(_)) {
                     subscriptions.retain(|s| !touched(s));
@@ -440,5 +431,38 @@ fn show(ui: &mut egui::Ui, env: &AlertsWindowEnv) {
     if slot.is_none() {
         env.quote_coordinator
             .release(editor::ALERTS_WINDOW_QUOTE_OWNER);
+    }
+}
+
+/// Brings back the script alerts `chosen` picks. One on a hidden feed has no chart to be armed on:
+/// it runs again as it was made (or, with a head on a chart, as that head's script is now,
+/// `follow_group_heads`). One on a chart is armed there again.
+fn resume_scripts(
+    store: &crate::store::Store,
+    env: &AlertsWindowEnv,
+    chosen: impl Fn(&crate::model::alert::pine::PineAlertSubscription) -> bool,
+) {
+    let mut subscriptions = store.pine_subscriptions();
+    let on_charts: Vec<u64> = subscriptions
+        .iter()
+        .filter(|s| chosen(s) && !s.on_feed())
+        .map(|s| s.id)
+        .collect();
+    let mut resumed = false;
+    for s in subscriptions
+        .iter_mut()
+        .filter(|s| chosen(s) && s.on_feed())
+    {
+        s.state = PineAlertState::Active;
+        resumed = true;
+    }
+    if resumed {
+        let _ = store.replace_pine_subscriptions(&subscriptions);
+    }
+    if let Ok(mut host) = env.pine_host.lock() {
+        host.reload(store);
+        for id in on_charts {
+            host.rearm(id, store);
+        }
     }
 }

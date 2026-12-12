@@ -820,6 +820,7 @@ fn a_legend_rows_menu_offers_what_its_indicator_can_do() {
         labels(IndicatorKey::Script(4), script),
         [
             "Visual order",
+            "Add alert…",
             "Source code",
             "Reset points…",
             "Pine logs",

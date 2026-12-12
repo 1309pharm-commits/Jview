@@ -1331,6 +1331,7 @@ fn create_alert_needs_a_chart_then_opens_the_sheet_for_the_script() {
             &demo.name,
             &demo.source,
         )],
+        price_based: false,
     });
     manager.run(Cmd::CreateAlert(demo.id), &ctx);
     let Some(Sheet::Alert(sheet)) = &manager.sheet else {

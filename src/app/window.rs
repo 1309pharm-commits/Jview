@@ -352,23 +352,7 @@ fn show_restart_prompt(ctx: &egui::Context, env: &WindowEnv, update: &UpdateView
 impl DegenViewApp {
     pub(super) fn sync_viewports(&self, ctx: &egui::Context) {
         // What a script alert would watch: the focused chart's market.
-        let chart_info = self
-            .focused_pine_target()
-            .map(|target| crate::pine_studio::ChartInfo {
-                on: target.on,
-                title: target
-                    .instrument
-                    .source
-                    .display_symbol(&target.instrument.symbol),
-                source_name: target
-                    .instrument
-                    .source
-                    .name_beside(&target.instrument.symbol)
-                    .to_owned(),
-                timeframe: target.timeframe.interval().to_owned(),
-                symbol_key: target.symbol_key,
-                instances: target.instances,
-            });
+        let chart_info = self.focused_chart_info();
         let env = self.window_env();
         for (window, placement) in self.tabs.windows().snapshot() {
             let (title, is_scripts) = env

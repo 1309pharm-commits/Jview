@@ -1,5 +1,6 @@
 //! Pine scripts and built-in indicators on a chart: the views the app and MCP take, and applying, changing and removing them.
 
+mod alert_sheet;
 pub(in crate::workspace) mod logs;
 mod scripts;
 mod selection;
@@ -42,6 +43,29 @@ pub struct PineChartTarget {
     pub symbol_key: String,
     pub timeframe: Timeframe,
     pub instances: Vec<crate::model::pine::instance::PineInstance>,
+    /// The chart draws bars built from price moves (`AlertTarget::price_based`).
+    pub price_based: bool,
+}
+
+impl PineChartTarget {
+    /// The chart as a script alert made on it sees it.
+    pub fn alert_target(&self) -> crate::ui::alert::script_sheet::AlertTarget {
+        crate::ui::alert::script_sheet::AlertTarget {
+            on: self.on,
+            title: self
+                .instrument
+                .source
+                .display_symbol(&self.instrument.symbol),
+            source_name: self
+                .instrument
+                .source
+                .name_beside(&self.instrument.symbol)
+                .to_owned(),
+            timeframe: self.timeframe.interval().to_owned(),
+            symbol_key: self.symbol_key.clone(),
+            price_based: self.price_based,
+        }
+    }
 }
 
 /// What a chart's run of one applied Pine script produced for the script, inputs and bars the chart
@@ -416,13 +440,19 @@ impl ChartWorkspace {
     /// The focused chart's identity for the Pine integration (alert subscription creation).
     pub fn focused_pine_target(&self) -> Option<PineChartTarget> {
         let id = self.resolved_focused_id()?;
-        let chart = self.charts.iter().find(|chart| chart.id == id)?;
+        self.pine_target(id)
+    }
+
+    /// Chart `chart_id`'s identity, for a script alert made on it.
+    pub fn pine_target(&self, chart_id: u64) -> Option<PineChartTarget> {
+        let chart = self.charts.iter().find(|chart| chart.id == chart_id)?;
         Some(PineChartTarget {
             on: self.chart_key(chart.id),
             instrument: InstrumentId::new(chart.source, &chart.symbol),
             symbol_key: alert_key(chart),
             timeframe: chart.timeframe_in(self.shared_timeframe),
             instances: chart.chart.pine_instances().to_vec(),
+            price_based: chart.chart.construction(chart.source).is_some(),
         })
     }
 

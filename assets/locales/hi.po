@@ -23523,3 +23523,7 @@ msgstr "पिछली बार ऐप अचानक बंद हो गय
 #: src/app
 msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
 msgstr "इसका स्क्रीनशॉट लें या इसे कॉपी करें, और इसे ऐप ठीक करने वाले को भेजें।"
+
+#: src/model/chart
+msgid "Add alert…"
+msgstr "अलर्ट जोड़ें…"

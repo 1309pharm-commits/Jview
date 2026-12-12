@@ -94,3 +94,23 @@ members, so an edit on the chart reaches every timeframe. The Alerts window fold
 their head's row as timeframe chips (`script_list::grouped`); Pause and Delete on the head take the
 members along, a chip pauses or resumes one member, and resuming a member just sets it Active (it
 has no chart to be armed on). Feeds run while the app is open, like charts.
+
+### Alerts made from now on run off the chart
+
+`app::alert_feeds::new_subscriptions` turns a filled-in sheet (`ui::alert::script_sheet::ScriptAlertRequest`)
+into subscriptions. On a chart of candles every timeframe, the chart's own first, is a subscription
+on a hidden feed: the script, inputs, market and timeframe are copied at creation, as TradingView
+keeps a copy, so the alert runs whatever the chart shows later and an edit on the chart does not
+reach it. Several form a group under the first one's id (that head is on a feed too, so
+`follow_group_heads` leaves the group alone). A chart of price-built bars (`AlertTarget::price_based`)
+cannot be fed: its timeframe stays on the chart and heads the group, as described above. Alerts saved
+before keep their shape.
+
+In the Alerts window a group's row speaks for it: Re-arm, Pause and Delete take every timeframe
+(`s.id == id || s.group == Some(id)`); a chip sends `ToggleScriptTimeframe` for its one
+subscription; the row reads as running while any timeframe runs. A subscription on a feed is never
+blocked from re-arming (`PineSubscriptionHost::rearm_block`): its feed opens once it is active.
+
+The sheet (`ScriptAlertSheet`) is shared: Pine Studio opens it for its script, and an indicator's
+legend menu opens it over the chart (`Command::AddScriptAlert`, `workspace::pine::alert_sheet`),
+which hands the request to the app as `WorkspaceAction::CreateScriptAlert`.

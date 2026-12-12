@@ -7,9 +7,12 @@
 //! app is open, like the charts.
 
 use crate::host::pine::subscription::ChartFeed;
-use crate::model::alert::pine::{ChartKey, FEEDS_WORKSPACE, PineAlertSubscription, feed_chart_id};
+use crate::model::alert::pine::{
+    ChartKey, FEEDS_WORKSPACE, PineAlertState, PineAlertSubscription, feed_chart_id,
+};
 use crate::model::chart::session_choice;
 use crate::store::SharedStore;
+use crate::ui::alert::script_sheet::ScriptAlertRequest;
 use crate::workspace::ChartWorkspace;
 use degenview_market_core::{DataSource, Timeframe};
 use std::collections::HashMap;
@@ -27,6 +30,84 @@ fn market_of(symbol_key: &str) -> Option<(DataSource, String)> {
     let (plain, _session) = session_choice::split(symbol_key);
     let (slug, symbol) = plain.split_once(':')?;
     Some((DataSource::from_watchlist_slug(slug)?, symbol.to_owned()))
+}
+
+/// Whether a feed can be kept for `symbol_key` on `timeframe`: a market the app can open and a
+/// timeframe of candles.
+fn can_feed(symbol_key: &str, timeframe: &str) -> bool {
+    market_of(symbol_key).is_some() && Timeframe::parse(timeframe).is_ok()
+}
+
+/// The subscriptions a filled-in Create Script Alert sheet makes, one per timeframe, each with an
+/// id from `new_id`.
+///
+/// Each runs on a hidden feed of its own, with the script and inputs the chart had when it was
+/// made, as TradingView keeps a copy of them: the alert goes on whatever the chart shows later, or
+/// with the chart closed. Several make one group, under the first one's id. A chart of bars built
+/// from price moves cannot be fed that way, so there the chart's timeframe runs on the chart and
+/// the others on feeds, as before.
+pub(super) fn new_subscriptions(
+    request: ScriptAlertRequest,
+    mut new_id: impl FnMut() -> u64,
+    now_ms: i64,
+) -> Vec<PineAlertSubscription> {
+    let ScriptAlertRequest {
+        on,
+        instance_id,
+        script_id,
+        script_name,
+        source,
+        inputs,
+        symbol_key,
+        timeframe,
+        note,
+        webhook_endpoint_ids,
+        choices,
+    } = request;
+    let mut timeframes = vec![timeframe.clone()];
+    for other in &choices.timeframes {
+        if !timeframes.contains(other) {
+            timeframes.push(other.clone());
+        }
+    }
+    let feeds = !choices.price_based && can_feed(&symbol_key, &timeframe);
+    let chart = PineAlertSubscription {
+        id: new_id(),
+        workspace_id: Some(on.workspace_id),
+        chart_id: on.chart_id,
+        instance_id: Some(instance_id),
+        script_id,
+        script_name,
+        source_hash: crate::store::scripts::hash_source(&source),
+        source,
+        inputs,
+        symbol_key,
+        timeframe,
+        note,
+        state: PineAlertState::Active,
+        created_at_ms: now_ms,
+        webhook_endpoint_ids,
+        frequency: choices.frequency,
+        muted_calls: choices.muted_calls,
+        group: None,
+    };
+    let mut made: Vec<PineAlertSubscription> = if feeds {
+        timeframes
+            .iter()
+            .map(|timeframe| chart.for_timeframe(new_id(), timeframe))
+            .collect()
+    } else {
+        let others: Vec<PineAlertSubscription> = timeframes[1..]
+            .iter()
+            .map(|timeframe| chart.for_timeframe(new_id(), timeframe))
+            .collect();
+        std::iter::once(chart).chain(others).collect()
+    };
+    let group = (made.len() > 1).then(|| made[0].id);
+    for subscription in &mut made {
+        subscription.group = group;
+    }
+    made
 }
 
 /// The active alerts that run on hidden feeds, by the feed they need.
@@ -125,5 +206,75 @@ mod tests {
         assert_eq!(source, binance);
         assert_eq!(symbol, "BTCUSDT");
         assert!(market_of("no-colon").is_none());
+    }
+
+    fn request(timeframe: &str, others: &[&str], price_based: bool) -> ScriptAlertRequest {
+        ScriptAlertRequest {
+            on: ChartKey {
+                workspace_id: 3,
+                chart_id: 4,
+            },
+            instance_id: 5,
+            script_id: Some("ganjang".into()),
+            script_name: "ganjang".into(),
+            source: "//@version=6\nindicator(\"g\")\nalert(\"x\")".into(),
+            inputs: std::collections::HashMap::new(),
+            symbol_key: degenview_market_core::InstrumentId::new(DataSource::Binance, "BTCUSDT")
+                .key(),
+            timeframe: timeframe.into(),
+            note: String::new(),
+            webhook_endpoint_ids: vec![9],
+            choices: crate::model::alert::pine::AlertChoices {
+                timeframes: others.iter().map(|other| (*other).to_owned()).collect(),
+                price_based,
+                ..Default::default()
+            },
+        }
+    }
+
+    fn ids() -> impl FnMut() -> u64 {
+        let mut next = 100;
+        move || {
+            next += 1;
+            next
+        }
+    }
+
+    #[test]
+    fn a_new_alert_runs_on_its_own_feed_whatever_the_chart_shows_later() {
+        let made = new_subscriptions(request("15m", &[], false), ids(), 1);
+        assert_eq!(made.len(), 1);
+        let alert = &made[0];
+        assert!(alert.on_feed(), "not bound to the chart it was made on");
+        assert_eq!(alert.timeframe, "15m");
+        assert_eq!(alert.chart_id, feed_chart_id(&alert.symbol_key, "15m"));
+        assert_eq!(alert.group, None);
+        assert_eq!(alert.webhook_endpoint_ids, [9]);
+        assert!(!alert.source_hash.is_empty());
+    }
+
+    #[test]
+    fn several_timeframes_make_one_group_under_the_first_each_on_a_feed() {
+        let made = new_subscriptions(request("15m", &["5m", "15m", "1h"], false), ids(), 1);
+        let timeframes: Vec<&str> = made.iter().map(|s| s.timeframe.as_str()).collect();
+        assert_eq!(
+            timeframes,
+            ["15m", "5m", "1h"],
+            "the chart's own once, first"
+        );
+        assert!(made.iter().all(PineAlertSubscription::on_feed));
+        assert!(made.iter().all(|s| s.group == Some(made[0].id)));
+        assert!(made.iter().all(|s| s.instance_id == Some(s.id)));
+    }
+
+    #[test]
+    fn on_a_chart_of_price_built_bars_the_charts_timeframe_stays_on_the_chart() {
+        let made = new_subscriptions(request("15m", &["1h"], true), ids(), 1);
+        assert_eq!(made.len(), 2);
+        assert!(!made[0].on_feed());
+        assert_eq!(made[0].workspace_id, Some(3));
+        assert_eq!(made[0].instance_id, Some(5));
+        assert!(made[1].on_feed());
+        assert!(made.iter().all(|s| s.group == Some(made[0].id)));
     }
 }

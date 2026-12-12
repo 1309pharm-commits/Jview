@@ -85,6 +85,11 @@ pub enum AlertCenterAction {
     PauseScript(u64),
     RearmScript(u64),
     DeleteScript(u64),
+    /// One timeframe of a group switched off or back on, the rest left as they are.
+    ToggleScriptTimeframe {
+        id: u64,
+        on: bool,
+    },
     /// Choose which webhook endpoints a script alert also posts to.
     EditScriptWebhooks(u64),
     OpenPineStudio,

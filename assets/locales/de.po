@@ -23493,3 +23493,7 @@ msgstr "Die App wurde beim letzten Mal unerwartet beendet"
 #: src/app
 msgid "Take a screenshot of this, or copy it, and send it to whoever is fixing the app."
 msgstr "Mach einen Screenshot davon oder kopiere es und schick es an die Person, die die App repariert."
+
+#: src/model/chart
+msgid "Add alert…"
+msgstr "Alarm hinzufügen…"

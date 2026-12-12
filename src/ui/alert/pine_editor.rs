@@ -131,6 +131,7 @@ impl PineAlertEditorState {
             frequency: self.frequency,
             muted_calls: self.muted.clone(),
             timeframes: self.timeframes.clone(),
+            price_based: false,
         }
     }
 

@@ -102,6 +102,8 @@ pub enum WorkspaceAction {
     },
     /// The price-alert sheet's "Add in Settings".
     OpenWebhookSettings,
+    /// Create the script alert an indicator's menu set up over the chart.
+    CreateScriptAlert(Box<crate::ui::alert::script_sheet::ScriptAlertRequest>),
     /// Open Settings on the SEC EDGAR page (the watchlist's "Set up SEC EDGAR").
     OpenSecSettings,
     /// Open Settings on the Alpaca page (the symbol picker's "Get deeper stock history with Alpaca" notice).
@@ -245,6 +247,8 @@ pub struct ChartWorkspace {
     next_id: u64,
     indicator_picker: IndicatorPicker,
     symbol_picker: SymbolPicker,
+    /// The Create Script Alert sheet an indicator's menu opened over the chart.
+    script_alert: Option<Box<crate::ui::alert::script_sheet::ScriptAlertSheet>>,
     /// How portfolio cards reach the app's portfolios; set by the window that draws this tab.
     card_env: Option<PortfolioCardEnv>,
     /// The live candle streams, by listing and the candle length streamed.
@@ -408,6 +412,7 @@ impl ChartWorkspace {
                 egui::Id::unique(("indicator_picker", id)),
             ),
             symbol_picker: SymbolPicker::new(store.clone()),
+            script_alert: None,
             card_env: None,
             live_feeds: HashMap::new(),
             overlay_hub: overlay::OverlayHub::new(),
@@ -828,6 +833,7 @@ impl ChartWorkspace {
         }
 
         actions.extend(self.show_symbol_picker(&ctx));
+        self.show_script_alert(&ctx, &mut actions);
         self.show_tradingview_import(&ctx, &mut actions);
         if self.indicator_picker.is_open() {
             let target = self.indicator_target();

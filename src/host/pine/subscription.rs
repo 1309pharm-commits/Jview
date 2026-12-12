@@ -415,6 +415,14 @@ impl PineSubscriptionHost {
 
     /// Why a switched-off alert cannot be re-armed; `None` when it can.
     pub fn rearm_block(&self, subscription_id: u64) -> Option<RearmBlock> {
+        // One on a hidden feed needs no chart: its feed opens when it is switched on again.
+        if self.subscriptions.iter().any(|subscription| {
+            subscription.id == subscription_id
+                && subscription.on_feed()
+                && subscription.state != PineAlertState::ScriptDeleted
+        }) {
+            return None;
+        }
         match self.rearm.get(&subscription_id) {
             Some(target) => target.as_ref().err().copied(),
             // No chart has been looked at for it yet.
