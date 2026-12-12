@@ -192,6 +192,8 @@ fn panel(
     body: impl FnOnce(&mut Ui),
 ) -> Rect {
     let window = ctx.content_rect();
+    // A panel made for the desktop fits a phone held upright instead of running off its edge.
+    let width = fit(ctx, width);
     let frame = ctx.cumulative_frame_nr();
     // Only what this opening measured and decided counts, not what an earlier one left behind.
     let recent = |at: u64| frame <= at + 1;
@@ -285,6 +287,11 @@ fn side_for(window: Rect, anchor: Rect, needed: f32) -> Side {
 }
 
 /// The panel's left edge: centred on the anchor or starting at it, kept inside the window.
+/// `width`, or as much of it as the screen has room for between its edges.
+pub fn fit(ctx: &Context, width: f32) -> f32 {
+    width.min(ctx.content_rect().width() - 2.0 * EDGE).max(1.0)
+}
+
 fn panel_left(window: Rect, anchor: Rect, width: f32, placement: Placement) -> f32 {
     let lowest = window.left() + EDGE;
     let highest = (window.right() - EDGE - width).max(lowest);

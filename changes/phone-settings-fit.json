@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 5,
+    "text": {
+      "en": "On a phone held upright, the chart settings sheet and an indicator's settings fit the screen; the chart settings tabs scroll sideways.",
+      "de": "Auf einem Handy im Hochformat passen die Chart-Einstellungen und die Einstellungen eines Indikators auf den Bildschirm; die Tabs der Chart-Einstellungen scrollen seitwärts.",
+      "es": "En un teléfono en vertical, la ventana de ajustes del gráfico y los ajustes de un indicador caben en la pantalla; las pestañas de ajustes del gráfico se desplazan de lado.",
+      "hi": "सीधे पकड़े फ़ोन पर चार्ट सेटिंग्स और इंडिकेटर की सेटिंग्स अब स्क्रीन में समाती हैं; चार्ट सेटिंग्स के टैब बगल में स्क्रॉल होते हैं।",
+      "ru": "На телефоне в вертикальном положении окно настроек графика и настройки индикатора помещаются на экране; вкладки настроек графика прокручиваются вбок.",
+      "zh": "手机竖屏时，图表设置窗口和指标设置可完整显示在屏幕内；图表设置的标签页可横向滚动。"
+    }
+  }
+]

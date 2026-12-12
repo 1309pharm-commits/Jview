@@ -215,7 +215,9 @@ pub fn show(
                     egui::Frame::new()
                         .inner_margin(Margin::same(sheet::INSET))
                         .show(ui, |ui| {
-                            ui.set_width(WIDTH - 2.0 * f32::from(sheet::INSET));
+                            ui.set_width(
+                                sheet::fit(ui.ctx(), WIDTH) - 2.0 * f32::from(sheet::INSET),
+                            );
                             match state.tab {
                                 Tab::Indicators => indicators_page(ui, &mut c),
                                 Tab::Events => events::events_page(ui, &mut c),
@@ -315,14 +317,20 @@ fn tab_bar(ui: &mut Ui, state: &mut ChartSettingsState, tabs: &[Tab]) {
             count: 0,
         })
         .collect();
-    ui.vertical_centered(|ui| {
-        kit::tab_bar_regular(
-            ui,
-            Id::unique("chart-settings-tabs"),
-            &items,
-            &mut state.tab,
-        );
-    });
+    // Seven tabs are wider than a phone held upright: they scroll sideways there.
+    egui::ScrollArea::horizontal()
+        .id_salt("chart-settings-tabs-scroll")
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+        .show(ui, |ui| {
+            ui.vertical_centered(|ui| {
+                kit::tab_bar_regular(
+                    ui,
+                    Id::unique("chart-settings-tabs"),
+                    &items,
+                    &mut state.tab,
+                );
+            });
+        });
 }
 
 /// The footer row: "Remove Chart" on the left, the last template action's notice, "Done" on the
