@@ -23619,3 +23619,7 @@ msgstr "आपकी वॉचलिस्ट, लेआउट, ड्रॉइ�
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr "सिंक बंद करने से आपका सारा डेटा यहीं रहता है और सर्वर से कुछ नहीं हटता।"
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "परीक्षण पूरा होने से पहले रुक गया।"

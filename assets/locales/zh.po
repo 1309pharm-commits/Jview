@@ -23313,3 +23313,7 @@ msgstr "让自选列表、布局、绘图、模板、脚本、投资组合和模
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr "关闭同步会保留此处的所有数据，也不会从服务器删除任何内容。"
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "测试在完成前停止了。"

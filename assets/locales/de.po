@@ -23589,3 +23589,7 @@ msgstr "Hält Watchlists, Layouts, Zeichnungen, Vorlagen, Skripte, Portfolios un
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr "Wenn du Sync ausschaltest, bleiben alle Daten hier und nichts wird vom Server entfernt."
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "Der Test wurde vor dem Ende abgebrochen."

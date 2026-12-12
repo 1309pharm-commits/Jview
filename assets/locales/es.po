@@ -23526,3 +23526,7 @@ msgstr "Mantiene iguales tus listas, diseños, dibujos, plantillas, scripts, car
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr "Desactivar la sincronización conserva aquí todos tus datos y no borra nada del servidor."
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "La prueba se detuvo antes de terminar."

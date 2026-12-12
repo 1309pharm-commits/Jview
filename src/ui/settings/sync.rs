@@ -277,8 +277,17 @@ pub(in crate::ui) fn setup(
     true
 }
 
-/// What a server test came back with, kept between frames while it runs and after.
-type TestResult = std::sync::Arc<std::sync::Mutex<Option<Result<(), String>>>>;
+/// A server test, kept between frames: running, then what it found.
+#[derive(Clone, Default)]
+struct ServerTest(std::sync::Arc<std::sync::Mutex<TestState>>);
+
+#[derive(Default)]
+enum TestState {
+    #[default]
+    Idle,
+    Running(crate::service::work_queue::Pending<Result<(), String>>),
+    Done(Result<(), String>),
+}
 
 /// This device's own sync server: its address and token, a button that tests and saves them, and
 /// what the test found. Builds without iCloud sync only through it.
@@ -287,9 +296,19 @@ fn server_section(ui: &mut egui::Ui, sync: &SyncHost) {
     let (mut url, mut token) = ui
         .data(|data| data.get_temp::<(String, String)>(id))
         .unwrap_or_else(|| sync.server());
-    let result: TestResult = ui
-        .data_mut(|data| data.get_temp::<TestResult>(id.with("result")))
+    let test: ServerTest = ui
+        .data_mut(|data| data.get_temp::<ServerTest>(id.with("test")))
         .unwrap_or_default();
+    let mut state = test
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let TestState::Running(pending) = &mut *state {
+        let lost = || Err(tr!("The test stopped before it finished.").to_owned());
+        if let Some(found) = pending.poll_or(lost) {
+            *state = TestState::Done(found);
+        }
+    }
     section(ui, tr!("Sync server"), None, |ui| {
         kit::field(
             ui,
@@ -313,38 +332,33 @@ fn server_section(ui: &mut egui::Ui, sync: &SyncHost) {
             true,
         );
         ui.add_space(10.0);
-        let running = result.lock().is_ok_and(|held| held.is_none())
-            && ui.data(|data| data.get_temp::<bool>(id.with("running")).unwrap_or(false));
         ui.horizontal(|ui| {
+            let running = matches!(*state, TestState::Running(_));
             let ready = !url.trim().is_empty() && !token.trim().is_empty() && !running;
             if kit::push_button(ui, None, tr!("Connect"), ready).clicked() {
-                *result
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-                ui.data_mut(|data| data.insert_temp(id.with("running"), true));
-                let (held, ctx) = (result.clone(), ui.ctx().clone());
                 let (sync, url, token) = (sync.clone(), url.clone(), token.clone());
-                std::thread::spawn(move || {
-                    let found = crate::sync::transport::http::check(&url, &token);
-                    if found.is_ok() {
-                        sync.set_server(&url, &token);
-                    }
-                    *held
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(found);
-                    ctx.request_repaint();
-                });
+                *state = TestState::Running(crate::service::work_queue::start(
+                    Some(ui.ctx().into()),
+                    move || {
+                        let found = crate::sync::transport::http::check(&url, &token);
+                        if found.is_ok() {
+                            sync.set_server(&url, &token);
+                        }
+                        found
+                    },
+                ));
             }
-            let line = match &*result
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-            {
-                _ if running && result.lock().is_ok_and(|held| held.is_none()) => {
+            let line = match &*state {
+                TestState::Idle => None,
+                TestState::Running(_) => {
                     Some((tr!("Connecting…").to_owned(), theme::text_secondary()))
                 }
-                Some(Ok(())) => Some((tr!("Connected and saved.").to_owned(), kit::GREEN)),
-                Some(Err(why)) => Some((tr!("Could not connect: {why}", why = why), kit::RED)),
-                None => None,
+                TestState::Done(Ok(())) => {
+                    Some((tr!("Connected and saved.").to_owned(), kit::GREEN))
+                }
+                TestState::Done(Err(why)) => {
+                    Some((tr!("Could not connect: {why}", why = why), kit::RED))
+                }
             };
             if let Some((line, color)) = line {
                 ui.label(kit::text(
@@ -356,9 +370,10 @@ fn server_section(ui: &mut egui::Ui, sync: &SyncHost) {
             }
         });
     });
+    drop(state);
     ui.data_mut(|data| {
         data.insert_temp(id, (url, token));
-        data.insert_temp(id.with("result"), result);
+        data.insert_temp(id.with("test"), test);
     });
 }
 

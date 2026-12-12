@@ -25261,3 +25261,7 @@ msgstr "Списки наблюдения, макеты, рисунки, шаб�
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr "Если выключить синхронизацию, все данные останутся здесь, а с сервера ничего не удалится."
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr "Проверка остановилась, не завершившись."

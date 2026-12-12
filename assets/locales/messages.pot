@@ -25196,3 +25196,7 @@ msgstr ""
 #: src/ui/settings
 msgid "Turning sync off keeps all your data here and removes nothing from the server."
 msgstr ""
+
+#: src/ui/settings
+msgid "The test stopped before it finished."
+msgstr ""
