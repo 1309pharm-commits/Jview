@@ -689,8 +689,8 @@ mod tests {
         let chart = subscription(PineAlertState::Active);
         let mut first = chart.for_market(70, &chart.symbol_key, "15m");
         first.group = Some(first.id);
-        let other = chart.for_market(71, "BINANCE:EWYUSDT", "5m");
-        let own_five = chart.for_market(72, &chart.symbol_key, "5m");
+        let other = first.for_market(71, "BINANCE:EWYUSDT", "5m");
+        let own_five = first.for_market(72, &chart.symbol_key, "5m");
         let row =
             |s: &PineAlertSubscription| ScriptAlertRow::from_subscription(s, None, None, None);
         let head_symbol = row(&first).symbol;
