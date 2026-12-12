@@ -62,6 +62,18 @@ impl DegenViewApp {
         self.ui_mode.is_phone()
     }
 
+    /// Closes `tab` as its X asks. On a phone the one window is the whole app, and closing its
+    /// last tab closed the window and with it the app, so a fresh chart takes the tab's place
+    /// first, as a browser keeps one tab open.
+    pub(super) fn close_tab(&mut self, ctx: &egui::Context, tab: u64) {
+        if self.is_phone()
+            && let Some(window) = self.tabs.windows().sole_tab_window(tab)
+        {
+            self.add_tab(Some(window));
+        }
+        self.tabs.request_close(ctx, tab);
+    }
+
     /// Nothing to ask egui for: the root viewport is the whole app here, so there is no window per
     /// tab and none for Settings. The desktop's `sync_viewports` and its two siblings would create
     /// exactly those.
