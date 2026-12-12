@@ -23317,3 +23317,7 @@ msgstr "关闭同步会保留此处的所有数据，也不会从服务器删除
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr "测试在完成前停止了。"
+
+#: src/ui/settings/window.rs
+msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+msgstr "让每台设备上的自选列表、布局、绘图、模板、脚本、投资组合和模拟交易保持一致。"

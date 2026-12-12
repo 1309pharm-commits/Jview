@@ -58,6 +58,13 @@ pub fn configure(store: &Store) {
         (!url.is_empty() && !token.is_empty()).then_some(Config { url, token, device });
 }
 
+/// The saved server address and token, empty when none is set. Never touches the store.
+pub fn saved() -> (String, String) {
+    config()
+        .map(|config| (config.url, config.token))
+        .unwrap_or_default()
+}
+
 fn config() -> Option<Config> {
     CONFIG
         .lock()

@@ -102,6 +102,7 @@ impl SettingsSection {
             Self::Network => tr!("Network"),
             Self::Storage => tr!("Storage"),
             Self::Mcp => tr!("MCP Server"),
+            Self::Sync if crate::platform::has_selfhost_sync() => tr!("Sync"),
             Self::Sync => tr!("iCloud Sync"),
             Self::About => tr!("About"),
         }
@@ -788,9 +789,15 @@ fn page_body(
             page_shell(
                 page,
                 section,
-                tr!(
-                    "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every Mac."
-                ),
+                if crate::platform::has_selfhost_sync() {
+                    tr!(
+                        "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+                    )
+                } else {
+                    tr!(
+                        "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every Mac."
+                    )
+                },
                 |ui| crate::ui::settings::sync::body(ui, input.sync, input.now_ms),
             );
         }

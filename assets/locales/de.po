@@ -23593,3 +23593,7 @@ msgstr "Wenn du Sync ausschaltest, bleiben alle Daten hier und nichts wird vom S
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr "Der Test wurde vor dem Ende abgebrochen."
+
+#: src/ui/settings/window.rs
+msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+msgstr "Halte deine Watchlists, Layouts, Zeichnungen, Vorlagen, Skripte, Portfolios und dein Paper-Trading auf jedem Gerät gleich."

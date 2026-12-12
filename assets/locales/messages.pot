@@ -25200,3 +25200,9 @@ msgstr ""
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr ""
+
+#: src/ui/settings/window.rs
+msgid ""
+"Keep your watchlists, layouts, drawings, templates, scripts, portfolios and "
+"paper trading the same on every device."
+msgstr ""

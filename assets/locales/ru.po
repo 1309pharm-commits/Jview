@@ -25265,3 +25265,7 @@ msgstr "Если выключить синхронизацию, все данн�
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr "Проверка остановилась, не завершившись."
+
+#: src/ui/settings/window.rs
+msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+msgstr "Ваши списки наблюдения, макеты, рисунки, шаблоны, скрипты, портфели и бумажная торговля одинаковы на всех устройствах."

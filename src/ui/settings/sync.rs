@@ -1405,4 +1405,29 @@ mod tests {
         assert!(!store.lock().unwrap().sync_enabled());
         assert!(host.view().unavailable.is_some());
     }
+
+    /// Settings draws its pages while it holds the store, so the page must never lock it: doing
+    /// so froze the app on Windows and Android as soon as the page opened.
+    #[test]
+    fn the_page_draws_while_the_store_is_locked() {
+        let store = std::sync::Arc::new(std::sync::Mutex::new(
+            crate::store::Store::open_in_memory().unwrap(),
+        ));
+        let host = SyncHost::new(
+            store.clone(),
+            None,
+            None,
+            std::env::temp_dir().join("degenview-ui-sync-locked"),
+            std::sync::Arc::new(|| {}),
+        );
+        let held = store.lock().unwrap();
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            draw(&host);
+            let _ = done.send(());
+        });
+        let drew = finished.recv_timeout(std::time::Duration::from_secs(20));
+        drop(held);
+        assert!(drew.is_ok(), "the page waited for the store");
+    }
 }

@@ -23530,3 +23530,7 @@ msgstr "Desactivar la sincronización conserva aquí todos tus datos y no borra 
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr "La prueba se detuvo antes de terminar."
+
+#: src/ui/settings/window.rs
+msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+msgstr "Mantén iguales tus listas de seguimiento, diseños, dibujos, plantillas, scripts, carteras y trading simulado en todos tus dispositivos."

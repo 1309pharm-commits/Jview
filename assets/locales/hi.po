@@ -23623,3 +23623,7 @@ msgstr "सिंक बंद करने से आपका सारा ड
 #: src/ui/settings
 msgid "The test stopped before it finished."
 msgstr "परीक्षण पूरा होने से पहले रुक गया।"
+
+#: src/ui/settings/window.rs
+msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
+msgstr "हर डिवाइस पर अपनी वॉचलिस्ट, लेआउट, ड्रॉइंग, टेम्पलेट, स्क्रिप्ट, पोर्टफ़ोलियो और पेपर ट्रेडिंग एक जैसी रखें।"
