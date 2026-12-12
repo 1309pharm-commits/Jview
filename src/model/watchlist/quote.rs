@@ -374,7 +374,7 @@ pub fn evaluate_freshness(
         Some(_) => !source.trades_at(symbol, market_ms),
         None => kept && !forex::is_open(now_ms),
     };
-    // A European ETF trades on its own exchange's hours.
+    // A European ETF or a Korean listing trades on its own exchange's hours.
     let exchange_shut = grid == Grid::WeekdayUtc && !yahoo_listing::is_open(symbol, market_ms);
     if (grid.is_us_session() && !grid.is_open(market_ms)) || shut || exchange_shut {
         return Freshness::MarketClosed;

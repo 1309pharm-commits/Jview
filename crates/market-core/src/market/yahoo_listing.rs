@@ -1,5 +1,11 @@
 //! Yahoo Finance listings outside the US, named by suffix: ETFs on supported central-European
-//! exchanges, and shares and ETFs on the Toronto exchanges (`.TO` the TSX, `.V` TSX Venture).
+//! exchanges, shares and ETFs on the Toronto exchanges (`.TO` the TSX, `.V` TSX Venture), and
+//! shares and ETFs on the Korea Exchange (`.KS` KOSPI, `.KQ` KOSDAQ), which Yahoo publishes twenty
+//! minutes late.
+//!
+//! Korea keeps the weekday UTC grid too: its 09:00 open in Seoul is 00:00 UTC, so UTC-cut
+//! intraday candles start where the exchange's do. It trades 09:00 to 15:30 Seoul time, which has
+//! no summer time.
 //!
 //! The Toronto exchanges keep New York's hours on their own calendar (`Grid::Toronto`). The
 //! European ones do not use the New York session: we normalize Yahoo's local-midnight daily stamps
@@ -12,6 +18,7 @@
 pub enum Region {
     Europe,
     Canada,
+    Korea,
 }
 
 /// A supported listing outside the US, read from its symbol.
@@ -59,6 +66,11 @@ pub fn find(symbol: &str) -> Option<Listing> {
         "SW" => europe("CHF"),
         "TO" => canada("TSX"),
         "V" => canada("TSXV"),
+        "KS" | "KQ" => Listing {
+            region: Region::Korea,
+            currency: "KRW",
+            exchange: Some("KRX"),
+        },
         _ => return None,
     })
 }
@@ -82,12 +94,26 @@ pub fn is_european(symbol: &str) -> bool {
     find(symbol).is_some_and(|listing| listing.region == Region::Europe)
 }
 
-/// The UTC midnight of the local trading date to which a European listing's daily candle belongs.
-pub fn day_open_ms(symbol: &str, stamp_ms: i64) -> Option<i64> {
-    if !is_european(symbol) {
-        return None;
+/// Whether `symbol` is a listing on the Korea Exchange.
+pub fn is_korean(symbol: &str) -> bool {
+    find(symbol).is_some_and(|listing| listing.region == Region::Korea)
+}
+
+/// The offset from UTC of the exchange a weekday-UTC listing trades on, at `t_ms`; `None` for one
+/// on another grid.
+fn local_offset_ms(symbol: &str, t_ms: i64) -> Option<i64> {
+    match find(symbol)?.region {
+        Region::Europe => Some(offset_ms(t_ms)),
+        Region::Korea => Some(KOREA_OFFSET_MS),
+        Region::Canada => None,
     }
-    Some((stamp_ms + offset_ms(stamp_ms)).div_euclid(DAY_MS) * DAY_MS)
+}
+
+/// The UTC midnight of the local trading date to which a European or Korean listing's daily
+/// candle belongs.
+pub fn day_open_ms(symbol: &str, stamp_ms: i64) -> Option<i64> {
+    let offset = local_offset_ms(symbol, stamp_ms)?;
+    Some((stamp_ms + offset).div_euclid(DAY_MS) * DAY_MS)
 }
 
 /// Whether the exchange `symbol` is listed on trades at `t_ms`: a weekday from 09:00 to 17:30
@@ -95,14 +121,26 @@ pub fn day_open_ms(symbol: &str, stamp_ms: i64) -> Option<i64> {
 /// Milan, Madrid, Vienna and Zurich). Holidays count as weekdays. `false` for a symbol that is not
 /// a supported European listing.
 pub fn is_open(symbol: &str, t_ms: i64) -> bool {
-    if !is_european(symbol) {
+    let Some(offset) = local_offset_ms(symbol, t_ms) else {
         return false;
-    }
-    let local = t_ms + offset_ms(t_ms);
+    };
+    // Europe trades to 17:30, Korea to 15:30, both from 09:00.
+    let close = if is_korean(symbol) {
+        15 * HOUR_MS + HOUR_MS / 2
+    } else {
+        17 * HOUR_MS + HOUR_MS / 2
+    };
+    let local = t_ms + offset;
     let into_day = local.rem_euclid(DAY_MS);
     crate::market::session::is_weekday(local.div_euclid(DAY_MS))
-        && (9 * HOUR_MS..17 * HOUR_MS + HOUR_MS / 2).contains(&into_day)
+        && (9 * HOUR_MS..close).contains(&into_day)
 }
+
+/// Seoul's offset from UTC: nine hours, all year.
+const KOREA_OFFSET_MS: i64 = 9 * HOUR_MS;
+
+/// How late Yahoo publishes the Korea Exchange's prices.
+pub const KOREA_DELAY_MINUTES: u64 = 20;
 
 /// Central European time's offset from UTC at `t_ms`: one hour, two in summer time.
 fn offset_ms(t_ms: i64) -> i64 {
@@ -236,6 +274,31 @@ mod tests {
         assert_eq!(
             super::day_open_ms("DCAM.PA", day(2026, 7, 6) * DAY_MS - 2 * HOUR_MS),
             Some(day(2026, 7, 6) * DAY_MS)
+        );
+    }
+
+    #[test]
+    fn a_korean_suffix_names_the_exchange_its_hours_and_its_trading_date() {
+        use super::{Region, find, is_open};
+        for symbol in ["005930.KS", "035720.KQ", "069500.ks"] {
+            let listing = find(symbol).expect(symbol);
+            assert_eq!(listing.region, Region::Korea, "{symbol}");
+            assert_eq!(listing.currency, "KRW");
+            assert_eq!(listing.exchange, Some("KRX"));
+        }
+        let day = crate::calendar::days_from_civil;
+        // Friday 11 December 2026: 09:00 Seoul is 00:00 UTC, 15:30 Seoul is 06:30 UTC.
+        let friday = day(2026, 12, 11) * DAY_MS;
+        assert!(is_open("005930.KS", friday));
+        assert!(is_open("005930.KS", friday + 6 * HOUR_MS + 29 * 60_000));
+        assert!(!is_open("005930.KS", friday + 6 * HOUR_MS + HOUR_MS / 2));
+        assert!(!is_open("005930.KS", friday - 60_000));
+        // Saturday morning in Seoul.
+        assert!(!is_open("005930.KS", friday + DAY_MS + HOUR_MS));
+        // Yahoo stamps a day at local midnight, 15:00 UTC the evening before.
+        assert_eq!(
+            super::day_open_ms("005930.KS", friday - 9 * HOUR_MS),
+            Some(friday)
         );
     }
 }

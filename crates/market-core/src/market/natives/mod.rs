@@ -479,7 +479,7 @@ impl DataSource {
             && let Some(listing) = crate::market::yahoo_listing::find(symbol)
         {
             return match listing.region {
-                Region::Europe => Grid::WeekdayUtc,
+                Region::Europe | Region::Korea => Grid::WeekdayUtc,
                 Region::Canada => Grid::Toronto,
             };
         }
@@ -511,6 +511,11 @@ impl DataSource {
         }
         if self.option(symbol).is_some() {
             return Some(option::DELAY);
+        }
+        if self == Self::Yahoo && crate::market::yahoo_listing::is_korean(symbol) {
+            return Some(Duration::from_secs(
+                crate::market::yahoo_listing::KOREA_DELAY_MINUTES * 60,
+            ));
         }
         match self.index(symbol) {
             Some(index) => index.delay,

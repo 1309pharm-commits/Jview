@@ -371,8 +371,8 @@ pub enum MarketHours {
     /// A future or a currency pair: the trading day that rolls over at 17:00 New York, over a
     /// week that runs from Sunday evening to Friday evening.
     TradingDay,
-    /// A European fund: the trading date of its exchange, which for a session from 09:00 to 17:30
-    /// Central European time is the UTC date.
+    /// A European fund or a Korean listing: the trading date of its exchange, which for a session
+    /// from 09:00 to 17:30 Central European time, or 09:00 to 15:30 in Seoul, is the UTC date.
     ExchangeDays,
 }
 
@@ -398,7 +398,7 @@ impl MarketHours {
             && let Some(listing) = degenview_market_core::market::yahoo_listing::find(symbol)
         {
             match listing.region {
-                Region::Europe => Self::ExchangeDays,
+                Region::Europe | Region::Korea => Self::ExchangeDays,
                 Region::Canada => Self::TorontoStock,
             }
         } else {

@@ -100,7 +100,7 @@ impl DataSource {
         }
         let grid = self.session_grid(symbol, shown);
         if grid == Grid::WeekdayUtc {
-            // A European fund: the exchange's hours, not New York's.
+            // A European fund or a Korean listing: the exchange's hours, not New York's.
             return !(yahoo_listing::is_open(symbol, now_ms)
                 || yahoo_listing::is_open(symbol, now_ms - SETTLING_MS));
         }
