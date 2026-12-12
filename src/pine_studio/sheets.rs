@@ -190,6 +190,7 @@ impl PineStudio {
             Some(PineAlertEditorOutcome::Create {
                 note,
                 webhook_endpoint_ids,
+                choices,
             }) => {
                 self.actions.push(PineStudioAction::CreateAlert {
                     on: chart.on,
@@ -202,6 +203,7 @@ impl PineStudio {
                     timeframe: chart.timeframe.clone(),
                     note,
                     webhook_endpoint_ids,
+                    choices,
                 });
                 None
             }

@@ -17,6 +17,8 @@ pub struct AlertCallSite {
     pub title: Option<String>,
     /// The message, when it is a plain string literal.
     pub message: Option<String>,
+    /// Whether the call passes a message at all. An `alertcondition()` without one sends its title.
+    pub has_message: bool,
 }
 
 const ALERT_PARAMETERS: [&str; 2] = ["message", "freq"];
@@ -46,6 +48,7 @@ pub fn call_sites(statements: &[Statement]) -> Vec<AlertCallSite> {
                 range,
                 title: None,
                 message: string_literal(argument("message", 0, arguments)),
+                has_message: argument("message", 0, arguments).is_some(),
             });
         }
         "alertcondition" => sites.push(AlertCallSite {
@@ -54,6 +57,7 @@ pub fn call_sites(statements: &[Statement]) -> Vec<AlertCallSite> {
             range,
             title: string_literal(argument("title", 1, arguments)),
             message: string_literal(argument("message", 2, arguments)),
+            has_message: argument("message", 2, arguments).is_some(),
         }),
         _ => {}
     });

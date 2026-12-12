@@ -342,6 +342,8 @@ mod tests {
             state,
             created_at_ms: 5,
             webhook_endpoint_ids: vec![1, 2],
+            frequency: None,
+            muted_calls: Vec::new(),
         }
     }
 

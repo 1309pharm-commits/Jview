@@ -84,6 +84,8 @@ pub(super) mod tests {
             state: PineAlertState::Active,
             created_at_ms: 1_000,
             webhook_endpoint_ids: Vec::new(),
+            frequency: None,
+            muted_calls: Vec::new(),
         }
     }
 

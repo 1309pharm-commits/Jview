@@ -23447,3 +23447,31 @@ msgstr "हर बार का वॉल्यूम एक कॉलम के
 #: src/model/pine/bundled/mod.rs
 msgid "Volume Pane"
 msgstr "वॉल्यूम पेन"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Bar close"
+msgstr "बार क्लोज़"
+
+#: src/ui/alert/pine_editor.rs
+msgid "As scripted"
+msgstr "स्क्रिप्ट के अनुसार"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Click to switch this alert on or off."
+msgstr "इस अलर्ट को चालू या बंद करने के लिए क्लिक करें।"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Once when the bar closes, after the signal is settled."
+msgstr "बार बंद होने पर एक बार, जब सिग्नल पक्का हो जाए।"
+
+#: src/ui/alert/pine_editor.rs
+msgid "The first time a call fires in each bar, even if the signal goes away before the bar closes."
+msgstr "हर बार में पहली बार कॉल फायर होने पर, भले ही बार बंद होने से पहले सिग्नल गायब हो जाए।"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Every time a call fires, on each price update."
+msgstr "हर बार जब कॉल फायर हो, हर प्राइस अपडेट पर।"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Each call as the script sets it. alertcondition() calls fire on every update."
+msgstr "हर कॉल वैसे ही जैसे स्क्रिप्ट तय करती है। alertcondition() कॉल हर अपडेट पर फायर होती हैं।"

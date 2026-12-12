@@ -25089,3 +25089,31 @@ msgstr "Рисует объём каждого бара столбцом, цве
 #: src/model/pine/bundled/mod.rs
 msgid "Volume Pane"
 msgstr "Панель объёма"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Bar close"
+msgstr "Закрытие бара"
+
+#: src/ui/alert/pine_editor.rs
+msgid "As scripted"
+msgstr "Как в скрипте"
+
+#: src/ui/alert/pine_editor.rs
+msgid "Click to switch this alert on or off."
+msgstr "Нажмите, чтобы включить или выключить это оповещение."
+
+#: src/ui/alert/pine_editor.rs
+msgid "Once when the bar closes, after the signal is settled."
+msgstr "Один раз при закрытии бара, когда сигнал уже окончательный."
+
+#: src/ui/alert/pine_editor.rs
+msgid "The first time a call fires in each bar, even if the signal goes away before the bar closes."
+msgstr "При первом срабатывании вызова в каждом баре, даже если сигнал пропадёт до закрытия бара."
+
+#: src/ui/alert/pine_editor.rs
+msgid "Every time a call fires, on each price update."
+msgstr "Каждый раз, когда срабатывает вызов, при каждом обновлении цены."
+
+#: src/ui/alert/pine_editor.rs
+msgid "Each call as the script sets it. alertcondition() calls fire on every update."
+msgstr "Каждый вызов так, как задаёт скрипт. Вызовы alertcondition() срабатывают при каждом обновлении."

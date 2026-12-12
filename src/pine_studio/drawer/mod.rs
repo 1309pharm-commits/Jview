@@ -907,6 +907,7 @@ mod report_tests {
             frequency: AlertFrequency::OncePerBar,
             is_realtime: live,
             is_confirmed: true,
+            call: crate::pine::syntax::token::SourceRange::ZERO,
         }
     }
 

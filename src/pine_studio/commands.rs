@@ -270,23 +270,32 @@ impl PineStudio {
             Vec::new()
         };
         let hash = hash_source(&instance.source);
-        let (endpoints, duplicate_exists) = self
+        let (endpoints, duplicate_exists, last_webhooks) = self
             .shared
             .lock()
             .map(|store| {
+                let last: Vec<u64> = store
+                    .setting(crate::model::alert::pine::LAST_WEBHOOKS_KEY)
+                    .unwrap_or_default();
                 let duplicate = store.pine_subscriptions().iter().any(|s| {
                     s.source_hash == hash
                         && s.arms(chart.on, instance.id, &chart.symbol_key, &chart.timeframe)
                 });
-                (store.webhook_endpoints(), duplicate)
+                (store.webhook_endpoints(), duplicate, last)
             })
             .unwrap_or_default();
+        // The endpoints the last script alert used, those that still exist, start switched on.
+        let webhook_ids: Vec<u64> = last_webhooks
+            .into_iter()
+            .filter(|id| endpoints.iter().any(|endpoint| endpoint.id == *id))
+            .collect();
+        let state = crate::ui::alert::pine_editor::PineAlertEditorState::with_webhooks(webhook_ids);
         self.sheet = Some(Sheet::Alert(Box::new(AlertSheet {
             chart,
             instance,
             name: script.name,
             source: program.source,
-            state: Default::default(),
+            state,
             call_sites,
             endpoints,
             duplicate_exists,

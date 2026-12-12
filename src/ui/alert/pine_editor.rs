@@ -11,6 +11,7 @@ use crate::model::alert;
 use crate::model::alert::pine::{ArmingFacts, Blocker, CallRow, PineAlertSubscription};
 use crate::model::webhook::{EndpointId, WebhookEndpoint};
 use crate::pine::builtins::alert::call::AlertCallSite;
+use crate::pine::builtins::alert::frequency::AlertFrequency;
 use crate::ui::icons::{self, Icon};
 use crate::ui::kit::{self, REGULAR, SEMIBOLD, size};
 use crate::ui::{kit::sheet, theme, webhook::picker};
@@ -38,6 +39,12 @@ pub struct PineAlertEditorState {
     pub note: String,
     pub sends_to_webhooks: bool,
     pub webhook_ids: Vec<EndpointId>,
+    /// The frequency chosen (`PineAlertSubscription::frequency`); set from the calls the first time
+    /// the sheet sees them ([`Self::prepare`]).
+    pub frequency: Option<AlertFrequency>,
+    /// The calls switched off, by `alert::pine::call_key`.
+    pub muted: Vec<String>,
+    prepared: bool,
 }
 
 pub struct PineAlertEditorInput<'a> {
@@ -59,6 +66,7 @@ pub enum PineAlertEditorOutcome {
     Create {
         note: String,
         webhook_endpoint_ids: Vec<EndpointId>,
+        choices: crate::model::alert::pine::AlertChoices,
     },
     Cancel,
     /// "Add in Settings" in the webhook section; the sheet stays open.
@@ -71,6 +79,45 @@ impl PineAlertEditorState {
         self.webhook_ids.retain(|id| *id != endpoint);
         if on {
             self.webhook_ids.push(endpoint);
+        }
+    }
+
+    /// A new sheet that starts with `webhooks` switched on (the last alert's), or off when none.
+    pub fn with_webhooks(webhooks: Vec<EndpointId>) -> Self {
+        Self {
+            sends_to_webhooks: !webhooks.is_empty(),
+            webhook_ids: webhooks,
+            ..Self::default()
+        }
+    }
+
+    /// Picks the frequency once the calls are known: a script with an `alertcondition()` or an
+    /// `alert.freq_all` call would notify on every update, so it starts at once per bar close; one
+    /// whose calls all say how often they fire starts at what they say.
+    pub fn prepare(&mut self, call_sites: &[AlertCallSite]) {
+        if self.prepared || call_sites.is_empty() {
+            return;
+        }
+        self.prepared = true;
+        let every_update = call_sites
+            .iter()
+            .any(|site| site.frequency == Some(AlertFrequency::All));
+        self.frequency = every_update.then_some(AlertFrequency::OncePerBarClose);
+    }
+
+    /// Switches the call named `key` off, or back on.
+    pub fn toggle_call(&mut self, key: &str) {
+        if let Some(at) = self.muted.iter().position(|muted| muted == key) {
+            self.muted.remove(at);
+        } else {
+            self.muted.push(key.to_owned());
+        }
+    }
+
+    pub fn choices(&self) -> alert::pine::AlertChoices {
+        alert::pine::AlertChoices {
+            frequency: self.frequency,
+            muted_calls: self.muted.clone(),
         }
     }
 
@@ -187,6 +234,7 @@ fn create(state: &PineAlertEditorState) -> PineAlertEditorOutcome {
     PineAlertEditorOutcome::Create {
         note: state.note.trim().to_owned(),
         webhook_endpoint_ids: state.chosen_webhooks(),
+        choices: state.choices(),
     }
 }
 
@@ -225,7 +273,10 @@ fn form(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorIn
 
     // A script with no alert calls is explained by the notice above; the list would repeat it.
     if !input.facts.loaded || !input.call_sites.is_empty() {
-        triggers(ui, input);
+        state.prepare(input.call_sites);
+        triggers(ui, state, input);
+        ui.add_space(GAP);
+        frequency_section(ui, state);
         ui.add_space(GAP);
     }
 
@@ -296,7 +347,46 @@ fn script_card(ui: &mut Ui, input: &PineAlertEditorInput) {
 }
 
 /// The script's `alert()` and `alertcondition()` calls, one card each.
-fn triggers(ui: &mut Ui, input: &PineAlertEditorInput) {
+/// How often the alert notifies: as each call says, or narrowed to one choice for all of them.
+fn frequency_section(ui: &mut Ui, state: &mut PineAlertEditorState) {
+    section_title(ui, tr!("How often"));
+    ui.add_space(8.0);
+    kit::segmented_filling(
+        ui,
+        Id::unique("pine-alert-frequency"),
+        &[
+            (Some(AlertFrequency::OncePerBarClose), tr!("Bar close")),
+            (Some(AlertFrequency::OncePerBar), tr!("Once per bar")),
+            (Some(AlertFrequency::All), tr!("Every update")),
+            (None, tr!("As scripted")),
+        ],
+        &mut state.frequency,
+        ui.available_width(),
+    );
+    ui.add_space(6.0);
+    let explained = match state.frequency {
+        Some(AlertFrequency::OncePerBarClose) => {
+            tr!("Once when the bar closes, after the signal is settled.")
+        }
+        Some(AlertFrequency::OncePerBar) => {
+            tr!(
+                "The first time a call fires in each bar, even if the signal goes away before the bar closes."
+            )
+        }
+        Some(AlertFrequency::All) => tr!("Every time a call fires, on each price update."),
+        None => {
+            tr!("Each call as the script sets it. alertcondition() calls fire on every update.")
+        }
+    };
+    ui.label(kit::text(
+        explained,
+        size::CAPTION + 0.5,
+        REGULAR,
+        theme::text_secondary(),
+    ));
+}
+
+fn triggers(ui: &mut Ui, state: &mut PineAlertEditorState, input: &PineAlertEditorInput) {
     ui.horizontal(|ui| {
         section_title(ui, tr!("Alerts in this script"));
         if !input.call_sites.is_empty() {
@@ -323,12 +413,16 @@ fn triggers(ui: &mut Ui, input: &PineAlertEditorInput) {
         );
         return;
     }
-    let rows = |ui: &mut Ui| {
+    let mut rows = |ui: &mut Ui| {
         for (index, site) in input.call_sites.iter().enumerate() {
             if index > 0 {
                 ui.add_space(ROW_GAP);
             }
-            call_row(ui, &alert::pine::call_row(site));
+            let key = alert::pine::call_key(site, index);
+            let on = !state.muted.contains(&key);
+            if call_row(ui, &alert::pine::call_row(site), on) {
+                state.toggle_call(&key);
+            }
         }
     };
     if input.call_sites.len() > INLINE_CALL_LIMIT {
@@ -344,19 +438,32 @@ fn triggers(ui: &mut Ui, input: &PineAlertEditorInput) {
     }
 }
 
-fn call_row(ui: &mut Ui, row: &CallRow) {
+/// One call of the script, switched on or off by a click. Returns whether it was clicked.
+fn call_row(ui: &mut Ui, row: &CallRow, on: bool) -> bool {
     // Under a title the message is the detail; with only a message the line says what kind of
     // call it is.
     let detail = row.detail.clone().unwrap_or_else(|| row.help.to_owned());
-    row_card(
-        ui,
-        Icon::Bell,
-        &row.headline,
-        Some(&detail),
-        Some(row.frequency),
-        Some(tr!("Line {line}", line = row.line)),
-        row.help,
-    );
+    let response = ui
+        .scope(|ui| {
+            if !on {
+                ui.set_opacity(0.45);
+            }
+            row_card(
+                ui,
+                if on {
+                    Icon::CheckCircleFill
+                } else {
+                    Icon::Circle
+                },
+                &row.headline,
+                Some(&detail),
+                Some(if on { row.frequency } else { tr!("Off") }),
+                Some(tr!("Line {line}", line = row.line)),
+                tr!("Click to switch this alert on or off."),
+            )
+        })
+        .inner;
+    response.clicked()
 }
 
 /// A 54-point card: a neutral badge, a headline and a detail line, and at the right an optional
@@ -369,11 +476,18 @@ fn row_card(
     capsule: Option<&str>,
     caption: Option<String>,
     help: &str,
-) {
-    let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), ROW_HEIGHT), Sense::hover());
+) -> egui::Response {
+    let sense = if help.is_empty() {
+        Sense::hover()
+    } else {
+        Sense::click()
+    };
+    let (rect, mut response) =
+        ui.allocate_exact_size(vec2(ui.available_width(), ROW_HEIGHT), sense);
     if !help.is_empty() {
-        response.on_hover_text(help);
+        response = response
+            .on_hover_text(help)
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
     }
     let painter = ui.painter();
     painter.rect_filled(rect, 10.0, kit::primary(0.025));
@@ -485,6 +599,7 @@ fn row_card(
             theme::text_secondary(),
         );
     }
+    response
 }
 
 fn note_field(ui: &mut Ui, state: &mut PineAlertEditorState) {
@@ -669,6 +784,7 @@ mod tests {
             range: SourceRange::new(SourcePosition::new(4, 1, 0), SourcePosition::new(4, 5, 4)),
             title: None,
             message: Some("Buy".into()),
+            has_message: true,
         }
     }
 
@@ -768,6 +884,7 @@ mod tests {
             ),
             title: (!title.is_empty()).then(|| title.to_owned()),
             message: Some(message.to_owned()),
+            has_message: true,
         }
     }
 
@@ -930,6 +1047,8 @@ mod tests {
                 state: crate::model::alert::pine::PineAlertState::Active,
                 created_at_ms: 0,
                 webhook_endpoint_ids: vec![endpoints[0].id],
+                frequency: None,
+                muted_calls: Vec::new(),
             };
             for (name, list) in [("list", &endpoints[..]), ("none", &[][..])] {
                 let mut screen = Screen::new(egui::vec2(640.0, 700.0));
@@ -1011,6 +1130,8 @@ mod tests {
             state: PineAlertState::Active,
             created_at_ms: 0,
             webhook_endpoint_ids: vec![2, 3],
+            frequency: None,
+            muted_calls: Vec::new(),
         };
         let mut state = PineAlertWebhooksState::new(&subscription);
         assert_eq!(state.selection, [2, 3]);

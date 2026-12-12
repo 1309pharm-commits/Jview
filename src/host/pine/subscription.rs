@@ -9,6 +9,7 @@
 //! script again, or a replay that gets through, brings the alert back by itself.
 
 use crate::host::pine::KlineSecurityDataProvider;
+use crate::model::alert::pine as pine_alert;
 use crate::model::alert::pine::{
     ChartKey, PineAlertState, PineAlertSubscription, RearmBlock, ScriptFailure,
 };
@@ -16,6 +17,7 @@ use crate::model::chart::session_choice;
 use crate::model::chart::synthetic::Construction;
 use crate::model::pine::instance::PineInstance;
 use crate::pine::Diagnostic;
+use crate::pine::builtins::alert::call::AlertCallSite;
 use crate::pine::compiler::program::SymbolInfo;
 use crate::pine::runtime::execution::ExecutionController;
 use crate::pine::runtime::state::AlertEvent;
@@ -272,6 +274,76 @@ struct Running {
     /// status says so. Compiled again when the key changes or the alert is armed anew. A
     /// controller keeps the runtime error its script stopped with, until a replay gets through.
     controller: Result<ExecutionController, Diagnostic>,
+    /// The script's alert calls, read from the same source, to tell its events apart.
+    calls: Vec<AlertCallSite>,
+    /// Per call (`call_key`), the bar it last notified on, for a chosen once-per-bar frequency.
+    notified_on: HashMap<String, i64>,
+}
+
+/// The script's alert calls, in source order; none when it does not compile.
+fn calls_of(source: &str) -> Vec<AlertCallSite> {
+    let program = crate::pine::compiler::compile(source, Limits::default(), &LibraryRegistry);
+    if program.is_valid() {
+        crate::pine::builtins::alert::call::call_sites(&program.statements)
+    } else {
+        Vec::new()
+    }
+}
+
+/// What a raised `event` becomes for `subscription`: dropped when its call is switched off or the
+/// chosen frequency holds it back, else the event with the message to send (an `alertcondition()`
+/// with no message of its own names the script, its title, the market and the price).
+fn admitted(
+    subscription: &PineAlertSubscription,
+    running: &mut Running,
+    mut event: AlertEvent,
+    price: Option<f64>,
+) -> Option<AlertEvent> {
+    let found = running
+        .calls
+        .iter()
+        .enumerate()
+        .find(|(_, site)| site.range == event.call);
+    let key = found.map_or_else(
+        || format!("range:{}", event.call.start.offset),
+        |(index, site)| pine_alert::call_key(site, index),
+    );
+    if subscription.muted_calls.contains(&key) {
+        return None;
+    }
+    let first_on_bar = running.notified_on.get(&key) != Some(&event.time);
+    if !pine_alert::admits(subscription.frequency, event.is_confirmed, first_on_bar) {
+        return None;
+    }
+    running.notified_on.insert(key, event.time);
+    if let Some((_, site)) = found
+        && site.is_condition
+        && !site.has_message
+    {
+        let ticker = ticker_of(&subscription.symbol_key);
+        let price = price.map(price_text);
+        event.message = pine_alert::condition_message(
+            &subscription.script_name,
+            &event.message,
+            &ticker,
+            &subscription.timeframe,
+            price.as_deref(),
+        );
+    }
+    Some(event)
+}
+
+/// The ticker in a `"<source>:<ticker>"` key, without its session choice.
+fn ticker_of(symbol_key: &str) -> String {
+    let plain = session_choice::split(symbol_key).0;
+    plain.rsplit(':').next().unwrap_or(plain).to_owned()
+}
+
+/// A price as a message shows it: no trailing zeros, at most eight decimals.
+fn price_text(price: f64) -> String {
+    let text = format!("{price:.8}");
+    let text = text.trim_end_matches('0').trim_end_matches('.');
+    text.to_owned()
 }
 
 pub struct PineSubscriptionHost {
@@ -399,7 +471,10 @@ impl PineSubscriptionHost {
             };
             let current_hash = crate::store::scripts::hash_source(&instance.source);
             if subscription.source_hash != current_hash {
-                subscription.state = PineAlertState::ScriptChanged;
+                // The indicator is still on the chart, edited: the alert follows the script as the
+                // chart now has it, rather than stopping until it is armed again. Its run starts
+                // over silently (the source is part of its key).
+                subscription.rearm_on(chart.on, instance, current_hash);
                 changed = true;
                 continue;
             }
@@ -534,27 +609,32 @@ impl PineSubscriptionHost {
                     Some(seconds) => controller.with_bar_seconds(seconds),
                     None => controller,
                 });
-                _replaced = self
-                    .running
-                    .insert(subscription.id, Running { key, controller });
+                _replaced = self.running.insert(
+                    subscription.id,
+                    Running {
+                        key,
+                        controller,
+                        calls: calls_of(&subscription.source),
+                        notified_on: HashMap::new(),
+                    },
+                );
             }
-            let Some(controller) = self
-                .running
-                .get_mut(&subscription.id)
-                .and_then(|running| running.controller.as_mut().ok())
-            else {
+            let Some(running) = self.running.get_mut(&subscription.id) else {
+                continue;
+            };
+            let Ok(controller) = running.controller.as_mut() else {
                 continue;
             };
             let update = controller.update(bars, None, now_ms);
             if update.rebuilt {
                 continue;
             }
-            fired.extend(
-                update
-                    .alerts
-                    .into_iter()
-                    .map(|alert| (subscription.clone(), alert)),
-            );
+            let price = bars.last().map(|bar| bar.close);
+            for alert in update.alerts {
+                if let Some(alert) = admitted(subscription, running, alert, price) {
+                    fired.push((subscription.clone(), alert));
+                }
+            }
         }
         fired
     }
@@ -599,6 +679,7 @@ pub fn symbol_info(symbol_key: &str) -> SymbolInfo {
 mod tests {
     use super::*;
     use crate::model::alert::pine::PineAlertState;
+    use crate::pine::builtins::alert::frequency::AlertFrequency;
     use degenview_market_core::market::session::SessionMode;
 
     fn bars() -> Vec<Kline> {
@@ -632,6 +713,8 @@ mod tests {
             state: PineAlertState::Active,
             created_at_ms: 0,
             webhook_endpoint_ids: Vec::new(),
+            frequency: None,
+            muted_calls: Vec::new(),
         }
     }
 
@@ -1281,7 +1364,7 @@ mod tests {
     }
 
     #[test]
-    fn reconciliation_persists_inputs_and_silences_changed_or_removed_instances() {
+    fn reconciliation_persists_inputs_follows_an_edited_script_and_silences_removed_instances() {
         use crate::model::pine::instance::StoredInput;
 
         let source = "//@version=6\nindicator(\"S\")\nlen = input.int(2)\nplot(len)";
@@ -1298,12 +1381,73 @@ mod tests {
             Some(&StoredInput::Int(9))
         );
 
+        // The same indicator, edited: the alert follows it and stays armed.
         applied.source = format!("{}\nplot(open)", applied.source).into();
-        host.reconcile(&[chart(1, &[applied])], &store);
+        host.reconcile(&[chart(1, &[applied.clone()])], &store);
+        let followed = &store.pine_subscriptions()[0];
+        assert_eq!(followed.state, PineAlertState::Active);
+        assert_eq!(followed.source, applied.source.to_string());
+        assert_eq!(
+            followed.source_hash,
+            crate::store::scripts::hash_source(&applied.source)
+        );
+
+        // Taken off the chart, it stops until it is armed again.
+        host.reconcile(&[chart(1, &[])], &store);
         assert_eq!(
             store.pine_subscriptions()[0].state,
             PineAlertState::ScriptChanged
         );
+    }
+
+    const TWO_CONDITIONS: &str = "//@version=6\nindicator(\"S\")\nalertcondition(close > 0, \"LONG\")\nalertcondition(close > 0, \"SHORT\")";
+
+    /// The alerts `subscription` raises on one tick of the forming bar, after a silent snapshot.
+    fn one_tick(subscription: PineAlertSubscription, ticks: usize) -> Vec<String> {
+        let (_store, mut host) = host_of(&[subscription]);
+        let applied = [instance(TWO_CONDITIONS)];
+        let mut data = bars();
+        host.run_active(1, "binance:BTCUSDT", "1h", &data, &applied, LIVE_NOW);
+        let mut messages = Vec::new();
+        for tick in 1..=ticks {
+            data[4].close += 1.0;
+            let fired = host.run_active(
+                1,
+                "binance:BTCUSDT",
+                "1h",
+                &data,
+                &applied,
+                LIVE_NOW + tick as i64,
+            );
+            messages.extend(fired.into_iter().map(|(_, alert)| alert.message));
+        }
+        messages
+    }
+
+    #[test]
+    fn a_switched_off_call_is_quiet_and_a_condition_without_a_message_is_described() {
+        let mut only_long = subscription(1, TWO_CONDITIONS);
+        only_long.muted_calls = vec!["title:SHORT".into()];
+        // The forming bar's close after one tick: 102 + 1.
+        assert_eq!(one_tick(only_long, 1), ["S · LONG · BTCUSDT 1h @ 103"]);
+    }
+
+    #[test]
+    fn a_chosen_frequency_narrows_a_condition_that_fires_on_every_update() {
+        let every = subscription(1, TWO_CONDITIONS);
+        assert_eq!(one_tick(every, 2).len(), 4, "both calls, both ticks");
+
+        let mut once = subscription(1, TWO_CONDITIONS);
+        once.frequency = Some(AlertFrequency::OncePerBar);
+        assert_eq!(
+            one_tick(once, 2).len(),
+            2,
+            "both calls, the first tick only"
+        );
+
+        let mut at_close = subscription(1, TWO_CONDITIONS);
+        at_close.frequency = Some(AlertFrequency::OncePerBarClose);
+        assert!(one_tick(at_close, 2).is_empty(), "the bar has not closed");
     }
 
     #[test]

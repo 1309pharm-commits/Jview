@@ -1,6 +1,7 @@
 //! `alert.freq_*`: how often one `alert()` call site may fire.
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AlertFrequency {
     /// Every execution that reaches the call.
     All,

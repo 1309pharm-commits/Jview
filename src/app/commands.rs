@@ -238,6 +238,7 @@ impl DegenViewApp {
                     timeframe,
                     note,
                     webhook_endpoint_ids,
+                    choices,
                 } => {
                     let source_hash = hash_source(&source);
                     let subscription = PineAlertSubscription {
@@ -256,8 +257,14 @@ impl DegenViewApp {
                         state: PineAlertState::Active,
                         created_at_ms: now_ms(),
                         webhook_endpoint_ids,
+                        frequency: choices.frequency,
+                        muted_calls: choices.muted_calls,
                     };
                     if let Ok(store) = self.store.lock() {
+                        let _ = store.set_setting(
+                            crate::model::alert::pine::LAST_WEBHOOKS_KEY,
+                            &subscription.webhook_endpoint_ids,
+                        );
                         let mut subscriptions = store.pine_subscriptions();
                         subscriptions.push(subscription);
                         let _ = store.replace_pine_subscriptions(&subscriptions);

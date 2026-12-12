@@ -47,6 +47,9 @@ pub struct AlertEvent {
     pub is_realtime: bool,
     /// Whether the execution was the bar's closing one.
     pub is_confirmed: bool,
+    /// Where the call that raised it is in the source, so a script alert can tell its calls apart
+    /// (`alert::call::call_sites` reports the same ranges).
+    pub call: crate::pine::syntax::token::SourceRange,
 }
 
 /// A confirmed bar of the series a script (or a request's expression) runs on, with the bar length

@@ -59,7 +59,9 @@ pub fn call(
                 )
             })?;
         }
-        Ok(record(state, site, message, frequency, flags, ledger, bar))
+        Ok(record(
+            state, site, message, frequency, flags, ledger, bar, range,
+        ))
     } else {
         let b = bind(args, &["condition", "title", "message"]);
         if b.get("condition").and_then(RuntimeValue::bool) != Some(true) {
@@ -79,10 +81,12 @@ pub fn call(
             flags,
             ledger,
             bar,
+            range,
         ))
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn record(
     state: &mut RuntimeState,
     site: usize,
@@ -91,6 +95,7 @@ fn record(
     flags: &BarFlags,
     ledger: &mut HashSet<usize>,
     bar: &Kline,
+    call: SourceRange,
 ) -> Option<AlertEvent> {
     if frequency == AlertFrequency::OncePerBarClose && !flags.is_confirmed {
         return None;
@@ -107,6 +112,7 @@ fn record(
         frequency,
         is_realtime: flags.is_realtime,
         is_confirmed: flags.is_confirmed,
+        call,
     };
     state.alerts.push(event.clone());
     if state.alerts.len() > ALERT_LIMIT {
