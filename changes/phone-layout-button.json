@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "On a phone the chart toolbar keeps the layout button, so a layout saved and synced on your computer can be opened there, with its drawings and indicators.",
+      "de": "Auf dem Telefon behält die Chart-Leiste die Layout-Schaltfläche, sodass ein auf dem Computer gespeichertes und synchronisiertes Layout samt Zeichnungen und Indikatoren dort geöffnet werden kann.",
+      "es": "En el teléfono la barra del gráfico conserva el botón de diseño, así que un diseño guardado y sincronizado en tu ordenador se puede abrir allí, con sus dibujos e indicadores.",
+      "hi": "फ़ोन पर चार्ट टूलबार में लेआउट बटन रहता है, इसलिए कंप्यूटर पर सहेजा और सिंक किया लेआउट अपनी ड्रॉइंग और इंडिकेटर के साथ वहाँ खोला जा सकता है।",
+      "ru": "На телефоне панель графика сохраняет кнопку макета, поэтому макет, сохранённый и синхронизированный на компьютере, можно открыть там вместе с рисунками и индикаторами.",
+      "zh": "在手机上，图表工具栏会保留布局按钮，因此在电脑上保存并同步的布局可以连同绘图和指标一起在手机上打开。"
+    }
+  }
+]
