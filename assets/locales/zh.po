@@ -23554,3 +23554,27 @@ msgstr[0] "服务器上有来自 {count} 台设备的 {cloud}。此设备上有 
 #: src/ui/settings/sync.rs
 msgid "Turn off anything you want to keep on this device only."
 msgstr "关闭你只想保留在此设备上的内容。"
+
+#: src/app/tray.rs
+msgid "Keep Running in the Tray"
+msgstr "在托盘中保持运行"
+
+#: src/app/tray.rs
+msgid "Closing the last window hides it next to the clock, and alerts keep running. Quit from the tray icon's menu."
+msgstr "关闭最后一个窗口会将其隐藏到时钟旁，警报继续运行。可通过托盘图标的菜单退出。"
+
+#: src/app/tray.rs
+msgid "DejaView is still running"
+msgstr "DejaView 仍在运行"
+
+#: src/app/tray.rs
+msgid "Alerts keep running. Click this icon to open the window again."
+msgstr "警报继续运行。点击此图标可重新打开窗口。"
+
+#: src/app/tray.rs
+msgid "Open DejaView"
+msgstr "打开 DejaView"
+
+#: src/app/tray.rs
+msgid "Quit DejaView"
+msgstr "退出 DejaView"

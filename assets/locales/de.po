@@ -23831,3 +23831,27 @@ msgstr[1] "Auf dem Server: {cloud} von {count} Geräten. Auf diesem Gerät: {loc
 #: src/ui/settings/sync.rs
 msgid "Turn off anything you want to keep on this device only."
 msgstr "Schalte aus, was nur auf diesem Gerät bleiben soll."
+
+#: src/app/tray.rs
+msgid "Keep Running in the Tray"
+msgstr "Im Infobereich weiterlaufen"
+
+#: src/app/tray.rs
+msgid "Closing the last window hides it next to the clock, and alerts keep running. Quit from the tray icon's menu."
+msgstr "Das Schließen des letzten Fensters blendet es neben der Uhr aus, und Alarme laufen weiter. Beenden über das Menü des Symbols im Infobereich."
+
+#: src/app/tray.rs
+msgid "DejaView is still running"
+msgstr "DejaView läuft weiter"
+
+#: src/app/tray.rs
+msgid "Alerts keep running. Click this icon to open the window again."
+msgstr "Alarme laufen weiter. Klicke auf dieses Symbol, um das Fenster wieder zu öffnen."
+
+#: src/app/tray.rs
+msgid "Open DejaView"
+msgstr "DejaView öffnen"
+
+#: src/app/tray.rs
+msgid "Quit DejaView"
+msgstr "DejaView beenden"

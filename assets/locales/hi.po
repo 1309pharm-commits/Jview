@@ -23861,3 +23861,27 @@ msgstr[1] "सर्वर पर {count} डिवाइस से {cloud} ह�
 #: src/ui/settings/sync.rs
 msgid "Turn off anything you want to keep on this device only."
 msgstr "जो कुछ सिर्फ़ इस डिवाइस पर रखना है, उसे बंद करें।"
+
+#: src/app/tray.rs
+msgid "Keep Running in the Tray"
+msgstr "ट्रे में चलता रहे"
+
+#: src/app/tray.rs
+msgid "Closing the last window hides it next to the clock, and alerts keep running. Quit from the tray icon's menu."
+msgstr "आख़िरी विंडो बंद करने पर वह घड़ी के पास छिप जाती है और अलर्ट चलते रहते हैं। बंद करने के लिए ट्रे आइकन का मेनू इस्तेमाल करें।"
+
+#: src/app/tray.rs
+msgid "DejaView is still running"
+msgstr "DejaView अभी भी चल रहा है"
+
+#: src/app/tray.rs
+msgid "Alerts keep running. Click this icon to open the window again."
+msgstr "अलर्ट चलते रहते हैं। विंडो फिर खोलने के लिए इस आइकन पर क्लिक करें।"
+
+#: src/app/tray.rs
+msgid "Open DejaView"
+msgstr "DejaView खोलें"
+
+#: src/app/tray.rs
+msgid "Quit DejaView"
+msgstr "DejaView बंद करें"
