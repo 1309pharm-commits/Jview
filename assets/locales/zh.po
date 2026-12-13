@@ -23578,3 +23578,71 @@ msgstr "打开 DejaView"
 #: src/app/tray.rs
 msgid "Quit DejaView"
 msgstr "退出 DejaView"
+
+#: src/ui/home/mod.rs
+msgid "Home"
+msgstr "首页"
+
+#: src/ui/home/mod.rs
+msgid "Market summary"
+msgstr "市场概览"
+
+#: src/ui/home/mod.rs
+msgid "The request stopped"
+msgstr "请求已中止"
+
+#: src/ui/home/mod.rs
+msgid "Bitcoin dominance"
+msgstr "比特币占比"
+
+#: src/model/home.rs
+msgid "Ethereum"
+msgstr "以太坊"
+
+#: src/ui/home/mod.rs
+msgid "Others"
+msgstr "其他"
+
+#: src/ui/home/mod.rs
+msgid "US yield curve"
+msgstr "美国收益率曲线"
+
+#: src/ui/home/mod.rs
+msgid "U.S. Treasury, {date}"
+msgstr "美国财政部，{date}"
+
+#: src/ui/home/mod.rs
+msgid "Major indices"
+msgstr "主要指数"
+
+#: src/ui/home/mod.rs
+msgid "Couldn’t load: {error}"
+msgstr "无法加载：{error}"
+
+#: src/model/home.rs
+msgid "KOSPI Composite"
+msgstr "韩国综合指数"
+
+#: src/model/home.rs
+msgid "SSE Composite"
+msgstr "上证指数"
+
+#: src/model/home.rs
+msgid "USD to KRW"
+msgstr "美元兑韩元"
+
+#: src/model/home.rs
+msgid "Crude oil"
+msgstr "原油"
+
+#: src/model/home.rs
+msgid "Natural gas"
+msgstr "天然气"
+
+#: src/model/home.rs
+msgid "Gold"
+msgstr "黄金"
+
+#: src/model/home.rs
+msgid "Copper"
+msgstr "铜"

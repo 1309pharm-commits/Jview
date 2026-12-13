@@ -10,6 +10,7 @@ pub mod encoding;
 pub mod fib;
 pub mod forecast;
 pub mod fundamentals;
+pub mod home;
 pub mod ids;
 pub mod indicators;
 pub mod labels;

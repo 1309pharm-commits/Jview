@@ -23885,3 +23885,71 @@ msgstr "DejaView खोलें"
 #: src/app/tray.rs
 msgid "Quit DejaView"
 msgstr "DejaView बंद करें"
+
+#: src/ui/home/mod.rs
+msgid "Home"
+msgstr "होम"
+
+#: src/ui/home/mod.rs
+msgid "Market summary"
+msgstr "बाज़ार सारांश"
+
+#: src/ui/home/mod.rs
+msgid "The request stopped"
+msgstr "अनुरोध रुक गया"
+
+#: src/ui/home/mod.rs
+msgid "Bitcoin dominance"
+msgstr "बिटकॉइन प्रभुत्व"
+
+#: src/model/home.rs
+msgid "Ethereum"
+msgstr "एथेरियम"
+
+#: src/ui/home/mod.rs
+msgid "Others"
+msgstr "अन्य"
+
+#: src/ui/home/mod.rs
+msgid "US yield curve"
+msgstr "अमेरिकी यील्ड कर्व"
+
+#: src/ui/home/mod.rs
+msgid "U.S. Treasury, {date}"
+msgstr "अमेरिकी ट्रेज़री, {date}"
+
+#: src/ui/home/mod.rs
+msgid "Major indices"
+msgstr "प्रमुख सूचकांक"
+
+#: src/ui/home/mod.rs
+msgid "Couldn’t load: {error}"
+msgstr "लोड नहीं हो सका: {error}"
+
+#: src/model/home.rs
+msgid "KOSPI Composite"
+msgstr "कोस्पी कंपोज़िट"
+
+#: src/model/home.rs
+msgid "SSE Composite"
+msgstr "शंघाई कंपोज़िट"
+
+#: src/model/home.rs
+msgid "USD to KRW"
+msgstr "USD से KRW"
+
+#: src/model/home.rs
+msgid "Crude oil"
+msgstr "कच्चा तेल"
+
+#: src/model/home.rs
+msgid "Natural gas"
+msgstr "प्राकृतिक गैस"
+
+#: src/model/home.rs
+msgid "Gold"
+msgstr "सोना"
+
+#: src/model/home.rs
+msgid "Copper"
+msgstr "तांबा"

@@ -11,6 +11,7 @@ use crate::model::tab::windows::{LAST_WINDOW_QUITS, WindowId};
 use crate::model::watchlist::WatchlistInstrument;
 use crate::pine_studio::{ExitReason, PineStudio, PineStudioAction};
 use crate::service::watchlist_quotes::{WatchlistQuoteBook, WatchlistQuoteCoordinator};
+use crate::ui::home::{HomeAction, HomeTab};
 use crate::ui::icons::Icon;
 use crate::ui::portfolio::tab::PortfolioTab;
 use crate::ui::window::tab_bar::TabView;
@@ -25,6 +26,7 @@ pub(super) enum TabContent {
     Chart(Box<ChartWorkspace>),
     Portfolio(Box<PortfolioTab>),
     Pine(Box<PineStudio>),
+    Home(Box<HomeTab>),
 }
 
 impl TabContent {
@@ -33,6 +35,7 @@ impl TabContent {
             Self::Chart(workspace) => workspace.id(),
             Self::Portfolio(portfolio) => portfolio.id(),
             Self::Pine(pine) => pine.id(),
+            Self::Home(home) => home.id(),
         }
     }
 
@@ -41,6 +44,7 @@ impl TabContent {
             Self::Chart(workspace) => workspace.title(),
             Self::Portfolio(portfolio) => portfolio.title().to_owned(),
             Self::Pine(pine) => pine.title(),
+            Self::Home(home) => home.title().to_owned(),
         }
     }
 
@@ -49,6 +53,7 @@ impl TabContent {
             Self::Chart(_) => Icon::ChartLine,
             Self::Portfolio(_) => Icon::Briefcase,
             Self::Pine(_) => Icon::AngleBrackets,
+            Self::Home(_) => Icon::Gauge,
         }
     }
 }
@@ -83,6 +88,7 @@ pub(super) fn forward_workspace_actions(env: &WindowEnv, actions: Vec<WorkspaceA
         && let Ok(mut pending) = env.app_actions.lock()
     {
         pending.extend(actions.into_iter().map(|action| match action {
+            WorkspaceAction::OpenHome => AppAction::OpenHome,
             WorkspaceAction::OpenPortfolio => AppAction::OpenPortfolio,
             WorkspaceAction::OpenPineScripts => AppAction::OpenPine,
             WorkspaceAction::ScriptsImported => AppAction::ScriptsImported,
@@ -147,6 +153,23 @@ pub(super) fn show_tab(
         TabContent::Portfolio(portfolio) => {
             if let Ok(mut host) = env.portfolio_host.lock() {
                 portfolio.ui(ui, &mut host);
+            }
+        }
+        TabContent::Home(home) => {
+            let actions = home.ui(ui);
+            if !actions.is_empty()
+                && let Ok(mut pending) = env.app_actions.lock()
+            {
+                pending.extend(actions.into_iter().map(|action| match action {
+                    HomeAction::Open(instrument) => {
+                        AppAction::OpenFromHome(WatchlistInstrument::from_market(
+                            instrument.source,
+                            &instrument.symbol,
+                            &instrument.symbol,
+                        ))
+                    }
+                }));
+                ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
             }
         }
         TabContent::Pine(pine) => {
@@ -653,6 +676,47 @@ impl DegenViewApp {
             ),
         )));
         self.tabs.register(slot, None);
+    }
+
+    /// Shows the home page, opening it if it is not open.
+    pub(super) fn open_home(&mut self, ctx: &egui::Context) {
+        if let Some(id) = self
+            .tabs
+            .find(|content| matches!(content, TabContent::Home(_)))
+        {
+            self.tabs.show(ctx, id);
+            return;
+        }
+        let id = self.tabs.allocate_id();
+        let slot = TabSlot::new(TabContent::Home(Box::new(HomeTab::new(
+            id,
+            self.quote_book.clone(),
+            self.quote_coordinator.clone(),
+        ))));
+        self.tabs.register(slot, None);
+    }
+
+    /// Opens a market the home page was clicked on: in the chart tab last looked at, or in a new
+    /// chart tab when none is open.
+    pub(super) fn open_from_home(&mut self, item: WatchlistInstrument, ctx: &egui::Context) {
+        let chart = self
+            .tabs
+            .find(|content| matches!(content, TabContent::Chart(_)));
+        match chart {
+            Some(id) => {
+                if let Some(content) = self.tabs.shared.content(id)
+                    && let Ok(mut content) = content.lock()
+                    && let TabContent::Chart(workspace) = &mut *content
+                {
+                    workspace.apply_watchlist_actions(
+                        vec![crate::ui::watchlist::sidebar::WatchlistAction::Open(item)],
+                        ctx,
+                    );
+                }
+                self.tabs.show(ctx, id);
+            }
+            None => self.add_watchlist_tab(item, ctx),
+        }
     }
 
     pub(super) fn open_portfolio(&mut self, ctx: &egui::Context) {

@@ -52,6 +52,7 @@ use crate::service::portfolio::quotes::PortfolioQuoteFeed;
 use crate::service::watchlist_quotes::{WatchlistQuoteBook, WatchlistQuoteCoordinator};
 use crate::store::SharedStore;
 use crate::store::watchlist::WatchlistStore;
+use crate::ui::home::HomeTab;
 use crate::ui::portfolio::tab::PortfolioTab;
 use crate::workspace::ChartWorkspace;
 use degenview_market_core::Timeframe;
@@ -128,6 +129,10 @@ enum AppAction {
         baseline: Option<f64>,
     },
     OpenWatchlistInNewTab(WatchlistInstrument),
+    /// A market clicked on the home page, for a chart tab.
+    OpenFromHome(WatchlistInstrument),
+    /// Show the home page.
+    OpenHome,
     /// Add a Pine script to the focused chart (the Pine Studio's "Add to Chart").
     AddPineScript {
         script_id: Option<String>,
@@ -202,6 +207,8 @@ pub struct DegenViewApp {
     /// The phone layout's page showing. Kept for the session only: the desktop layout has no use
     /// for it, and a restart is the one way the layout itself changes.
     phone_page: mobile::PhonePage,
+    /// The phone's home page, made the first time it shows.
+    phone_home: Option<HomeTab>,
     /// Where the phone's Settings sheet was drawn last frame, so a tap can be told to be on it or
     /// off it. Empty while the sheet is closed.
     sheet_rect: egui::Rect,
@@ -412,6 +419,7 @@ impl DegenViewApp {
         } else {
             let mut has_portfolio = false;
             let mut has_pine = false;
+            let mut has_home = false;
             let tabs = saved_tabs
                 .into_iter()
                 .filter_map(|saved| match saved {
@@ -445,10 +453,29 @@ impl DegenViewApp {
                             editor_themes.clone(),
                         )))))
                     }
+                    PersistedTab::Special(PersistedSpecialTab {
+                        id,
+                        kind: PersistedSpecialTabKind::Home,
+                    }) if !has_home => {
+                        has_home = true;
+                        Some(TabSlot::new(TabContent::Home(Box::new(HomeTab::new(
+                            id,
+                            quote_book.clone(),
+                            quote_coordinator.clone(),
+                        )))))
+                    }
                     PersistedTab::Special(_) | PersistedTab::Unknown(_) => None,
                 })
                 .collect();
             (tabs, next_id)
+        };
+        // The home page leads the first window at every launch; a session from before it existed
+        // gains one.
+        // A phone shows the home page as a page of its own, not a tab.
+        let (slots, next_id) = if ui_mode.is_phone() {
+            (without_home(slots), next_id)
+        } else {
+            with_home_first(slots, next_id, &quote_book, &quote_coordinator)
         };
 
         let work_area = native_bridge::main_work_area().map(|[x, y, width, height]| {
@@ -512,6 +539,7 @@ impl DegenViewApp {
             graphics_prefs,
             ui_mode,
             phone_page: mobile::PhonePage::default(),
+            phone_home: None,
             sheet_rect: egui::Rect::NOTHING,
             crash_notice: None,
         }
@@ -676,3 +704,41 @@ impl DegenViewApp {
 
 #[cfg(test)]
 mod tests;
+
+/// `slots` with the home tab first: moved to the front when the session had one, added (with the
+/// next free id) when it did not.
+fn with_home_first(
+    mut slots: Vec<TabSlot>,
+    next_id: u64,
+    quotes: &WatchlistQuoteBook,
+    coordinator: &WatchlistQuoteCoordinator,
+) -> (Vec<TabSlot>, u64) {
+    let is_home = |slot: &TabSlot| {
+        slot.content
+            .lock()
+            .is_ok_and(|content| matches!(&*content, TabContent::Home(_)))
+    };
+    if let Some(at) = slots.iter().position(is_home) {
+        let home = slots.remove(at);
+        slots.insert(0, home);
+        return (slots, next_id);
+    }
+    let home = TabSlot::new(TabContent::Home(Box::new(HomeTab::new(
+        next_id,
+        quotes.clone(),
+        coordinator.clone(),
+    ))));
+    slots.insert(0, home);
+    (slots, next_id + 1)
+}
+
+fn without_home(slots: Vec<TabSlot>) -> Vec<TabSlot> {
+    slots
+        .into_iter()
+        .filter(|slot| {
+            slot.content
+                .lock()
+                .is_ok_and(|content| !matches!(&*content, TabContent::Home(_)))
+        })
+        .collect()
+}

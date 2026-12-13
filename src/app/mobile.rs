@@ -23,18 +23,21 @@ use eframe::egui;
 /// Which page the big area shows.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(super) enum PhonePage {
-    Watchlist,
+    /// The market summary, where the app opens.
     #[default]
+    Home,
+    Watchlist,
     Chart,
 }
 
 impl PhonePage {
     /// The pages the tab bar offers. Settings is not one of them: it opens over the page as a
     /// sheet, the way the indicator picker does, and closes on a tap outside it.
-    pub(super) const ALL: [Self; 2] = [Self::Watchlist, Self::Chart];
+    pub(super) const ALL: [Self; 3] = [Self::Home, Self::Watchlist, Self::Chart];
 
     fn label(self) -> &'static str {
         match self {
+            Self::Home => tr!("Home"),
             Self::Watchlist => tr!("Watchlist"),
             Self::Chart => tr!("Chart"),
         }
@@ -42,6 +45,7 @@ impl PhonePage {
 
     fn icon(self) -> Icon {
         match self {
+            Self::Home => Icon::Gauge,
             Self::Watchlist => Icon::List,
             Self::Chart => Icon::ChartLine,
         }
@@ -130,6 +134,7 @@ impl DegenViewApp {
             egui::pos2(full.right(), bar.top()),
         )));
         match self.phone_page {
+            PhonePage::Home => self.phone_home(&mut page_ui),
             PhonePage::Watchlist => self.phone_watchlist(&mut page_ui),
             PhonePage::Chart => self.phone_chart(&mut page_ui),
         }
@@ -336,6 +341,31 @@ impl DegenViewApp {
             output.scroll,
             crate::model::tab::saved_window::WindowState::Normal,
         );
+    }
+
+    /// The home page, the market summary in one column; a tapped market opens on the chart page.
+    fn phone_home(&mut self, ui: &mut egui::Ui) {
+        let quotes = self.quote_book.clone();
+        let coordinator = self.quote_coordinator.clone();
+        let home = self
+            .phone_home
+            .get_or_insert_with(|| crate::ui::home::HomeTab::new(0, quotes, coordinator));
+        let actions = home.ui(ui);
+        let ctx = ui.ctx().clone();
+        for action in actions {
+            match action {
+                crate::ui::home::HomeAction::Open(instrument) => {
+                    let item = crate::model::watchlist::WatchlistInstrument::from_market(
+                        instrument.source,
+                        &instrument.symbol,
+                        &instrument.symbol,
+                    );
+                    self.open_from_home(item, &ctx);
+                    self.phone_page = PhonePage::Chart;
+                    ctx.request_repaint();
+                }
+            }
+        }
     }
 
     /// The watchlist page: the sidebar's own list, filling the page instead of docking to an edge.
@@ -688,9 +718,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_two_tabs_are_the_two_pages() {
-        assert_eq!(PhonePage::ALL, [PhonePage::Watchlist, PhonePage::Chart]);
-        assert_eq!(PhonePage::default(), PhonePage::Chart);
+    fn the_tabs_are_the_three_pages_and_the_app_opens_home() {
+        assert_eq!(
+            PhonePage::ALL,
+            [PhonePage::Home, PhonePage::Watchlist, PhonePage::Chart]
+        );
+        assert_eq!(PhonePage::default(), PhonePage::Home);
     }
 
     #[test]
