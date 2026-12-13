@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "On a phone held upright, symbol search fills the screen instead of running off both sides, so the watchlist's Add Symbol shows it too.",
+      "de": "Auf einem hochkant gehaltenen Telefon füllt die Symbolsuche den Bildschirm, statt an beiden Seiten abgeschnitten zu werden, sodass sie auch über „Symbol hinzufügen“ der Watchlist erscheint.",
+      "es": "En un teléfono en vertical, la búsqueda de símbolos ocupa la pantalla en lugar de salirse por ambos lados, así que Añadir símbolo de la lista también la muestra.",
+      "hi": "सीधे पकड़े फ़ोन पर सिंबल खोज अब दोनों तरफ़ से कटने के बजाय पूरी स्क्रीन भरती है, इसलिए वॉचलिस्ट का “सिंबल जोड़ें” भी उसे दिखाता है।",
+      "ru": "На телефоне в вертикальном положении поиск символов занимает весь экран, а не обрезается с обеих сторон, поэтому «Добавить символ» в списке тоже его показывает.",
+      "zh": "竖握手机时，代码搜索会铺满屏幕，不再两侧被截断，自选列表的“添加代码”也能正常显示它。"
+    }
+  },
+  {
+    "kind": "new",
+    "rank": 9,
+    "text": {
+      "en": "On a phone, swipe a watchlist row left to remove it, and press and hold a row to drag it to a new place.",
+      "de": "Auf dem Telefon entfernst du eine Watchlist-Zeile durch Wischen nach links, und durch langes Drücken ziehst du sie an eine neue Stelle.",
+      "es": "En el teléfono, desliza una fila de la lista a la izquierda para quitarla, y mantenla pulsada para arrastrarla a otro sitio.",
+      "hi": "फ़ोन पर वॉचलिस्ट की पंक्ति को बाईं ओर स्वाइप करके हटाएँ, और उसे दबाकर रखें ताकि नई जगह खींच सकें।",
+      "ru": "На телефоне смахните строку списка влево, чтобы удалить её, или нажмите и удерживайте, чтобы перетащить на новое место.",
+      "zh": "在手机上，向左滑动自选列表中的某行即可移除；长按某行可将其拖到新位置。"
+    }
+  }
+]
