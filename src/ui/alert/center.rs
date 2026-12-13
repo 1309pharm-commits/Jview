@@ -256,9 +256,7 @@ pub fn status_here(
         return (
             tr!("Not watching here"),
             Tone::Neutral,
-            tr!(
-                "This alert came from another Mac and is switched off on this one, so it notifies from one Mac only. Choose Watch on This Mac to turn it on here too."
-            ),
+            crate::platform::sync_alert_muted_detail(),
         );
     }
     status(alert, quote_is_fresh)
@@ -885,9 +883,9 @@ fn rule_menu(
     // `watch` is `Some(currently watched here)` while iCloud Sync is on.
     if let Some(watched) = watch {
         let (icon, title) = if watched {
-            (Icon::EyeSlash, tr!("Stop Watching on This Mac"))
+            (Icon::EyeSlash, crate::platform::sync_stop_watching_here())
         } else {
-            (Icon::Eye, tr!("Watch on This Mac"))
+            (Icon::Eye, crate::platform::sync_watch_here())
         };
         if kit::menu_item(
             ui,
@@ -945,8 +943,8 @@ fn rule_row(
     let more = Rect::from_min_size(Pos2::new(right - 26.0, center_y - 13.0), Vec2::splat(26.0));
     let watch = input.sync_enabled.then(|| !input.muted.contains(&alert.id));
     let watch_label = match watch {
-        Some(true) => tr!("Stop Watching on This Mac"),
-        Some(false) => tr!("Watch on This Mac"),
+        Some(true) => crate::platform::sync_stop_watching_here(),
+        Some(false) => crate::platform::sync_watch_here(),
         None => tr!("Edit\u{2026}"),
     };
     let labels = [
@@ -1444,7 +1442,12 @@ mod tests {
         assert_eq!(status_here(&active, true, false), status(&active, true));
         let paused = alert("BTC", "Bitcoin", AlertState::Paused, 0);
         assert_eq!(status_here(&paused, true, true), status(&paused, true));
-        assert!(status_here(&active, true, true).2.contains("another Mac"));
+        let elsewhere = if crate::platform::has_selfhost_sync() {
+            "another device"
+        } else {
+            "another Mac"
+        };
+        assert!(status_here(&active, true, true).2.contains(elsewhere));
     }
 
     #[test]

@@ -23627,3 +23627,233 @@ msgstr "परीक्षण पूरा होने से पहले र�
 #: src/ui/settings/window.rs
 msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
 msgstr "हर डिवाइस पर अपनी वॉचलिस्ट, लेआउट, ड्रॉइंग, टेम्पलेट, स्क्रिप्ट, पोर्टफ़ोलियो और पेपर ट्रेडिंग एक जैसी रखें।"
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to sync"
+msgstr "सिंक करने के लिए अपने सर्वर से कनेक्ट करें"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: a different sync server"
+msgstr "रुका हुआ: अलग सिंक सर्वर"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: the server's data was removed"
+msgstr "रुका हुआ: सर्वर का डेटा हटा दिया गया"
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is full"
+msgstr "सिंक सर्वर भर गया है"
+
+#: src/ui/settings/sync.rs
+msgid "The server refused the token"
+msgstr "सर्वर ने टोकन अस्वीकार कर दिया"
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is unavailable"
+msgstr "सिंक सर्वर उपलब्ध नहीं है"
+
+#: src/ui/settings/sync.rs
+msgid "This device could not save sync data"
+msgstr "यह डिवाइस सिंक डेटा सहेज नहीं सका"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a paused copy with “conflict from” in its name. Use the … menu ▸ Delete Account on the copy you don't need."
+msgstr "दो डिवाइस पर एक साथ बदला गया। दूसरा संस्करण नाम में “conflict from” वाली रुकी हुई कॉपी के रूप में रखा गया है। जिस कॉपी की ज़रूरत नहीं, उस पर … मेनू ▸ Delete Account इस्तेमाल करें।"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a layout with “conflict from” in its name. Delete the one you don't need."
+msgstr "दो डिवाइस पर एक साथ बदला गया। दूसरा संस्करण नाम में “conflict from” वाले लेआउट के रूप में रखा गया है। जिसकी ज़रूरत नहीं, उसे हटा दें।"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a script with “conflict from” in its name. Delete the one you don't need in the Pine Studio."
+msgstr "दो डिवाइस पर एक साथ बदला गया। दूसरा संस्करण नाम में “conflict from” वाली स्क्रिप्ट के रूप में रखा गया है। जिसकी ज़रूरत नहीं, उसे Pine Studio में हटा दें।"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. Both versions were kept."
+msgstr "दो डिवाइस पर एक साथ बदला गया। दोनों संस्करण रखे गए।"
+
+#: src/ui/settings/sync.rs
+msgid "Your data was deleted from the server"
+msgstr "आपका डेटा सर्वर से हटा दिया गया"
+
+#: src/ui/settings/sync.rs
+msgid "Sync is off. Everything on this device is still here, and your other devices will ask what to do with their copies."
+msgstr "सिंक बंद है। इस डिवाइस पर सब कुछ अब भी है, और आपके दूसरे डिवाइस पूछेंगे कि उनकी कॉपी का क्या करना है।"
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to delete."
+msgstr "हटाने के लिए अपने सर्वर से कनेक्ट करें।"
+
+#: src/ui/settings/sync.rs
+msgid "Delete server data"
+msgstr "सर्वर डेटा हटाएँ"
+
+#: src/ui/settings/sync.rs
+msgid "Delete Server Data"
+msgstr "सर्वर डेटा हटाएँ"
+
+#: src/ui/settings/sync.rs
+msgid "Removes everything stored on your sync server and turns sync off. Your data on this device is kept."
+msgstr "आपके सिंक सर्वर पर रखा सब कुछ हटाता है और सिंक बंद करता है। इस डिवाइस पर आपका डेटा रहता है।"
+
+#: src/ui/settings/sync.rs
+msgid "Delete all data from your sync server?"
+msgstr "अपने सिंक सर्वर से सारा डेटा हटाएँ?"
+
+#: src/ui/settings/sync.rs
+msgid "This permanently removes everything synced to your server."
+msgstr "यह आपके सर्वर पर सिंक किया गया सब कुछ हमेशा के लिए हटा देता है।"
+
+#: src/ui/settings/sync.rs
+msgid "Removed from the server"
+msgstr "सर्वर से हटाया जाता है"
+
+#: src/ui/settings/sync.rs
+msgid "Kept on this device"
+msgstr "इस डिवाइस पर रहता है"
+
+#: src/ui/settings/sync.rs
+msgid "Your other devices"
+msgstr "आपके दूसरे डिवाइस"
+
+#: src/ui/settings/sync.rs
+msgid "This device"
+msgstr "यह डिवाइस"
+
+#: src/ui/settings/sync.rs
+msgid "Use this sync server?"
+msgstr "यह सिंक सर्वर इस्तेमाल करें?"
+
+#: src/ui/settings/sync.rs
+msgid "Nothing is read from or sent to the server until you agree. You will choose how to combine data next."
+msgstr "आपकी सहमति तक सर्वर से कुछ पढ़ा या भेजा नहीं जाता। आगे आप चुनेंगे कि डेटा कैसे मिलाना है।"
+
+#: src/ui/settings/sync.rs
+msgid "Your data on the server was deleted"
+msgstr "सर्वर पर आपका डेटा हटा दिया गया"
+
+#: src/ui/settings/sync.rs
+msgid "Another device deleted it. Everything on this device is still here."
+msgstr "किसी दूसरे डिवाइस ने इसे हटाया। इस डिवाइस पर सब कुछ अब भी है।"
+
+#: src/ui/settings/sync.rs
+msgid "Upload This Device's Data Again"
+msgstr "इस डिवाइस का डेटा फिर अपलोड करें"
+
+#: src/ui/settings/sync.rs
+msgid "This is a different sync server"
+msgstr "यह अलग सिंक सर्वर है"
+
+#: src/ui/settings/sync.rs
+msgid "Nothing from this device has been sent to it. Choose what to do with your data here."
+msgstr "इस डिवाइस से उसे कुछ नहीं भेजा गया है। यहाँ अपने डेटा का क्या करना है, चुनें।"
+
+#: src/ui/settings/sync.rs
+msgid "Using the server's data first saves a copy of this device's data that you can restore. Nothing is deleted from either server."
+msgstr "सर्वर का डेटा इस्तेमाल करने से पहले इस डिवाइस के डेटा की एक कॉपी सहेजी जाती है जिसे आप वापस ला सकते हैं। किसी सर्वर से कुछ नहीं हटता।"
+
+#: src/ui/settings/sync.rs
+msgid "The server has no data yet"
+msgstr "सर्वर पर अभी कोई डेटा नहीं है"
+
+#: src/ui/settings/sync.rs
+msgid "The server already has data"
+msgstr "सर्वर पर पहले से डेटा है"
+
+#: src/ui/settings/sync.rs
+msgid "Use the Server's Data"
+msgstr "सर्वर का डेटा इस्तेमाल करें"
+
+#: src/ui/settings/sync.rs
+msgid "Merge keeps everything from both. Using the server's data replaces this device's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+msgstr "मिलाने से दोनों का सब कुछ रहता है। सर्वर का डेटा इस्तेमाल करने पर, वापस लाने योग्य कॉपी सहेजने के बाद इस डिवाइस की वॉचलिस्ट, लेआउट और टेम्पलेट बदल दिए जाते हैं; स्क्रिप्ट, अलर्ट, पोर्टफ़ोलियो और पेपर खाते हमेशा मिलाए जाते हैं।"
+
+#: src/ui/settings/sync.rs
+msgid "It stays on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr "यह इस डिवाइस पर रहता है। बहुत लंबी Pine स्क्रिप्ट या लंबा ट्रेडिंग इतिहास छोटा करने से आमतौर पर ठीक हो जाता है।"
+
+#: src/ui/settings/sync.rs
+msgid "They stay on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr "ये इस डिवाइस पर रहते हैं। बहुत लंबी Pine स्क्रिप्ट या लंबा ट्रेडिंग इतिहास छोटा करने से आमतौर पर ठीक हो जाता है।"
+
+#: src/ui/settings/sync.rs
+msgid "Delete them from the server and your other devices too?"
+msgstr "इन्हें सर्वर और आपके दूसरे डिवाइस से भी हटाएँ?"
+
+#: src/ui/settings/sync.rs
+msgid "Keep on Other Devices"
+msgstr "दूसरे डिवाइस पर रखें"
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server"
+msgstr "यह सर्वर इस्तेमाल करें"
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server's Data"
+msgstr "इस सर्वर का डेटा इस्तेमाल करें"
+
+#: src/ui/settings/sync.rs
+msgid "Merge Into This Server"
+msgstr "इस सर्वर में मिलाएँ"
+
+#: src/ui/settings/sync.rs
+msgid "Never synced: market data caches, portfolio value history (rebuilt on each device), webhook endpoints and their secrets, API keys, MCP access, and which windows and tabs are open. Alerts you sync arrive switched off on your other devices, so each one notifies from one device only."
+msgstr "कभी सिंक नहीं होता: मार्केट डेटा कैश, पोर्टफ़ोलियो मूल्य इतिहास (हर डिवाइस पर दोबारा बनता है), वेबहुक एंडपॉइंट और उनके सीक्रेट, API कुंजियाँ, MCP एक्सेस, और कौन-सी विंडो और टैब खुले हैं। सिंक किए गए अलर्ट आपके दूसरे डिवाइस पर बंद होकर आते हैं, ताकि सूचना सिर्फ़ एक डिवाइस से आए।"
+
+#: src/ui/settings/sync.rs
+msgid "Your data is stored on your own sync server, which only your token can reach. Pine scripts are synced as written, so remove any secrets you pasted into them."
+msgstr "आपका डेटा आपके अपने सिंक सर्वर पर रहता है, जिस तक सिर्फ़ आपका टोकन पहुँच सकता है। Pine स्क्रिप्ट जैसी लिखी हैं वैसी ही सिंक होती हैं, इसलिए उनमें चिपकाए गए सीक्रेट हटा दें।"
+
+#: src/ui/settings/sync.rs
+msgid "This device's data ({data}) will be uploaded so your other devices can have it."
+msgstr "इस डिवाइस का डेटा ({data}) अपलोड किया जाएगा ताकि आपके दूसरे डिवाइस इसे पा सकें।"
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud}. This device has {local}."
+msgstr "सर्वर पर {cloud} है। इस डिवाइस पर {local} है।"
+
+#: src/ui/settings/sync.rs
+msgid "Watch on This Device"
+msgstr "इस डिवाइस पर देखें"
+
+#: src/ui/settings/sync.rs
+msgid "Stop Watching on This Device"
+msgstr "इस डिवाइस पर देखना बंद करें"
+
+#: src/ui/settings/sync.rs
+msgid "This alert came from another device and is switched off on this one, so it notifies from one device only. Choose Watch on This Device to turn it on here too."
+msgstr "यह अलर्ट किसी दूसरे डिवाइस से आया है और इस पर बंद है, ताकि सूचना सिर्फ़ एक डिवाइस से आए। इसे यहाँ भी चालू करने के लिए “इस डिवाइस पर देखें” चुनें।"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: two devices changed this account. Placing an order here takes it over."
+msgstr "रुका हुआ: दो डिवाइस ने यह खाता बदला। यहाँ ऑर्डर देने पर यह खाता यहाँ आ जाएगा।"
+
+#: src/ui/settings/sync.rs
+msgid "Running on another device. Placing an order here takes it over."
+msgstr "किसी दूसरे डिवाइस पर चल रहा है। यहाँ ऑर्डर देने पर यह खाता यहाँ आ जाएगा।"
+
+#: src/ui/settings/sync.rs
+msgid "The same setup on every device"
+msgstr "हर डिवाइस पर एक जैसा सेटअप"
+
+#: src/ui/settings/sync.rs
+msgid "Watchlists, layouts, drawings, templates and scripts, the same on every device"
+msgstr "वॉचलिस्ट, लेआउट, ड्रॉइंग, टेम्पलेट और स्क्रिप्ट, हर डिवाइस पर एक जैसे"
+
+#: src/ui/settings/sync.rs
+msgid "Free on your own Cloudflare server"
+msgstr "आपके अपने Cloudflare सर्वर पर मुफ़्त"
+
+#: src/ui/settings/sync.rs
+msgid "Sync goes through a small server of your own on Cloudflare's free plan. Enter its address and token once on each device."
+msgstr "सिंक Cloudflare के मुफ़्त प्लान पर आपके अपने छोटे सर्वर से होता है। हर डिवाइस पर उसका पता और टोकन एक बार डालें।"
+
+#: src/ui/settings/sync.rs
+msgid "Could not use this sync server: {error}"
+msgstr "यह सिंक सर्वर इस्तेमाल नहीं हो सका: {error}"
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud} from {count} device. This device has {local}."
+msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
+msgstr[0] "सर्वर पर {count} डिवाइस से {cloud} है। इस डिवाइस पर {local} है।"
+msgstr[1] "सर्वर पर {count} डिवाइस से {cloud} है। इस डिवाइस पर {local} है।"

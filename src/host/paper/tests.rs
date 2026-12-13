@@ -233,7 +233,13 @@ fn the_note_for_a_mirrored_account_names_the_mac_or_says_it_is_paused() {
         name: String::new(),
         paused: false,
     };
-    assert!(owner_text(&unknown).starts_with("Running on another Mac."));
+    assert!(
+        owner_text(&unknown).starts_with(if crate::platform::has_selfhost_sync() {
+            "Running on another device."
+        } else {
+            "Running on another Mac."
+        })
+    );
     let paused = Elsewhere {
         name: String::new(),
         paused: true,

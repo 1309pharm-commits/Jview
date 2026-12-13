@@ -682,7 +682,13 @@ impl SyncHost {
                     let result = account::bind(&lock(&self.store), &hash, now_ms());
                     if self
                         .guard(
-                            |error| tr!("Could not use this Apple Account: {error}", error = error),
+                            |error| {
+                                if crate::platform::has_selfhost_sync() {
+                                    tr!("Could not use this sync server: {error}", error = error)
+                                } else {
+                                    tr!("Could not use this Apple Account: {error}", error = error)
+                                }
+                            },
                             result,
                         )
                         .is_some()

@@ -22,25 +22,52 @@ use crate::ui::settings::window::{card, row, section, status_message};
 use crate::ui::{kit, settings::card, theme};
 use eframe::egui;
 
+/// The words for builds that sync through the person's own server, where iCloud, Apple Accounts
+/// and Macs would be wrong.
+fn pick(server: &'static str, icloud: &'static str) -> &'static str {
+    if crate::platform::has_selfhost_sync() {
+        server
+    } else {
+        icloud
+    }
+}
+
 /// The status line and its colour. Transient trouble is calm; only problems the user can act on
 /// are red.
 pub fn phase_label(phase: Phase) -> (String, Tone) {
     let (text, tone) = match phase {
         Phase::Off => (tr!("Off"), Tone::Neutral),
-        Phase::CheckingAccount => (tr!("Checking iCloud…"), Tone::Neutral),
+        Phase::CheckingAccount => (
+            pick(tr!("Checking the server…"), tr!("Checking iCloud…")),
+            Tone::Neutral,
+        ),
         Phase::NeedsSetup => (tr!("Waiting for your OK"), Tone::Warning),
         Phase::AwaitingJoin => (tr!("Choose how to combine data"), Tone::Warning),
         Phase::Ready => (tr!("Ready"), Tone::Neutral),
         Phase::Syncing => (tr!("Syncing…"), Tone::Neutral),
         Phase::UpToDate => (tr!("Up to date"), Tone::Good),
         Phase::WaitingForNetwork => (tr!("Waiting for the network"), Tone::Neutral),
-        Phase::WaitingForAccount => (tr!("Sign in to iCloud to sync"), Tone::Warning),
-        Phase::Paused(PauseReason::AccountChanged) => {
-            (tr!("Paused: a different Apple Account"), Tone::Warning)
-        }
-        Phase::Paused(PauseReason::RemoteDataDeleted) => {
-            (tr!("Paused: iCloud data was removed"), Tone::Warning)
-        }
+        Phase::WaitingForAccount => (
+            pick(
+                tr!("Connect to your server to sync"),
+                tr!("Sign in to iCloud to sync"),
+            ),
+            Tone::Warning,
+        ),
+        Phase::Paused(PauseReason::AccountChanged) => (
+            pick(
+                tr!("Paused: a different sync server"),
+                tr!("Paused: a different Apple Account"),
+            ),
+            Tone::Warning,
+        ),
+        Phase::Paused(PauseReason::RemoteDataDeleted) => (
+            pick(
+                tr!("Paused: the server's data was removed"),
+                tr!("Paused: iCloud data was removed"),
+            ),
+            Tone::Warning,
+        ),
         Phase::NeedsAttention => (tr!("Needs your attention"), Tone::Warning),
         Phase::Error(kind) => return (error_label(kind).to_owned(), Tone::Bad),
     };
@@ -49,10 +76,22 @@ pub fn phase_label(phase: Phase) -> (String, Tone) {
 
 fn error_label(kind: ErrorKind) -> &'static str {
     match kind {
-        ErrorKind::Quota => tr!("iCloud storage is full"),
-        ErrorKind::Permission => tr!("DegenView is not allowed to use iCloud"),
-        ErrorKind::AccountUnavailable => tr!("iCloud is unavailable"),
-        ErrorKind::Storage => tr!("This Mac could not save sync data"),
+        ErrorKind::Quota => pick(
+            tr!("The sync server is full"),
+            tr!("iCloud storage is full"),
+        ),
+        ErrorKind::Permission => pick(
+            tr!("The server refused the token"),
+            tr!("DegenView is not allowed to use iCloud"),
+        ),
+        ErrorKind::AccountUnavailable => pick(
+            tr!("The sync server is unavailable"),
+            tr!("iCloud is unavailable"),
+        ),
+        ErrorKind::Storage => pick(
+            tr!("This device could not save sync data"),
+            tr!("This Mac could not save sync data"),
+        ),
         _ => tr!("Something went wrong syncing"),
     }
 }
@@ -154,27 +193,39 @@ pub fn conflict_title(kind: &str, count: usize) -> String {
 /// What happened to the data and what the user can do about it.
 pub fn conflict_detail(kind: &str) -> &'static str {
     match kind {
-        "paper" => {
+        "paper" => pick(
+            tr!(
+                "Changed on two devices at once. The other version is kept as a paused copy with “conflict from” in its name. Use the … menu ▸ Delete Account on the copy you don't need."
+            ),
             tr!(
                 "Changed on two Macs at once. The other version is kept as a paused copy with \u{201c}conflict from\u{201d} in its name. Use the \u{2026} menu \u{25b8} Delete Account on the copy you don't need."
-            )
-        }
-        "layout" => {
+            ),
+        ),
+        "layout" => pick(
+            tr!(
+                "Changed on two devices at once. The other version is kept as a layout with “conflict from” in its name. Delete the one you don't need."
+            ),
             tr!(
                 "Changed on two Macs at once. The other version is kept as a layout with \u{201c}conflict from\u{201d} in its name. Delete the one you don't need."
-            )
-        }
-        "script" => {
+            ),
+        ),
+        "script" => pick(
+            tr!(
+                "Changed on two devices at once. The other version is kept as a script with “conflict from” in its name. Delete the one you don't need in the Pine Studio."
+            ),
             tr!(
                 "Changed on two Macs at once. The other version is kept as a script with \u{201c}conflict from\u{201d} in its name. Delete the one you don't need in the Pine Studio."
-            )
-        }
+            ),
+        ),
         "ledger" => {
             tr!(
                 "These would have left a portfolio with more sold than bought, so they wait until the missing transactions arrive."
             )
         }
-        _ => tr!("Changed on two Macs at once. Both versions were kept."),
+        _ => pick(
+            tr!("Changed on two devices at once. Both versions were kept."),
+            tr!("Changed on two Macs at once. Both versions were kept."),
+        ),
     }
 }
 
@@ -387,9 +438,17 @@ fn notice(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
         ui,
         Icon::CheckCircleFill,
         kit::GREEN,
-        tr!("DegenView's data was deleted from iCloud"),
-        Some(tr!(
-            "Sync is off. Everything on this Mac is still here, and your other Macs will ask what to do with their copies."
+        pick(
+            tr!("Your data was deleted from the server"),
+            tr!("DegenView's data was deleted from iCloud"),
+        ),
+        Some(pick(
+            tr!(
+                "Sync is off. Everything on this device is still here, and your other devices will ask what to do with their copies."
+            ),
+            tr!(
+                "Sync is off. Everything on this Mac is still here, and your other Macs will ask what to do with their copies."
+            ),
         )),
         None,
     );
@@ -429,7 +488,10 @@ pub fn delete_offer(view: &SyncView) -> DeleteOffer {
         | Phase::NeedsAttention
         | Phase::Error(_) => DeleteOffer::Ready,
         Phase::WaitingForNetwork => DeleteOffer::Waiting(tr!("Connect to the internet to delete.")),
-        Phase::WaitingForAccount => DeleteOffer::Waiting(tr!("Sign in to iCloud to delete.")),
+        Phase::WaitingForAccount => DeleteOffer::Waiting(pick(
+            tr!("Connect to your server to delete."),
+            tr!("Sign in to iCloud to delete."),
+        )),
         Phase::Off
         | Phase::CheckingAccount
         | Phase::NeedsSetup
@@ -441,6 +503,11 @@ pub fn delete_offer(view: &SyncView) -> DeleteOffer {
 /// A separate, red-edged card at the foot of the page. Deleting iCloud data is a different thing
 /// from turning sync off, and the card says so before anything is asked.
 fn not_synced() -> &'static str {
+    if crate::platform::has_selfhost_sync() {
+        return tr!(
+            "Never synced: market data caches, portfolio value history (rebuilt on each device), webhook endpoints and their secrets, API keys, MCP access, and which windows and tabs are open. Alerts you sync arrive switched off on your other devices, so each one notifies from one device only."
+        );
+    }
     tr!(
         "Never synced: market data caches, portfolio value history (rebuilt on each Mac), \
          webhook endpoints and their secrets, API keys, MCP access, and which windows and tabs are open. \
@@ -449,6 +516,11 @@ fn not_synced() -> &'static str {
 }
 
 fn privacy() -> &'static str {
+    if crate::platform::has_selfhost_sync() {
+        return tr!(
+            "Your data is stored on your own sync server, which only your token can reach. Pine scripts are synced as written, so remove any secrets you pasted into them."
+        );
+    }
     tr!(
         "Your data is stored in your private iCloud storage for DegenView, tied to \
          your Apple Account. Pine scripts are synced as written, so remove any secrets you pasted into them."
@@ -463,9 +535,13 @@ fn delete_section(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
     let dialog_id = egui::Id::unique("icloud-delete-dialog");
     let mut open: bool = ui.data(|data| data.get_temp(dialog_id)).unwrap_or(false);
     ui.add_space(22.0);
-    section(ui, tr!("Delete iCloud data"), None, |ui| {
-        let tint = kit::RED;
-        egui::Frame::new()
+    section(
+        ui,
+        pick(tr!("Delete server data"), tr!("Delete iCloud data")),
+        None,
+        |ui| {
+            let tint = kit::RED;
+            egui::Frame::new()
             .fill(theme::with_alpha(tint, 0.06))
             .stroke(egui::Stroke::new(1.0, theme::with_alpha(tint, 0.24)))
             .corner_radius(10.0)
@@ -488,14 +564,14 @@ fn delete_section(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                         ui.set_max_width((ui.available_width() - 150.0).max(140.0));
                         ui.spacing_mut().item_spacing.y = 3.0;
                         ui.label(kit::text(
-                            tr!("Delete iCloud Data"),
+                            pick(tr!("Delete Server Data"), tr!("Delete iCloud Data")),
                             12.0,
                             kit::SEMIBOLD,
                             theme::text_primary(),
                         ));
                         ui.add(
                             egui::Label::new(kit::text(
-                                tr!("Removes everything DegenView stored in your iCloud and turns sync off. Your data on this Mac is kept."),
+                                pick(tr!("Removes everything stored on your sync server and turns sync off. Your data on this device is kept."), tr!("Removes everything DegenView stored in your iCloud and turns sync off. Your data on this Mac is kept.")),
                                 10.5,
                                 kit::REGULAR,
                                 theme::text_secondary(),
@@ -532,17 +608,18 @@ fn delete_section(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                     });
                 });
             });
-        if let Some(error) = &view.delete_error
-            && !view.deleting
-        {
-            ui.add_space(8.0);
-            status_message(
-                ui,
-                &tr!("{error} Nothing was deleted.", error = error),
-                true,
-            );
-        }
-    });
+            if let Some(error) = &view.delete_error
+                && !view.deleting
+            {
+                ui.add_space(8.0);
+                status_message(
+                    ui,
+                    &tr!("{error} Nothing was deleted.", error = error),
+                    true,
+                );
+            }
+        },
+    );
 
     if open && !view.deleting {
         match delete_dialog(ui.ctx()) {
@@ -574,9 +651,15 @@ fn delete_dialog(ctx: &egui::Context) -> Option<DialogOutcome> {
     let mut spec = Dialog::new(
         Icon::Trash,
         kit::RED,
-        tr!("Delete all DegenView data from iCloud?"),
-        tr!("This permanently removes what DegenView synced to your private iCloud storage."),
-        tr!("Delete iCloud Data"),
+        pick(
+            tr!("Delete all data from your sync server?"),
+            tr!("Delete all DegenView data from iCloud?"),
+        ),
+        pick(
+            tr!("This permanently removes everything synced to your server."),
+            tr!("This permanently removes what DegenView synced to your private iCloud storage."),
+        ),
+        pick(tr!("Delete Server Data"), tr!("Delete iCloud Data")),
     );
     spec.destructive = true;
     // The field takes the focus first; the button is pressable once the word is typed (as of the
@@ -596,21 +679,21 @@ fn delete_dialog(ctx: &egui::Context) -> Option<DialogOutcome> {
                     ui,
                     Icon::XmarkCircleFill,
                     kit::RED,
-                    tr!("Removed from iCloud"),
+                    pick(tr!("Removed from the server"), tr!("Removed from iCloud")),
                     tr!("Watchlists, layouts and drawings, templates, Pine scripts, alerts, portfolios, paper-trading accounts and preferences."),
                 );
                 consequence(
                     ui,
                     Icon::CheckCircleFill,
                     kit::GREEN,
-                    tr!("Kept on this Mac"),
+                    pick(tr!("Kept on this device"), tr!("Kept on this Mac")),
                     tr!("All your data stays here. Sync turns off."),
                 );
                 consequence(
                     ui,
                     Icon::Layers,
                     theme::text_secondary(),
-                    tr!("Your other Macs"),
+                    pick(tr!("Your other devices"), tr!("Your other Macs")),
                     tr!("They keep their own copies and will offer to upload them again."),
                 );
             });
@@ -734,7 +817,7 @@ fn status(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView, now_ms: i64) {
             }
             if let Some(name) = &view.device_name {
                 kit::divider(ui);
-                row(ui, tr!("This Mac"), |ui| {
+                row(ui, pick(tr!("This device"), tr!("This Mac")), |ui| {
                     ui.label(kit::text(
                         name,
                         kit::size::BODY,
@@ -783,15 +866,30 @@ fn prompts(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                 ui,
                 Icon::PersonCircle,
                 kit::ACCENT,
-                tr!("Use the Apple Account signed in on this Mac?"),
-                Some(tr!(
-                    "Nothing is read from or sent to iCloud until you agree. You will choose how to combine data next."
+                pick(
+                    tr!("Use this sync server?"),
+                    tr!("Use the Apple Account signed in on this Mac?"),
+                ),
+                Some(pick(
+                    tr!(
+                        "Nothing is read from or sent to the server until you agree. You will choose how to combine data next."
+                    ),
+                    tr!(
+                        "Nothing is read from or sent to iCloud until you agree. You will choose how to combine data next."
+                    ),
                 )),
                 None,
             );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if kit::push_button(ui, None, tr!("Use This Account"), true).clicked() {
+                if kit::push_button(
+                    ui,
+                    None,
+                    pick(tr!("Use This Server"), tr!("Use This Account")),
+                    true,
+                )
+                .clicked()
+                {
                     sync.act(SyncAction::ConfirmAccount);
                 }
                 if kit::push_button(ui, None, tr!("Not Now"), true).clicked() {
@@ -805,15 +903,29 @@ fn prompts(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                 ui,
                 Icon::TriangleFill,
                 kit::ORANGE,
-                tr!("DegenView's data in iCloud was deleted"),
-                Some(tr!(
-                    "Another Mac deleted it. Everything on this Mac is still here."
+                pick(
+                    tr!("Your data on the server was deleted"),
+                    tr!("DegenView's data in iCloud was deleted"),
+                ),
+                Some(pick(
+                    tr!("Another device deleted it. Everything on this device is still here."),
+                    tr!("Another Mac deleted it. Everything on this Mac is still here."),
                 )),
                 None,
             );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if kit::push_button(ui, None, tr!("Upload This Mac's Data Again"), true).clicked() {
+                if kit::push_button(
+                    ui,
+                    None,
+                    pick(
+                        tr!("Upload This Device's Data Again"),
+                        tr!("Upload This Mac's Data Again"),
+                    ),
+                    true,
+                )
+                .clicked()
+                {
                     sync.act(SyncAction::ResolveRemoteDeletion { reupload: true });
                 }
                 if kit::push_button(ui, None, tr!("Turn Sync Off"), true).clicked() {
@@ -826,9 +938,17 @@ fn prompts(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                 ui,
                 Icon::TriangleFill,
                 kit::ORANGE,
-                tr!("A different Apple Account is signed in"),
-                Some(tr!(
-                    "Nothing from this Mac has been sent to it. Choose what to do with your data here."
+                pick(
+                    tr!("This is a different sync server"),
+                    tr!("A different Apple Account is signed in"),
+                ),
+                Some(pick(
+                    tr!(
+                        "Nothing from this device has been sent to it. Choose what to do with your data here."
+                    ),
+                    tr!(
+                        "Nothing from this Mac has been sent to it. Choose what to do with your data here."
+                    ),
                 )),
                 None,
             );
@@ -837,12 +957,32 @@ fn prompts(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
                 if kit::push_button(ui, None, tr!("Keep Local Only"), true).clicked() {
                     sync.act(SyncAction::ResolveAccount(AccountChoice::KeepLocalOnly));
                 }
-                if kit::push_button(ui, None, tr!("Merge Into This Account"), true).clicked() {
+                if kit::push_button(
+                    ui,
+                    None,
+                    pick(
+                        tr!("Merge Into This Server"),
+                        tr!("Merge Into This Account"),
+                    ),
+                    true,
+                )
+                .clicked()
+                {
                     sync.act(SyncAction::ResolveAccount(
                         AccountChoice::MergeIntoThisAccount,
                     ));
                 }
-                if kit::push_button(ui, None, tr!("Use This Account's Data"), true).clicked() {
+                if kit::push_button(
+                    ui,
+                    None,
+                    pick(
+                        tr!("Use This Server's Data"),
+                        tr!("Use This Account's Data"),
+                    ),
+                    true,
+                )
+                .clicked()
+                {
                     sync.act(SyncAction::ResolveAccount(
                         AccountChoice::UseThisAccountsData,
                     ));
@@ -851,8 +991,13 @@ fn prompts(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
             ui.add_space(4.0);
             small(
                 ui,
-                tr!(
-                    "Using the other account's data first saves a copy of this Mac's data that you can restore. Nothing is deleted from either account."
+                pick(
+                    tr!(
+                        "Using the server's data first saves a copy of this device's data that you can restore. Nothing is deleted from either server."
+                    ),
+                    tr!(
+                        "Using the other account's data first saves a copy of this Mac's data that you can restore. Nothing is deleted from either account."
+                    ),
                 ),
             );
         }
@@ -866,11 +1011,21 @@ fn join_prompt(ui: &mut egui::Ui, sync: &SyncHost, summary: &JoinSummary) {
             ui,
             Icon::Cycle,
             kit::ACCENT,
-            tr!("iCloud has no DegenView data yet"),
-            Some(&tr!(
-                "This Mac's data ({data}) will be uploaded so your other Macs can have it.",
-                data = counts_text(&summary.local)
-            )),
+            pick(
+                tr!("The server has no data yet"),
+                tr!("iCloud has no DegenView data yet"),
+            ),
+            Some(&if crate::platform::has_selfhost_sync() {
+                tr!(
+                    "This device's data ({data}) will be uploaded so your other devices can have it.",
+                    data = counts_text(&summary.local)
+                )
+            } else {
+                tr!(
+                    "This Mac's data ({data}) will be uploaded so your other Macs can have it.",
+                    data = counts_text(&summary.local)
+                )
+            }),
             None,
         );
         ui.add_space(8.0);
@@ -889,8 +1044,27 @@ fn join_prompt(ui: &mut egui::Ui, sync: &SyncHost, summary: &JoinSummary) {
         ui,
         Icon::Cycle,
         kit::ACCENT,
-        tr!("iCloud already has DegenView data"),
-        Some(&if macs > 0 {
+        pick(
+            tr!("The server already has data"),
+            tr!("iCloud already has DegenView data"),
+        ),
+        Some(&if crate::platform::has_selfhost_sync() {
+            if macs > 0 {
+                tr_n!(
+                    macs,
+                    "The server has {cloud} from {count} device. This device has {local}.",
+                    "The server has {cloud} from {count} devices. This device has {local}.",
+                    cloud = counts_text(&summary.cloud),
+                    local = counts_text(&summary.local)
+                )
+            } else {
+                tr!(
+                    "The server has {cloud}. This device has {local}.",
+                    cloud = counts_text(&summary.cloud),
+                    local = counts_text(&summary.local)
+                )
+            }
+        } else if macs > 0 {
             tr_n!(
                 macs,
                 "iCloud has {cloud} from {count} Mac. This Mac has {local}.",
@@ -912,7 +1086,14 @@ fn join_prompt(ui: &mut egui::Ui, sync: &SyncHost, summary: &JoinSummary) {
         if kit::push_button(ui, None, tr!("Merge (Recommended)"), true).clicked() {
             sync.act(SyncAction::ChooseJoin(JoinMode::Merge));
         }
-        if kit::push_button(ui, None, tr!("Use iCloud's Data"), true).clicked() {
+        if kit::push_button(
+            ui,
+            None,
+            pick(tr!("Use the Server's Data"), tr!("Use iCloud's Data")),
+            true,
+        )
+        .clicked()
+        {
             sync.act(SyncAction::ChooseJoin(JoinMode::UseCloud));
         }
         if kit::push_button(ui, None, tr!("Don't Sync"), true).clicked() {
@@ -922,8 +1103,13 @@ fn join_prompt(ui: &mut egui::Ui, sync: &SyncHost, summary: &JoinSummary) {
     ui.add_space(4.0);
     small(
         ui,
-        tr!(
-            "Merge keeps everything from both. Using iCloud's data replaces this Mac's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+        pick(
+            tr!(
+                "Merge keeps everything from both. Using the server's data replaces this device's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+            ),
+            tr!(
+                "Merge keeps everything from both. Using iCloud's data replaces this Mac's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+            ),
         ),
     );
 }
@@ -950,12 +1136,22 @@ fn too_large_title(count: usize) -> String {
 
 fn too_large_detail(count: usize) -> &'static str {
     if count == 1 {
-        tr!(
-            "It stays on this Mac. Shortening a very long Pine script or a long trading history usually fixes it."
+        pick(
+            tr!(
+                "It stays on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+            ),
+            tr!(
+                "It stays on this Mac. Shortening a very long Pine script or a long trading history usually fixes it."
+            ),
         )
     } else {
-        tr!(
-            "They stay on this Mac. Shortening a very long Pine script or a long trading history usually fixes it."
+        pick(
+            tr!(
+                "They stay on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+            ),
+            tr!(
+                "They stay on this Mac. Shortening a very long Pine script or a long trading history usually fixes it."
+            ),
         )
     }
 }
@@ -968,7 +1164,10 @@ fn attention(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
             Icon::TriangleFill,
             kit::ORANGE,
             &held_title(view.held),
-            Some(tr!("Delete them from iCloud and your other Macs too?")),
+            Some(pick(
+                tr!("Delete them from the server and your other devices too?"),
+                tr!("Delete them from iCloud and your other Macs too?"),
+            )),
             None,
         );
         ui.add_space(6.0);
@@ -976,7 +1175,14 @@ fn attention(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
             if kit::push_button(ui, None, tr!("Delete Everywhere"), true).clicked() {
                 sync.act(SyncAction::ConfirmHeldDeletes);
             }
-            if kit::push_button(ui, None, tr!("Keep on Other Macs"), true).clicked() {
+            if kit::push_button(
+                ui,
+                None,
+                pick(tr!("Keep on Other Devices"), tr!("Keep on Other Macs")),
+                true,
+            )
+            .clicked()
+            {
                 sync.act(SyncAction::KeepHeldDeletes);
             }
         });
@@ -1218,7 +1424,11 @@ mod tests {
         for word in ["value history", "secrets", "API keys", "MCP"] {
             assert!(not_synced().contains(word), "{word}");
         }
-        assert!(privacy().contains("private iCloud storage"));
+        assert!(privacy().contains(if crate::platform::has_selfhost_sync() {
+            "your own sync server"
+        } else {
+            "private iCloud storage"
+        }));
         assert!(
             !privacy().to_lowercase().contains("end-to-end"),
             "no unverified claim"
@@ -1278,7 +1488,7 @@ mod tests {
         );
         view.phase = Phase::WaitingForAccount;
         assert!(
-            matches!(delete_offer(&view), DeleteOffer::Waiting(why) if why.contains("Sign in"))
+            matches!(delete_offer(&view), DeleteOffer::Waiting(why) if why.contains(if crate::platform::has_selfhost_sync() { "Connect to your server" } else { "Sign in" }))
         );
     }
 

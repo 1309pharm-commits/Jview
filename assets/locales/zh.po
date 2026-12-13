@@ -23321,3 +23321,232 @@ msgstr "测试在完成前停止了。"
 #: src/ui/settings/window.rs
 msgid "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and paper trading the same on every device."
 msgstr "让每台设备上的自选列表、布局、绘图、模板、脚本、投资组合和模拟交易保持一致。"
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to sync"
+msgstr "连接你的服务器以同步"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: a different sync server"
+msgstr "已暂停：不同的同步服务器"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: the server's data was removed"
+msgstr "已暂停：服务器上的数据已被删除"
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is full"
+msgstr "同步服务器已满"
+
+#: src/ui/settings/sync.rs
+msgid "The server refused the token"
+msgstr "服务器拒绝了令牌"
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is unavailable"
+msgstr "同步服务器不可用"
+
+#: src/ui/settings/sync.rs
+msgid "This device could not save sync data"
+msgstr "此设备无法保存同步数据"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a paused copy with “conflict from” in its name. Use the … menu ▸ Delete Account on the copy you don't need."
+msgstr "在两台设备上同时更改。另一个版本保留为名称含“conflict from”的暂停副本。对不需要的副本使用 … 菜单 ▸ 删除账户。"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a layout with “conflict from” in its name. Delete the one you don't need."
+msgstr "在两台设备上同时更改。另一个版本保留为名称含“conflict from”的布局。删除不需要的那个即可。"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a script with “conflict from” in its name. Delete the one you don't need in the Pine Studio."
+msgstr "在两台设备上同时更改。另一个版本保留为名称含“conflict from”的脚本。在 Pine Studio 中删除不需要的那个即可。"
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. Both versions were kept."
+msgstr "在两台设备上同时更改。两个版本都已保留。"
+
+#: src/ui/settings/sync.rs
+msgid "Your data was deleted from the server"
+msgstr "你的数据已从服务器删除"
+
+#: src/ui/settings/sync.rs
+msgid "Sync is off. Everything on this device is still here, and your other devices will ask what to do with their copies."
+msgstr "同步已关闭。此设备上的所有内容都还在，你的其他设备会询问如何处理它们的副本。"
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to delete."
+msgstr "连接你的服务器以删除。"
+
+#: src/ui/settings/sync.rs
+msgid "Delete server data"
+msgstr "删除服务器数据"
+
+#: src/ui/settings/sync.rs
+msgid "Delete Server Data"
+msgstr "删除服务器数据"
+
+#: src/ui/settings/sync.rs
+msgid "Removes everything stored on your sync server and turns sync off. Your data on this device is kept."
+msgstr "删除同步服务器上存储的所有内容并关闭同步。此设备上的数据会保留。"
+
+#: src/ui/settings/sync.rs
+msgid "Delete all data from your sync server?"
+msgstr "要删除同步服务器上的所有数据吗？"
+
+#: src/ui/settings/sync.rs
+msgid "This permanently removes everything synced to your server."
+msgstr "这会永久删除同步到你服务器上的所有内容。"
+
+#: src/ui/settings/sync.rs
+msgid "Removed from the server"
+msgstr "从服务器删除"
+
+#: src/ui/settings/sync.rs
+msgid "Kept on this device"
+msgstr "保留在此设备上"
+
+#: src/ui/settings/sync.rs
+msgid "Your other devices"
+msgstr "你的其他设备"
+
+#: src/ui/settings/sync.rs
+msgid "This device"
+msgstr "此设备"
+
+#: src/ui/settings/sync.rs
+msgid "Use this sync server?"
+msgstr "使用这个同步服务器吗？"
+
+#: src/ui/settings/sync.rs
+msgid "Nothing is read from or sent to the server until you agree. You will choose how to combine data next."
+msgstr "在你同意之前，不会从服务器读取或向其发送任何内容。接下来你将选择如何合并数据。"
+
+#: src/ui/settings/sync.rs
+msgid "Your data on the server was deleted"
+msgstr "服务器上的数据已被删除"
+
+#: src/ui/settings/sync.rs
+msgid "Another device deleted it. Everything on this device is still here."
+msgstr "另一台设备删除了它。此设备上的所有内容都还在。"
+
+#: src/ui/settings/sync.rs
+msgid "Upload This Device's Data Again"
+msgstr "重新上传此设备的数据"
+
+#: src/ui/settings/sync.rs
+msgid "This is a different sync server"
+msgstr "这是另一个同步服务器"
+
+#: src/ui/settings/sync.rs
+msgid "Nothing from this device has been sent to it. Choose what to do with your data here."
+msgstr "尚未从此设备向它发送任何内容。请选择如何处理这里的数据。"
+
+#: src/ui/settings/sync.rs
+msgid "Using the server's data first saves a copy of this device's data that you can restore. Nothing is deleted from either server."
+msgstr "使用服务器的数据前会先保存此设备数据的副本，可随时恢复。任何服务器上的内容都不会被删除。"
+
+#: src/ui/settings/sync.rs
+msgid "The server has no data yet"
+msgstr "服务器上还没有数据"
+
+#: src/ui/settings/sync.rs
+msgid "The server already has data"
+msgstr "服务器上已有数据"
+
+#: src/ui/settings/sync.rs
+msgid "Use the Server's Data"
+msgstr "使用服务器的数据"
+
+#: src/ui/settings/sync.rs
+msgid "Merge keeps everything from both. Using the server's data replaces this device's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+msgstr "合并会保留双方的全部内容。使用服务器的数据会在保存可恢复的副本后替换此设备的自选列表、布局和模板；脚本、警报、投资组合和模拟账户始终会合并。"
+
+#: src/ui/settings/sync.rs
+msgid "It stays on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr "它会保留在此设备上。缩短很长的 Pine 脚本或交易记录通常可以解决。"
+
+#: src/ui/settings/sync.rs
+msgid "They stay on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr "它们会保留在此设备上。缩短很长的 Pine 脚本或交易记录通常可以解决。"
+
+#: src/ui/settings/sync.rs
+msgid "Delete them from the server and your other devices too?"
+msgstr "也从服务器和你的其他设备上删除它们吗？"
+
+#: src/ui/settings/sync.rs
+msgid "Keep on Other Devices"
+msgstr "在其他设备上保留"
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server"
+msgstr "使用此服务器"
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server's Data"
+msgstr "使用此服务器的数据"
+
+#: src/ui/settings/sync.rs
+msgid "Merge Into This Server"
+msgstr "合并到此服务器"
+
+#: src/ui/settings/sync.rs
+msgid "Never synced: market data caches, portfolio value history (rebuilt on each device), webhook endpoints and their secrets, API keys, MCP access, and which windows and tabs are open. Alerts you sync arrive switched off on your other devices, so each one notifies from one device only."
+msgstr "从不同步：行情数据缓存、投资组合价值历史（每台设备上重新计算）、Webhook 端点及其密钥、API 密钥、MCP 访问，以及打开了哪些窗口和标签页。同步的警报在其他设备上默认关闭，因此只有一台设备发出通知。"
+
+#: src/ui/settings/sync.rs
+msgid "Your data is stored on your own sync server, which only your token can reach. Pine scripts are synced as written, so remove any secrets you pasted into them."
+msgstr "你的数据存储在你自己的同步服务器上，只有你的令牌可以访问。Pine 脚本按原样同步，请删除其中粘贴的任何密钥。"
+
+#: src/ui/settings/sync.rs
+msgid "This device's data ({data}) will be uploaded so your other devices can have it."
+msgstr "此设备的数据（{data}）将被上传，以便你的其他设备获取。"
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud}. This device has {local}."
+msgstr "服务器上有 {cloud}。此设备上有 {local}。"
+
+#: src/ui/settings/sync.rs
+msgid "Watch on This Device"
+msgstr "在此设备上监控"
+
+#: src/ui/settings/sync.rs
+msgid "Stop Watching on This Device"
+msgstr "停止在此设备上监控"
+
+#: src/ui/settings/sync.rs
+msgid "This alert came from another device and is switched off on this one, so it notifies from one device only. Choose Watch on This Device to turn it on here too."
+msgstr "此警报来自另一台设备，在这台设备上处于关闭状态，因此只有一台设备会通知。选择“在此设备上监控”可在这里也开启。"
+
+#: src/ui/settings/sync.rs
+msgid "Paused: two devices changed this account. Placing an order here takes it over."
+msgstr "已暂停：两台设备更改了此账户。在这里下单将接管它。"
+
+#: src/ui/settings/sync.rs
+msgid "Running on another device. Placing an order here takes it over."
+msgstr "正在另一台设备上运行。在这里下单将接管它。"
+
+#: src/ui/settings/sync.rs
+msgid "The same setup on every device"
+msgstr "每台设备上设置相同"
+
+#: src/ui/settings/sync.rs
+msgid "Watchlists, layouts, drawings, templates and scripts, the same on every device"
+msgstr "自选列表、布局、绘图、模板和脚本，在每台设备上都一样"
+
+#: src/ui/settings/sync.rs
+msgid "Free on your own Cloudflare server"
+msgstr "在你自己的 Cloudflare 服务器上免费"
+
+#: src/ui/settings/sync.rs
+msgid "Sync goes through a small server of your own on Cloudflare's free plan. Enter its address and token once on each device."
+msgstr "同步通过你自己在 Cloudflare 免费套餐上的小型服务器进行。在每台设备上输入一次它的地址和令牌即可。"
+
+#: src/ui/settings/sync.rs
+msgid "Could not use this sync server: {error}"
+msgstr "无法使用此同步服务器：{error}"
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud} from {count} device. This device has {local}."
+msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
+msgstr[0] "服务器上有来自 {count} 台设备的 {cloud}。此设备上有 {local}。"

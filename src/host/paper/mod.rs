@@ -632,10 +632,9 @@ impl PaperHost {
 /// What a mirrored account says about itself, in one quiet line.
 pub fn owner_text(elsewhere: &Elsewhere) -> String {
     if elsewhere.paused {
-        tr!("Paused: two Macs changed this account. Placing an order here takes it over.")
-            .to_owned()
+        crate::platform::paper_paused_elsewhere().to_owned()
     } else if elsewhere.name.is_empty() {
-        tr!("Running on another Mac. Placing an order here takes it over.").to_owned()
+        crate::platform::paper_running_elsewhere().to_owned()
     } else {
         tr!(
             "Running on {name}. Placing an order here takes it over.",
