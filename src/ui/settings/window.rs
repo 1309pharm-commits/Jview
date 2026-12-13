@@ -503,9 +503,17 @@ pub fn show_page(
         .iter()
         .position(|section| *section == state.section)
         .unwrap_or(0);
-    if let Some(index) =
-        kit::menu_picker_fitted(&mut top, PAGE_PICKER_MIN_WIDTH, &labels, selected, true)
-        && let Some(chosen) = sections.get(index)
+    // Every section shows at once, as far as the screen allows: a list that scrolls hid Sync and
+    // the sections after it below its fold.
+    let tall = (full.height() - PAGE_PICKER_HEIGHT - 24.0).max(0.0);
+    if let Some(index) = kit::menu_picker_fitted_tall(
+        &mut top,
+        PAGE_PICKER_MIN_WIDTH,
+        &labels,
+        selected,
+        true,
+        tall,
+    ) && let Some(chosen) = sections.get(index)
     {
         state.section = *chosen;
     }

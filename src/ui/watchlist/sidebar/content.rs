@@ -152,11 +152,12 @@ pub(super) fn content(
                         }
                         if state.touch {
                             // A tap picks the row; a second, quick one opens it.
-                            if response.double_clicked() {
+                            if response.clicked() && !more.clicked() {
+                                let now = ui.input(|input| input.time);
                                 state.select_entry(item.id);
-                                actions.push(WatchlistAction::Open(item.clone()));
-                            } else if response.clicked() && !more.clicked() {
-                                state.select_entry(item.id);
+                                if state.tap_opens(item.id, now) {
+                                    actions.push(WatchlistAction::Open(item.clone()));
+                                }
                             }
                         } else if response.clicked() && !more.clicked() {
                             state.select_entry(item.id);

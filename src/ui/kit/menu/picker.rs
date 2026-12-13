@@ -35,6 +35,19 @@ pub fn menu_picker_fitted(
     selected: usize,
     enabled: bool,
 ) -> Option<usize> {
+    menu_picker_fitted_tall(ui, min_width, labels, selected, enabled, MENU_MAX_HEIGHT)
+}
+
+/// `menu_picker_fitted` whose open list may grow to `max_height`: the phone's settings sections,
+/// where a list that has to be scrolled hides the sections below its fold.
+pub fn menu_picker_fitted_tall(
+    ui: &mut Ui,
+    min_width: f32,
+    labels: &[String],
+    selected: usize,
+    enabled: bool,
+    max_height: f32,
+) -> Option<usize> {
     let widest = labels
         .iter()
         .map(|label| {
@@ -50,12 +63,14 @@ pub fn menu_picker_fitted(
             .x
         })
         .fold(0.0_f32, f32::max);
-    menu_picker(
+    picker(
         ui,
         min_width.max(widest.ceil() + TRIGGER_INSET),
         labels,
         selected,
         enabled,
+        "",
+        max_height.max(MENU_MAX_HEIGHT),
     )
 }
 
@@ -70,6 +85,18 @@ pub fn menu_picker_hinted(
     selected: usize,
     enabled: bool,
     hint: &str,
+) -> Option<usize> {
+    picker(ui, width, labels, selected, enabled, hint, MENU_MAX_HEIGHT)
+}
+
+fn picker(
+    ui: &mut Ui,
+    width: f32,
+    labels: &[String],
+    selected: usize,
+    enabled: bool,
+    hint: &str,
+    max_height: f32,
 ) -> Option<usize> {
     let chosen_label = labels.get(selected).map(String::as_str);
     let color = if enabled && chosen_label.is_some() {
@@ -151,7 +178,7 @@ pub fn menu_picker_hinted(
     super::show_popup(&response, popup, |ui| {
         ui.set_min_width(menu_width - MENU_FRAME_MARGIN);
         egui::ScrollArea::vertical()
-            .max_height(MENU_MAX_HEIGHT)
+            .max_height(max_height)
             .auto_shrink([false, true])
             .show(ui, |ui| {
                 for (index, label) in labels.iter().enumerate() {
