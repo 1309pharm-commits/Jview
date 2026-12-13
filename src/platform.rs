@@ -583,6 +583,11 @@ pub fn setup_sync_why() -> &'static str {
     }
 }
 
+/// Whether closing the last window can leave the app in the notification area (`app::tray`).
+pub fn has_tray() -> bool {
+    cfg!(windows)
+}
+
 /// Whether this build can sync at all, through iCloud or its own server. Settings shows the page.
 pub const fn has_sync() -> bool {
     has_icloud_sync() || has_selfhost_sync()

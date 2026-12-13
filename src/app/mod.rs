@@ -12,6 +12,7 @@ mod mobile;
 mod pine;
 mod session;
 mod tabs;
+mod tray;
 mod window;
 
 use crate::app::alert::AlertCoordinator;
@@ -183,6 +184,8 @@ pub struct DegenViewApp {
     /// Set by Settings' Restart: open the app again when it exits, so a choice that applies at
     /// startup takes effect. Cleared when the quit is called off.
     reopen_on_exit: bool,
+    /// The tray icon that holds the last window, closed, while alerts keep running (Windows).
+    tray: tray::Tray,
     /// iCloud Sync: applies other Macs' changes and carries out the Settings page's requests.
     sync: crate::host::sync::SyncHost,
     /// The Pine Studio's library as last seen by sync, to notice a save.
@@ -500,6 +503,7 @@ impl DegenViewApp {
             updates,
             setup,
             reopen_on_exit: false,
+            tray: tray::Tray::default(),
             sync,
             script_signature: 0,
             notifier,
@@ -542,6 +546,7 @@ impl eframe::App for DegenViewApp {
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         crate::ui::theme::sync(ctx);
+        self.tick_tray(ctx);
         self.process_commands(ctx);
         crate::graphics::apply_surface(frame, self.graphics_prefs);
         // The two layouts ask for opposite windows: the desktop one per tab, the phone's none at
@@ -624,6 +629,7 @@ impl eframe::App for DegenViewApp {
         // Stops the MCP server and writes the activity log's last rows (they are otherwise
         // written about once a second, so a quit would lose the final moments).
         self.mcp.shutdown();
+        self.tray.remove();
         if let Err(error) = self.updates.relaunch_if_armed() {
             eprintln!("{error}");
         }

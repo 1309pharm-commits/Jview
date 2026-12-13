@@ -310,20 +310,25 @@ pub enum NotificationSwitch {
     Sound,
     InAppBanners,
     MacosNotifications,
+    KeepInTray,
 }
 
 impl NotificationSwitch {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Delivery,
         Self::Sound,
         Self::InAppBanners,
         Self::MacosNotifications,
+        Self::KeepInTray,
     ];
 
-    /// The switches this platform can honour: macOS Notifications exists only on macOS.
+    /// The switches this platform can honour: macOS Notifications exists only on macOS, the
+    /// tray only on Windows.
     pub fn available() -> impl Iterator<Item = Self> {
-        Self::ALL.into_iter().filter(|switch| {
-            *switch != Self::MacosNotifications || platform::has_system_notifications()
+        Self::ALL.into_iter().filter(|switch| match switch {
+            Self::MacosNotifications => platform::has_system_notifications(),
+            Self::KeepInTray => platform::has_tray(),
+            _ => true,
         })
     }
 
@@ -333,6 +338,7 @@ impl NotificationSwitch {
             Self::Sound => tr!("Sound"),
             Self::InAppBanners => tr!("In-App Banners"),
             Self::MacosNotifications => tr!("macOS Notifications"),
+            Self::KeepInTray => tr!("Keep Running in the Tray"),
         }
     }
 
@@ -346,6 +352,9 @@ impl NotificationSwitch {
             Self::MacosNotifications => {
                 tr!("Send alerts through Notification Center, including in the background.")
             }
+            Self::KeepInTray => tr!(
+                "Closing the last window hides it next to the clock, and alerts keep running. Quit from the tray icon's menu."
+            ),
         }
     }
 
@@ -355,6 +364,7 @@ impl NotificationSwitch {
             Self::Sound => settings.sound_enabled,
             Self::InAppBanners => settings.in_app_banners_enabled,
             Self::MacosNotifications => settings.macos_notifications_enabled,
+            Self::KeepInTray => settings.keep_in_tray,
         }
     }
 
@@ -370,6 +380,7 @@ impl NotificationSwitch {
             Self::Sound => updated.sound_enabled = value,
             Self::InAppBanners => updated.in_app_banners_enabled = value,
             Self::MacosNotifications => updated.macos_notifications_enabled = value,
+            Self::KeepInTray => updated.keep_in_tray = value,
         }
         updated
     }
@@ -1039,6 +1050,7 @@ impl NotificationSwitch {
             Self::Sound => Icon::SpeakerWave,
             Self::InAppBanners => Icon::RectTop,
             Self::MacosNotifications => Icon::MacWindow,
+            Self::KeepInTray => Icon::ArrowDown,
         }
     }
 }

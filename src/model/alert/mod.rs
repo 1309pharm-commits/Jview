@@ -542,6 +542,8 @@ pub struct AlertNotificationSettings {
     pub sound_enabled: bool,
     pub in_app_banners_enabled: bool,
     pub macos_notifications_enabled: bool,
+    /// Closing the last window leaves the app in the tray, still checking alerts (Windows).
+    pub keep_in_tray: bool,
 }
 
 impl Default for AlertNotificationSettings {
@@ -551,6 +553,7 @@ impl Default for AlertNotificationSettings {
             sound_enabled: true,
             in_app_banners_enabled: true,
             macos_notifications_enabled: true,
+            keep_in_tray: true,
         }
     }
 }

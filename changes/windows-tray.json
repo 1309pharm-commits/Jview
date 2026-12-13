@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 9,
+    "text": {
+      "en": "On Windows, closing the last window now leaves DejaView running in the tray next to the clock, so alerts keep firing. Click the icon to open the window again, or quit from its menu. Settings ▸ Notifications ▸ Keep Running in the Tray turns it off.",
+      "de": "Unter Windows läuft DejaView nach dem Schließen des letzten Fensters im Infobereich neben der Uhr weiter, damit Alarme weiter auslösen. Ein Klick auf das Symbol öffnet das Fenster wieder, das Menü beendet die App. Einstellungen ▸ Mitteilungen ▸ Im Infobereich weiterlaufen schaltet es aus.",
+      "es": "En Windows, cerrar la última ventana deja DejaView en la bandeja junto al reloj, así que las alertas siguen saltando. Haz clic en el icono para volver a abrir la ventana o sal desde su menú. Ajustes ▸ Notificaciones ▸ Seguir en la bandeja del sistema lo desactiva.",
+      "hi": "Windows पर आख़िरी विंडो बंद करने पर DejaView घड़ी के पास ट्रे में चलता रहता है, ताकि अलर्ट आते रहें। विंडो फिर खोलने के लिए आइकन पर क्लिक करें या उसके मेनू से बंद करें। Settings ▸ Notifications ▸ ट्रे में चलता रहे इसे बंद करता है।",
+      "ru": "В Windows закрытие последнего окна оставляет DejaView работать в области уведомлений рядом с часами, и оповещения продолжают срабатывать. Нажмите на значок, чтобы снова открыть окно, или выйдите через его меню. Отключается в «Настройки ▸ Уведомления ▸ Работать в области уведомлений».",
+      "zh": "在 Windows 上，关闭最后一个窗口后 DejaView 会在时钟旁的托盘中继续运行，警报照常触发。点击图标可重新打开窗口，或从其菜单退出。可在 设置 ▸ 通知 ▸ 在托盘中保持运行 中关闭。"
+    }
+  }
+]

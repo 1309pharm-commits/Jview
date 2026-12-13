@@ -2,6 +2,7 @@ use super::AppAction;
 use super::DegenViewApp;
 use super::now_ms;
 use super::tabs::TabContent;
+use super::tray::{self, TrayEvent};
 use crate::host::settings::SettingsHost;
 use crate::host::tab::window::TabRequest;
 use crate::host::tradingview::Start;
@@ -254,6 +255,10 @@ impl DegenViewApp {
                 TabRequest::Close(tab) => self.close_tab(ctx, tab),
                 TabRequest::OpenSettings => self.open_settings(ctx),
                 TabRequest::CloseWindow(window) => match self.tabs.windows().close_window(window) {
+                    WindowClose::Quit if self.keeps_running_in_tray() => {
+                        let viewport = crate::host::tab::window::TabWindowHost::viewport_id(window);
+                        self.tray.hide(ctx, viewport);
+                    }
                     WindowClose::Quit => self.request_quit(ctx),
                     WindowClose::CloseTabs => {
                         for tab in self.tabs.windows().tabs_of(window) {
@@ -264,6 +269,30 @@ impl DegenViewApp {
             }
         }
         self.tabs.drop_closed(ctx);
+    }
+
+    /// Whether closing the last window leaves the app running in the tray, so alerts still fire.
+    fn keeps_running_in_tray(&self) -> bool {
+        tray::Tray::available()
+            && self
+                .alerts
+                .host()
+                .lock()
+                .is_ok_and(|host| host.settings().keep_in_tray)
+    }
+
+    /// The tray icon's clicks: show the window it holds again, or quit.
+    pub(super) fn tick_tray(&mut self, ctx: &egui::Context) {
+        for event in self.tray.take_events(ctx) {
+            match event {
+                TrayEvent::Open => self.tray.restore(ctx),
+                TrayEvent::Quit => {
+                    // A Pine Studio with edits asks first, in its window.
+                    self.tray.restore(ctx);
+                    self.request_quit(ctx);
+                }
+            }
+        }
     }
 
     pub(super) fn request_quit(&mut self, ctx: &egui::Context) {
