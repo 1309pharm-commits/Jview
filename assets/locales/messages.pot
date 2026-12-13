@@ -25464,3 +25464,71 @@ msgstr ""
 #: src/app/tray.rs
 msgid "Quit DejaView"
 msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Home"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Market summary"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "The request stopped"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Bitcoin dominance"
+msgstr ""
+
+#: src/model/home.rs
+msgid "Ethereum"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Others"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "US yield curve"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "U.S. Treasury, {date}"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Major indices"
+msgstr ""
+
+#: src/ui/home/mod.rs
+msgid "Couldn’t load: {error}"
+msgstr ""
+
+#: src/model/home.rs
+msgid "KOSPI Composite"
+msgstr ""
+
+#: src/model/home.rs
+msgid "SSE Composite"
+msgstr ""
+
+#: src/model/home.rs
+msgid "USD to KRW"
+msgstr ""
+
+#: src/model/home.rs
+msgid "Crude oil"
+msgstr ""
+
+#: src/model/home.rs
+msgid "Natural gas"
+msgstr ""
+
+#: src/model/home.rs
+msgid "Gold"
+msgstr ""
+
+#: src/model/home.rs
+msgid "Copper"
+msgstr ""

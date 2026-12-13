@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 pub(super) enum PersistedSpecialTabKind {
     Portfolio,
     Pine,
+    Home,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -185,6 +186,10 @@ fn persisted_session(tabs: &TabState) -> Result<PersistedSession, String> {
                 TabContent::Pine(pine) => PersistedTab::Special(PersistedSpecialTab {
                     id: pine.id(),
                     kind: PersistedSpecialTabKind::Pine,
+                }),
+                TabContent::Home(home) => PersistedTab::Special(PersistedSpecialTab {
+                    id: home.id(),
+                    kind: PersistedSpecialTabKind::Home,
                 }),
             })
         })

@@ -82,6 +82,7 @@ pub use pine::PineRunView;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkspaceAction {
+    OpenHome,
     OpenPortfolio,
     /// Open the Pine Studio tab.
     OpenPineScripts,

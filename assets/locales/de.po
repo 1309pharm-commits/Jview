@@ -23855,3 +23855,71 @@ msgstr "DejaView öffnen"
 #: src/app/tray.rs
 msgid "Quit DejaView"
 msgstr "DejaView beenden"
+
+#: src/ui/home/mod.rs
+msgid "Home"
+msgstr "Start"
+
+#: src/ui/home/mod.rs
+msgid "Market summary"
+msgstr "Marktübersicht"
+
+#: src/ui/home/mod.rs
+msgid "The request stopped"
+msgstr "Die Anfrage wurde abgebrochen"
+
+#: src/ui/home/mod.rs
+msgid "Bitcoin dominance"
+msgstr "Bitcoin-Dominanz"
+
+#: src/model/home.rs
+msgid "Ethereum"
+msgstr "Ethereum"
+
+#: src/ui/home/mod.rs
+msgid "Others"
+msgstr "Andere"
+
+#: src/ui/home/mod.rs
+msgid "US yield curve"
+msgstr "US-Zinskurve"
+
+#: src/ui/home/mod.rs
+msgid "U.S. Treasury, {date}"
+msgstr "US-Finanzministerium, {date}"
+
+#: src/ui/home/mod.rs
+msgid "Major indices"
+msgstr "Wichtige Indizes"
+
+#: src/ui/home/mod.rs
+msgid "Couldn’t load: {error}"
+msgstr "Konnte nicht geladen werden: {error}"
+
+#: src/model/home.rs
+msgid "KOSPI Composite"
+msgstr "KOSPI Composite"
+
+#: src/model/home.rs
+msgid "SSE Composite"
+msgstr "SSE Composite"
+
+#: src/model/home.rs
+msgid "USD to KRW"
+msgstr "USD zu KRW"
+
+#: src/model/home.rs
+msgid "Crude oil"
+msgstr "Rohöl"
+
+#: src/model/home.rs
+msgid "Natural gas"
+msgstr "Erdgas"
+
+#: src/model/home.rs
+msgid "Gold"
+msgstr "Gold"
+
+#: src/model/home.rs
+msgid "Copper"
+msgstr "Kupfer"

@@ -5,6 +5,7 @@ pub mod chart;
 pub mod drawing;
 pub mod editor_appearance;
 pub mod fundamentals;
+pub mod home;
 pub mod icons;
 pub mod indicator_picker;
 pub mod kit;
