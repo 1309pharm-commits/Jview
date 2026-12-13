@@ -19,6 +19,7 @@ use degenview_market_core::DataSource;
 use degenview_market_core::market::asset_name::company_name;
 use degenview_market_core::market::contract::{self, Contract};
 use degenview_market_core::market::index::{self, StockIndex};
+use degenview_market_core::market::korea_names;
 use degenview_market_core::market::option::{self, OptionContract};
 use degenview_market_core::market::yahoo_listing;
 use serde_json::Value;
@@ -33,6 +34,10 @@ impl SymbolSearch for Yahoo {
         if query.is_empty() {
             return Ok(Found::none());
         }
+        // Yahoo answers English names only: a Korean one is looked up in the bundled list.
+        if korea_names::has_hangul(query) {
+            return Ok(self.known_tickers(query));
+        }
         let mut found = self.known_tickers(query);
         found.hits.extend(self.search_listed(query)?);
         Ok(found)
@@ -44,6 +49,13 @@ impl SymbolSearch for Yahoo {
         let query = query.trim();
         if query.is_empty() {
             return Found::none();
+        }
+        if korea_names::has_hangul(query) {
+            let hits = korea_names::matching(query, HITS)
+                .into_iter()
+                .map(|(symbol, name)| korean_hit(symbol, name))
+                .collect();
+            return Found::answered(hits);
         }
         let hits = index::matching(query)
             .map(index_hit)
@@ -166,6 +178,15 @@ fn index_hit(index: &StockIndex) -> SearchResult {
         DataSource::Yahoo,
         format!("{}{NAME_SEPARATOR}{}", index.symbol, index.name),
         index.symbol,
+    )
+}
+
+/// A Korea Exchange listing found by its Korean name: `005930.KS — 삼성전자`.
+fn korean_hit(symbol: &str, name: &str) -> SearchResult {
+    SearchResult::new(
+        DataSource::Yahoo,
+        format!("{symbol}{NAME_SEPARATOR}{name}"),
+        symbol,
     )
 }
 

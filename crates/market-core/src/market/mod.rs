@@ -15,6 +15,7 @@ pub mod history;
 pub mod index;
 pub(crate) mod instrument;
 pub(crate) mod kline;
+pub mod korea_names;
 pub mod line;
 pub(crate) mod listing;
 pub mod live;
