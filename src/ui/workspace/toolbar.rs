@@ -158,10 +158,17 @@ type Item = bar::Item<ToolbarAction, Menu>;
 type Button = bar::Button<ToolbarAction, Menu>;
 
 pub fn show(ui: &mut Ui, input: &ToolbarInput) -> Vec<ToolbarAction> {
+    let mut right = right_items(input);
+    if ui.max_rect().width() < NARROW {
+        // A phone has room for one thing on the right, and the layout is what it cannot do
+        // without: it is how a layout saved, and synced, on another device is opened here. The
+        // panel switches and studio buttons are for a desktop window.
+        right.truncate(1);
+    }
     bar::show(
         ui,
         &left_items(input),
-        &right_items(input),
+        &right,
         |ui, menu, response, actions| match menu {
             Menu::ChartType => {
                 if let Some(chart) = input.chart
@@ -346,7 +353,10 @@ fn left_items(input: &ToolbarInput) -> Vec<Item> {
     items
 }
 
-/// In display order, left to right.
+/// Narrower than this, the bar keeps only the layout button on its right.
+const NARROW: f32 = 720.0;
+
+/// In display order, left to right; the layout button first.
 fn right_items(input: &ToolbarInput) -> Vec<Item> {
     let help = if input.autosave.failed {
         tr!(
