@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "Turning sync off and on again on Windows or Android no longer leaves it checking the server forever, and a phone is called Android phone instead of This Mac.",
+      "de": "Wird Sync unter Windows oder Android aus- und wieder eingeschaltet, prüft es nicht mehr endlos den Server, und ein Telefon heißt Android phone statt This Mac.",
+      "es": "Desactivar y volver a activar la sincronización en Windows o Android ya no la deja comprobando el servidor para siempre, y un teléfono se llama Android phone en lugar de This Mac.",
+      "hi": "Windows या Android पर सिंक बंद करके फिर चालू करने पर वह अब हमेशा सर्वर जाँचता नहीं रह जाता, और फ़ोन का नाम This Mac की जगह Android phone होता है।",
+      "ru": "Выключение и повторное включение синхронизации в Windows или Android больше не оставляет её бесконечно проверять сервер, а телефон называется Android phone, а не This Mac.",
+      "zh": "在 Windows 或 Android 上关闭再打开同步后，不会再一直卡在检查服务器；手机也会显示为 Android phone 而不是 This Mac。"
+    }
+  }
+]

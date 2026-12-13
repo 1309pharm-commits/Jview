@@ -1142,9 +1142,17 @@ pub fn device_name() -> String {
             return name;
         }
     }
+    // A phone has neither variable: it is named for what it is, not "This Mac".
+    let fallback = if cfg!(target_os = "android") {
+        "Android phone"
+    } else if cfg!(target_os = "macos") {
+        "This Mac"
+    } else {
+        "This computer"
+    };
     std::env::var("HOSTNAME")
         .or_else(|_| std::env::var("COMPUTERNAME"))
-        .unwrap_or_else(|_| "This Mac".to_string())
+        .unwrap_or_else(|_| fallback.to_string())
 }
 
 /// A stable identifier for this computer, hashed; `None` where it cannot be read. A failure to read

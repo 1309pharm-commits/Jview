@@ -124,20 +124,23 @@ impl SyncTransport for HttpTransport {
 }
 
 fn run(config: Option<Config>, rx: &Receiver<TransportCommand>, events: &EventSink) {
-    let mut link = Link {
+    let link = Link {
         config,
         server: Box::new(Http),
         checkpoint: 0,
         staged: Vec::new(),
         account: None,
     };
+    serve(link, rx, events);
+}
+
+/// Answers commands until the transport is dropped. `Stop` only pauses: the core stops the
+/// engine when sync is turned off and starts it again on this same transport when it is turned
+/// back on, so a thread that ended at `Stop` left sync checking the server forever.
+pub(crate) fn serve(mut link: Link, rx: &Receiver<TransportCommand>, events: &EventSink) {
     while let Ok(command) = rx.recv() {
-        let stop = command == TransportCommand::Stop;
         for event in link.handle(command) {
             events(event);
-        }
-        if stop {
-            break;
         }
     }
 }

@@ -23764,3 +23764,7 @@ msgid "The server has {cloud} from {count} device. This device has {local}."
 msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
 msgstr[0] "El servidor tiene {cloud} de {count} dispositivo. Este dispositivo tiene {local}."
 msgstr[1] "El servidor tiene {cloud} de {count} dispositivos. Este dispositivo tiene {local}."
+
+#: src/ui/settings/sync.rs
+msgid "Turn off anything you want to keep on this device only."
+msgstr "Desactiva lo que quieras conservar solo en este dispositivo."

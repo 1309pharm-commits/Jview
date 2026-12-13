@@ -1275,7 +1275,10 @@ fn categories(ui: &mut egui::Ui, sync: &SyncHost, view: &SyncView) {
     section(
         ui,
         tr!("What syncs"),
-        Some(tr!("Turn off anything you want to keep on this Mac only.")),
+        Some(pick(
+            tr!("Turn off anything you want to keep on this device only."),
+            tr!("Turn off anything you want to keep on this Mac only."),
+        )),
         |ui| {
             card(ui, |ui| {
                 for (index, (category, on)) in view.categories.iter().enumerate() {
