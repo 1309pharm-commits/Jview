@@ -853,9 +853,10 @@ mod tests {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(width, 900.0))),
                 ..Default::default()
             };
-            let _ = ctx.run_ui(input, |ui| {
+            let mut output = ctx.run_ui(input, |ui| {
                 let _ = view.show(ui, &book);
             });
+            output.textures_delta.clear();
         }
     }
 }
