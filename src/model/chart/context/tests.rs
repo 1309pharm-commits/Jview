@@ -830,6 +830,24 @@ fn a_legend_rows_menu_offers_what_its_indicator_can_do() {
             "Settings…"
         ]
     );
+    // A bundled script (Bollinger Bands) has no source to open, but can still be watched.
+    let bundled = IndicatorFacts {
+        ema_period: None,
+        order: None,
+        has_source: false,
+        ..ema.clone()
+    };
+    assert_eq!(
+        labels(IndicatorKey::Script(5), bundled),
+        [
+            "Add alert…",
+            "Pine logs",
+            "Hide",
+            "Remove",
+            "Object tree",
+            "Settings…"
+        ]
+    );
     let waiting = IndicatorFacts {
         pending: true,
         ..ema

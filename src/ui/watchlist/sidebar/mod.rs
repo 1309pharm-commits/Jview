@@ -253,6 +253,8 @@ pub struct WatchlistSidebarState {
     /// Drawn for a finger (the phone): a tap picks a row and a double tap opens it, the list
     /// scrolls under a drag, and the picked row has a handle to drag it by.
     pub touch: bool,
+    /// The row a finger last tapped and when (`egui` input time), for telling a double tap.
+    last_tap: Option<(EntryId, f64)>,
     synced_focus: Option<String>,
     synced_list: Option<EntryId>,
     /// Markets of the rows drawn this frame, for the quote feed.
@@ -262,6 +264,9 @@ pub struct WatchlistSidebarState {
     demands_trends: bool,
     filter_blurred: bool,
 }
+
+/// How quickly a second tap on the same row must follow the first to open it.
+const DOUBLE_TAP_SECONDS: f64 = 0.5;
 
 impl Default for WatchlistSidebarState {
     fn default() -> Self {
@@ -283,6 +288,7 @@ impl Default for WatchlistSidebarState {
             detail_demand: None,
             drag: None,
             touch: false,
+            last_tap: None,
             synced_focus: None,
             synced_list: None,
             demand: Vec::new(),
@@ -327,6 +333,16 @@ impl WatchlistSidebarState {
     }
 
     /// Selects a row the person picked, so that Enter and Delete act on it.
+    /// Records a tap on `id` at `now` and says whether it was the second of a double tap. The
+    /// window is a phone's, wider than `egui`'s own double click, which a finger rarely met.
+    pub fn tap_opens(&mut self, id: EntryId, now: f64) -> bool {
+        let double = self
+            .last_tap
+            .is_some_and(|(last, at)| last == id && now - at <= DOUBLE_TAP_SECONDS);
+        self.last_tap = if double { None } else { Some((id, now)) };
+        double
+    }
+
     pub fn select_entry(&mut self, id: EntryId) {
         self.selected_entry = Some(id);
         self.keys_armed = true;

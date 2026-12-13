@@ -693,11 +693,13 @@ fn indicator(key: IndicatorKey, facts: &Facts) -> Vec<Entry> {
     }
     let mut script = Vec::new();
     if let IndicatorKey::Script(instance) = key {
+        // Every script can be watched, a bundled one included: the sheet lists its conditions
+        // and, for a script without any, its plots.
+        script.push(Item::new(
+            Command::AddScriptAlert(instance),
+            tr!("Add alert…"),
+        ));
         if about.has_source {
-            script.push(Item::new(
-                Command::AddScriptAlert(instance),
-                tr!("Add alert…"),
-            ));
             script.push(Item::new(
                 Command::IndicatorSource(instance),
                 tr!("Source code"),

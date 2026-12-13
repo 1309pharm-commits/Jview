@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "On a phone, the settings section list shows every section at once, so Sync is no longer hidden below its fold, and a double tap on a watchlist row reliably opens its chart.",
+      "de": "Auf dem Telefon zeigt die Liste der Einstellungsbereiche alle Bereiche auf einmal, sodass Sync nicht mehr unten versteckt ist, und ein Doppeltipp auf eine Watchlist-Zeile öffnet zuverlässig ihren Chart.",
+      "es": "En el teléfono, la lista de secciones de Ajustes muestra todas a la vez, así que Sincronizar ya no queda oculta abajo, y un doble toque en una fila de la lista abre su gráfico de forma fiable.",
+      "hi": "फ़ोन पर सेटिंग्स के सेक्शन की सूची अब सारे सेक्शन एक साथ दिखाती है, इसलिए Sync नीचे छिपा नहीं रहता, और वॉचलिस्ट की पंक्ति पर डबल टैप भरोसे से उसका चार्ट खोलता है।",
+      "ru": "На телефоне список разделов настроек показывает все разделы сразу, поэтому «Синхронизация» больше не скрыта внизу, а двойное касание строки списка надёжно открывает её график.",
+      "zh": "在手机上，设置分区列表会一次显示所有分区，“同步”不再藏在下方；在自选列表中双击某行也能可靠地打开其图表。"
+    }
+  }
+]

@@ -828,3 +828,18 @@ fn escape_in_the_filter_closes_and_clears_it() {
         (false, String::new(), false)
     );
 }
+
+/// A finger's second tap on the same row within half a second opens it; a slow one, or one on
+/// another row, starts over.
+#[test]
+fn a_quick_second_tap_on_the_same_row_opens_it() {
+    let (_, [first, second, _], _) = sample_list();
+    let mut state = WatchlistSidebarState::default();
+    assert!(!state.tap_opens(first, 1.0));
+    assert!(state.tap_opens(first, 1.4));
+    // A third tap starts a new pair.
+    assert!(!state.tap_opens(first, 1.6));
+    assert!(!state.tap_opens(second, 1.8));
+    assert!(!state.tap_opens(second, 2.5));
+    assert!(state.tap_opens(second, 2.9));
+}

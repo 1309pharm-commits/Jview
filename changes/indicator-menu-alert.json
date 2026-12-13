@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "Every indicator's menu now offers Add alert…, including the built-in ones such as Bollinger Bands, not only scripts you saved yourself.",
+      "de": "Das Menü jedes Indikators bietet jetzt „Alarm hinzufügen…“, auch bei mitgelieferten wie den Bollinger-Bändern, nicht nur bei selbst gespeicherten Skripten.",
+      "es": "El menú de cada indicador ofrece ahora Añadir alerta…, también en los incluidos como las Bandas de Bollinger, no solo en los scripts que guardaste.",
+      "hi": "अब हर इंडिकेटर के मेनू में “अलर्ट जोड़ें…” है, Bollinger Bands जैसे बिल्ट-इन इंडिकेटर में भी, सिर्फ़ आपकी सहेजी स्क्रिप्ट में नहीं।",
+      "ru": "Меню каждого индикатора теперь предлагает «Добавить оповещение…», включая встроенные, например полосы Боллинджера, а не только ваши сохранённые скрипты.",
+      "zh": "现在每个指标的菜单都提供“添加警报…”，包括布林带等内置指标，而不仅是你自己保存的脚本。"
+    }
+  }
+]
