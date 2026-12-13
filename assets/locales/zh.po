@@ -23550,3 +23550,7 @@ msgstr "无法使用此同步服务器：{error}"
 msgid "The server has {cloud} from {count} device. This device has {local}."
 msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
 msgstr[0] "服务器上有来自 {count} 台设备的 {cloud}。此设备上有 {local}。"
+
+#: src/ui/settings/sync.rs
+msgid "Turn off anything you want to keep on this device only."
+msgstr "关闭你只想保留在此设备上的内容。"

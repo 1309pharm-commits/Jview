@@ -23857,3 +23857,7 @@ msgid "The server has {cloud} from {count} device. This device has {local}."
 msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
 msgstr[0] "सर्वर पर {count} डिवाइस से {cloud} है। इस डिवाइस पर {local} है।"
 msgstr[1] "सर्वर पर {count} डिवाइस से {cloud} है। इस डिवाइस पर {local} है।"
+
+#: src/ui/settings/sync.rs
+msgid "Turn off anything you want to keep on this device only."
+msgstr "जो कुछ सिर्फ़ इस डिवाइस पर रखना है, उसे बंद करें।"

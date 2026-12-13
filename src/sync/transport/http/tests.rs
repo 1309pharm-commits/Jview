@@ -288,3 +288,36 @@ fn an_unreachable_server_fails_every_staged_record_as_the_network() {
         }
     ));
 }
+
+/// Turning sync off stops the engine and turning it on starts it again on the same transport:
+/// the transport still answers after a `Stop`.
+#[test]
+fn the_transport_answers_again_after_a_stop() {
+    let fake = Fake::new();
+    let link = link(&fake, "phone");
+    let (commands, rx) = std::sync::mpsc::channel();
+    let (seen, events) = std::sync::mpsc::channel();
+    let sink: crate::sync::transport::EventSink = std::sync::Arc::new(move |event| {
+        let _ = seen.send(event);
+    });
+    let thread = std::thread::spawn(move || super::serve(link, &rx, &sink));
+    commands.send(TransportCommand::Stop).unwrap();
+    commands
+        .send(TransportCommand::Start {
+            zone: "zone".into(),
+            engine_state: None,
+        })
+        .unwrap();
+    commands.send(TransportCommand::AccountCheck).unwrap();
+    let wait = std::time::Duration::from_secs(10);
+    assert!(matches!(
+        events.recv_timeout(wait).unwrap(),
+        TransportEvent::Ready
+    ));
+    assert!(matches!(
+        events.recv_timeout(wait).unwrap(),
+        TransportEvent::Account(AccountStatus::Available { .. })
+    ));
+    drop(commands);
+    thread.join().unwrap();
+}
