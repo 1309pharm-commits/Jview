@@ -1488,7 +1488,7 @@ mod tests {
         );
         view.phase = Phase::WaitingForAccount;
         assert!(
-            matches!(delete_offer(&view), DeleteOffer::Waiting(why) if why.contains("Sign in"))
+            matches!(delete_offer(&view), DeleteOffer::Waiting(why) if why.contains(if crate::platform::has_selfhost_sync() { "Connect to your server" } else { "Sign in" }))
         );
     }
 
