@@ -336,3 +336,22 @@ mod tests {
         assert_eq!(error.visible_message().as_deref(), Some("locked"));
     }
 }
+
+#[cfg(test)]
+mod probe_user_row {
+    #[test]
+    fn probe_user_row() {
+        let text = include_str!("../../tmp_probe/tab1.json");
+        let parsed = serde_json::from_str::<crate::workspace::PersistedWorkspace>(&text);
+        match parsed {
+            Ok(_) => eprintln!("PROBE: chart row parses"),
+            Err(error) => panic!("PROBE: chart row fails: {error}"),
+        }
+        let tab = serde_json::from_str::<super::PersistedTab>(&text).unwrap();
+        eprintln!("PROBE: as tab: {}", match tab {
+            super::PersistedTab::Chart(_) => "Chart",
+            super::PersistedTab::Special(_) => "Special",
+            super::PersistedTab::Unknown(_) => "Unknown",
+        });
+    }
+}
