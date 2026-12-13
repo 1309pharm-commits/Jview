@@ -25206,3 +25206,233 @@ msgid ""
 "Keep your watchlists, layouts, drawings, templates, scripts, portfolios and "
 "paper trading the same on every device."
 msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to sync"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Paused: a different sync server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Paused: the server's data was removed"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is full"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The server refused the token"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The sync server is unavailable"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This device could not save sync data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a paused copy with “conflict from” in its name. Use the … menu ▸ Delete Account on the copy you don't need."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a layout with “conflict from” in its name. Delete the one you don't need."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. The other version is kept as a script with “conflict from” in its name. Delete the one you don't need in the Pine Studio."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Changed on two devices at once. Both versions were kept."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Your data was deleted from the server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Sync is off. Everything on this device is still here, and your other devices will ask what to do with their copies."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Connect to your server to delete."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Delete server data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Delete Server Data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Removes everything stored on your sync server and turns sync off. Your data on this device is kept."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Delete all data from your sync server?"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This permanently removes everything synced to your server."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Removed from the server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Kept on this device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Your other devices"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Use this sync server?"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Nothing is read from or sent to the server until you agree. You will choose how to combine data next."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Your data on the server was deleted"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Another device deleted it. Everything on this device is still here."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Upload This Device's Data Again"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This is a different sync server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Nothing from this device has been sent to it. Choose what to do with your data here."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Using the server's data first saves a copy of this device's data that you can restore. Nothing is deleted from either server."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The server has no data yet"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The server already has data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Use the Server's Data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Merge keeps everything from both. Using the server's data replaces this device's watchlists, layouts and templates after saving a copy you can restore; scripts, alerts, portfolios and paper accounts are always merged."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "It stays on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "They stay on this device. Shortening a very long Pine script or a long trading history usually fixes it."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Delete them from the server and your other devices too?"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Keep on Other Devices"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Use This Server's Data"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Merge Into This Server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Never synced: market data caches, portfolio value history (rebuilt on each device), webhook endpoints and their secrets, API keys, MCP access, and which windows and tabs are open. Alerts you sync arrive switched off on your other devices, so each one notifies from one device only."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Your data is stored on your own sync server, which only your token can reach. Pine scripts are synced as written, so remove any secrets you pasted into them."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This device's data ({data}) will be uploaded so your other devices can have it."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud}. This device has {local}."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Watch on This Device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Stop Watching on This Device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "This alert came from another device and is switched off on this one, so it notifies from one device only. Choose Watch on This Device to turn it on here too."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Paused: two devices changed this account. Placing an order here takes it over."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Running on another device. Placing an order here takes it over."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The same setup on every device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Watchlists, layouts, drawings, templates and scripts, the same on every device"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Free on your own Cloudflare server"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Sync goes through a small server of your own on Cloudflare's free plan. Enter its address and token once on each device."
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "Could not use this sync server: {error}"
+msgstr ""
+
+#: src/ui/settings/sync.rs
+msgid "The server has {cloud} from {count} device. This device has {local}."
+msgid_plural "The server has {cloud} from {count} devices. This device has {local}."
+msgstr[0] ""
+msgstr[1] ""

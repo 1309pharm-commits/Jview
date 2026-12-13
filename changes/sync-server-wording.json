@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 9,
+    "text": {
+      "en": "On Windows and Android, Sync now talks about your sync server and your devices instead of iCloud, Apple Accounts and Macs, in Settings, the setup guide, alerts and paper trading.",
+      "de": "Unter Windows und Android spricht Sync jetzt von deinem Sync-Server und deinen Geräten statt von iCloud, Apple-Accounts und Macs – in den Einstellungen, der Einrichtung, bei Alarmen und im Papierhandel.",
+      "es": "En Windows y Android, la sincronización ahora habla de tu servidor y tus dispositivos en lugar de iCloud, cuentas de Apple y Macs, en Ajustes, la guía de configuración, las alertas y el trading simulado.",
+      "hi": "Windows और Android पर Sync अब iCloud, Apple Account और Mac की जगह आपके सिंक सर्वर और डिवाइस की बात करता है — सेटिंग्स, सेटअप गाइड, अलर्ट और पेपर ट्रेडिंग में।",
+      "ru": "В Windows и Android синхронизация теперь говорит о вашем сервере и устройствах, а не об iCloud, Apple Account и Mac — в настройках, мастере настройки, оповещениях и бумажной торговле.",
+      "zh": "在 Windows 和 Android 上，同步功能现在在设置、设置向导、警报和模拟交易中提到的是你的同步服务器和设备，而不是 iCloud、Apple 账户和 Mac。"
+    }
+  }
+]

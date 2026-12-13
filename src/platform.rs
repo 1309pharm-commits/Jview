@@ -501,6 +501,88 @@ pub const fn has_selfhost_sync() -> bool {
     cfg!(not(target_os = "macos"))
 }
 
+// Words for what sync brings to other screens: devices where sync runs through the person's own
+// server, Macs where it is iCloud.
+pub fn sync_watch_here() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Watch on This Device")
+    } else {
+        tr!("Watch on This Mac")
+    }
+}
+
+pub fn sync_stop_watching_here() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Stop Watching on This Device")
+    } else {
+        tr!("Stop Watching on This Mac")
+    }
+}
+
+pub fn sync_alert_muted_detail() -> &'static str {
+    if has_selfhost_sync() {
+        tr!(
+            "This alert came from another device and is switched off on this one, so it notifies from one device only. Choose Watch on This Device to turn it on here too."
+        )
+    } else {
+        tr!(
+            "This alert came from another Mac and is switched off on this one, so it notifies from one Mac only. Choose Watch on This Mac to turn it on here too."
+        )
+    }
+}
+
+pub fn paper_paused_elsewhere() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Paused: two devices changed this account. Placing an order here takes it over.")
+    } else {
+        tr!("Paused: two Macs changed this account. Placing an order here takes it over.")
+    }
+}
+
+pub fn paper_running_elsewhere() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Running on another device. Placing an order here takes it over.")
+    } else {
+        tr!("Running on another Mac. Placing an order here takes it over.")
+    }
+}
+
+pub fn setup_sync_title() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("The same setup on every device")
+    } else {
+        tr!("The same setup on every Mac")
+    }
+}
+
+pub fn setup_sync_detail() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Watchlists, layouts, drawings, templates and scripts, the same on every device")
+    } else {
+        tr!("Watchlists, layouts, drawings, templates and scripts, the same on every Mac")
+    }
+}
+
+pub fn setup_sync_cost() -> &'static str {
+    if has_selfhost_sync() {
+        tr!("Free on your own Cloudflare server")
+    } else {
+        tr!("Free with your Apple Account")
+    }
+}
+
+pub fn setup_sync_why() -> &'static str {
+    if has_selfhost_sync() {
+        tr!(
+            "Sync goes through a small server of your own on Cloudflare's free plan. Enter its address and token once on each device."
+        )
+    } else {
+        tr!(
+            "iCloud Sync uses your Apple Account and your own iCloud storage, so there is nothing else to sign up for."
+        )
+    }
+}
+
 /// Whether this build can sync at all, through iCloud or its own server. Settings shows the page.
 pub const fn has_sync() -> bool {
     has_icloud_sync() || has_selfhost_sync()

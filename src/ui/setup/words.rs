@@ -64,7 +64,7 @@ pub fn subtitle(step: StepKey) -> &'static str {
         StepKey::Tiingo => tr!("Forex history kept on this computer"),
         StepKey::CoinMarketCap => tr!("Market sentiment charts"),
         StepKey::SecEdgar => tr!("Earnings dates and filings"),
-        StepKey::Sync => tr!("The same setup on every Mac"),
+        StepKey::Sync => crate::platform::setup_sync_title(),
         StepKey::TradingView => tr!("Bring layouts, drawings, watchlists and scripts over"),
     }
 }
@@ -77,7 +77,7 @@ pub fn chips(step: StepKey) -> Vec<&'static str> {
         StepKey::Tiingo => vec![tr!("Free plan")],
         StepKey::CoinMarketCap => vec![tr!("Free Basic plan"), tr!("Optional")],
         StepKey::SecEdgar => vec![tr!("Free, no account")],
-        StepKey::Sync => vec![tr!("Free with your Apple Account")],
+        StepKey::Sync => vec![crate::platform::setup_sync_cost()],
         StepKey::TradingView => vec![tr!("Preview first")],
     }
 }
@@ -100,9 +100,7 @@ pub fn why(step: StepKey) -> &'static str {
         StepKey::SecEdgar => tr!(
             "The SEC asks automated requests to say who to write to. It doesn't check the address, so a made-up one such as name@example.com works too."
         ),
-        StepKey::Sync => tr!(
-            "iCloud Sync uses your Apple Account and your own iCloud storage, so there is nothing else to sign up for."
-        ),
+        StepKey::Sync => crate::platform::setup_sync_why(),
         StepKey::TradingView => {
             tr!("Layouts, drawings, watchlists and scripts the TradingView app has loaded.")
         }
@@ -135,7 +133,7 @@ pub fn benefits(step: StepKey) -> Vec<&'static str> {
             tr!("Company filings in the Financials window"),
         ],
         StepKey::Sync => vec![
-            tr!("Watchlists, layouts, drawings, templates and scripts, the same on every Mac"),
+            crate::platform::setup_sync_detail(),
             tr!("Portfolios and paper-trading accounts too"),
             tr!("API keys are never synced"),
         ],
