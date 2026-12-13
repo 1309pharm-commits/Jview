@@ -61,9 +61,14 @@ pub(super) fn is_us_stock(
 /// shares and ETFs in Toronto, ETFs in Europe) and any reported currency agrees with it.
 pub(super) fn is_listed_abroad(symbol: &str, kind: Option<&str>, currency: Option<&str>) -> bool {
     yahoo_listing::find(symbol).is_some_and(|listing| {
-        let charted = match listing.region {
-            Region::Europe => kind == Some("ETF"),
-            Region::Canada | Region::Korea => matches!(kind, Some("EQUITY" | "ETF")),
+        let charted = if listing.index {
+            kind == Some("INDEX")
+        } else {
+            match listing.region {
+                Region::Europe => kind == Some("ETF"),
+                Region::Canada | Region::Korea => matches!(kind, Some("EQUITY" | "ETF")),
+                Region::Japan | Region::China | Region::Britain => false,
+            }
         };
         charted && currency.is_none_or(|reported| reported.eq_ignore_ascii_case(listing.currency))
     })
@@ -168,6 +173,29 @@ mod tests {
             assert_eq!(exchange_name(code), name);
         }
         assert!(!is_us_stock(Some("MEX"), Some("EQUITY"), Some("USD")));
+    }
+
+    #[test]
+    fn an_index_abroad_is_charted_as_an_index_in_its_currency() {
+        assert!(is_charted("^KS11", Some("KSC"), Some("INDEX"), Some("KRW")));
+        assert!(is_charted(
+            "000001.SS",
+            Some("SHH"),
+            Some("INDEX"),
+            Some("CNY")
+        ));
+        assert!(!is_charted(
+            "^KS11",
+            Some("KSC"),
+            Some("EQUITY"),
+            Some("KRW")
+        ));
+        assert!(!is_charted(
+            "^N225",
+            Some("OSA"),
+            Some("INDEX"),
+            Some("USD")
+        ));
     }
 
     #[test]

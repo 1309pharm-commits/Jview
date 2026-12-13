@@ -3,6 +3,11 @@
 //! shares and ETFs on the Korea Exchange (`.KS` KOSPI, `.KQ` KOSDAQ), which Yahoo publishes twenty
 //! minutes late.
 //!
+//! Some indices of those markets and others are listed too, by Yahoo's symbol ([`INDICES`]): the
+//! KOSPI and KOSDAQ on Seoul's hours, the Nikkei 225 on Tokyo's (09:00 to 15:30), the Shanghai
+//! Composite on Shanghai's (09:30 to 15:00) and the FTSE 100 on London's (08:00 to 16:30). Their
+//! lunch breaks and holidays are not modeled; they keep the weekday UTC grid.
+//!
 //! Korea keeps the weekday UTC grid too: its 09:00 open in Seoul is 00:00 UTC, so UTC-cut
 //! intraday candles start where the exchange's do. It trades 09:00 to 15:30 Seoul time, which has
 //! no summer time.
@@ -19,6 +24,12 @@ pub enum Region {
     Europe,
     Canada,
     Korea,
+    /// Tokyo: an index only.
+    Japan,
+    /// Shanghai: an index only.
+    China,
+    /// London: an index only.
+    Britain,
 }
 
 /// A supported listing outside the US, read from its symbol.
@@ -29,7 +40,18 @@ pub struct Listing {
     pub currency: &'static str,
     /// The exchange as TradingView names it, where the app knows it.
     pub exchange: Option<&'static str>,
+    /// An index of the market, not a share or fund on it.
+    pub index: bool,
 }
+
+/// The indices of markets outside the US that Yahoo charts, by its symbol.
+pub const INDICES: [(&str, Region, &str); 5] = [
+    ("^KS11", Region::Korea, "KRW"),
+    ("^KQ11", Region::Korea, "KRW"),
+    ("^N225", Region::Japan, "JPY"),
+    ("000001.SS", Region::China, "CNY"),
+    ("^FTSE", Region::Britain, "GBP"),
+];
 
 /// The suffix Yahoo writes after a ticker of `exchange`, an exchange as TradingView names it.
 pub fn suffix_of(exchange: &str) -> Option<&'static str> {
@@ -42,6 +64,17 @@ pub fn suffix_of(exchange: &str) -> Option<&'static str> {
 /// The listing `symbol`'s suffix names; `None` for a US symbol, an unsupported suffix and no
 /// ticker before the suffix.
 pub fn find(symbol: &str) -> Option<Listing> {
+    if let Some((_, region, currency)) = INDICES
+        .iter()
+        .find(|(listed, ..)| listed.eq_ignore_ascii_case(symbol.trim()))
+    {
+        return Some(Listing {
+            region: *region,
+            currency,
+            exchange: None,
+            index: true,
+        });
+    }
     let (ticker, suffix) = symbol.rsplit_once('.')?;
     if !is_ticker(ticker) {
         return None;
@@ -50,6 +83,7 @@ pub fn find(symbol: &str) -> Option<Listing> {
         region: Region::Europe,
         currency,
         exchange: None,
+        index: false,
     };
     // A Toronto listing is in Canadian dollars, except the US dollar units, `DLR-U.TO`.
     let canada = |exchange| Listing {
@@ -60,6 +94,7 @@ pub fn find(symbol: &str) -> Option<Listing> {
             "CAD"
         },
         exchange: Some(exchange),
+        index: false,
     };
     Some(match suffix.to_ascii_uppercase().as_str() {
         "PA" | "DE" | "AS" | "MI" | "MC" | "BR" | "VI" => europe("EUR"),
@@ -70,6 +105,7 @@ pub fn find(symbol: &str) -> Option<Listing> {
             region: Region::Korea,
             currency: "KRW",
             exchange: Some("KRX"),
+            index: false,
         },
         _ => return None,
     })
@@ -104,7 +140,10 @@ pub fn is_korean(symbol: &str) -> bool {
 fn local_offset_ms(symbol: &str, t_ms: i64) -> Option<i64> {
     match find(symbol)?.region {
         Region::Europe => Some(offset_ms(t_ms)),
-        Region::Korea => Some(KOREA_OFFSET_MS),
+        // London keeps the EU's summer-time dates, an hour behind Central European time.
+        Region::Britain => Some(offset_ms(t_ms) - HOUR_MS),
+        Region::Korea | Region::Japan => Some(KOREA_OFFSET_MS),
+        Region::China => Some(CHINA_OFFSET_MS),
         Region::Canada => None,
     }
 }
@@ -124,20 +163,26 @@ pub fn is_open(symbol: &str, t_ms: i64) -> bool {
     let Some(offset) = local_offset_ms(symbol, t_ms) else {
         return false;
     };
-    // Europe trades to 17:30, Korea to 15:30, both from 09:00.
-    let close = if is_korean(symbol) {
-        15 * HOUR_MS + HOUR_MS / 2
-    } else {
-        17 * HOUR_MS + HOUR_MS / 2
+    let Some(region) = find(symbol).map(|listing| listing.region) else {
+        return false;
+    };
+    let half = HOUR_MS / 2;
+    let hours = match region {
+        Region::Europe => 9 * HOUR_MS..17 * HOUR_MS + half,
+        Region::Korea | Region::Japan => 9 * HOUR_MS..15 * HOUR_MS + half,
+        Region::China => 9 * HOUR_MS + half..15 * HOUR_MS,
+        Region::Britain => 8 * HOUR_MS..16 * HOUR_MS + half,
+        Region::Canada => return false,
     };
     let local = t_ms + offset;
     let into_day = local.rem_euclid(DAY_MS);
-    crate::market::session::is_weekday(local.div_euclid(DAY_MS))
-        && (9 * HOUR_MS..close).contains(&into_day)
+    crate::market::session::is_weekday(local.div_euclid(DAY_MS)) && hours.contains(&into_day)
 }
 
-/// Seoul's offset from UTC: nine hours, all year.
+/// Seoul's offset from UTC, and Tokyo's: nine hours, all year.
 const KOREA_OFFSET_MS: i64 = 9 * HOUR_MS;
+/// Shanghai's: eight hours, all year.
+const CHINA_OFFSET_MS: i64 = 8 * HOUR_MS;
 
 /// How late Yahoo publishes the Korea Exchange's prices.
 pub const KOREA_DELAY_MINUTES: u64 = 20;
@@ -184,6 +229,44 @@ mod tests {
         }
         assert_eq!(currency("SPY"), None);
         assert_eq!(currency("EWJ.T"), None);
+    }
+
+    #[test]
+    fn the_indices_abroad_are_listed_on_their_markets_hours() {
+        use super::{Region, find, is_open};
+        let listing = find("^ks11").expect("kospi");
+        assert_eq!(
+            (listing.region, listing.currency, listing.index),
+            (Region::Korea, "KRW", true)
+        );
+        assert_eq!(
+            find("000001.SS").map(|listing| listing.region),
+            Some(Region::China)
+        );
+        // Not a share of Shanghai's: only the index is listed.
+        assert_eq!(find("600000.SS"), None);
+        assert!(!find("005930.KS").expect("samsung").index);
+        // Monday 2026-12-14, in UTC.
+        let monday = 20_801 * DAY_MS;
+        let at = |hours: f64| monday + (hours * HOUR_MS as f64) as i64;
+        for (symbol, open, shut) in [
+            // Seoul and Tokyo 09:00 to 15:30 are 00:00 to 06:30 UTC.
+            ("^KS11", 0.0, 6.5),
+            ("^N225", 0.0, 6.5),
+            // Shanghai 09:30 to 15:00 are 01:30 to 07:00 UTC.
+            ("000001.SS", 1.5, 7.0),
+            // London in winter, 08:00 to 16:30, is UTC.
+            ("^FTSE", 8.0, 16.5),
+        ] {
+            assert!(is_open(symbol, at(open)), "{symbol} opens");
+            assert!(is_open(symbol, at(shut) - 1), "{symbol} trades");
+            assert!(!is_open(symbol, at(shut)), "{symbol} shuts");
+            assert!(!is_open(symbol, at(open) - 1), "{symbol} before");
+        }
+        // London's summer: 08:00 is 07:00 UTC (Monday 2026-06-15).
+        let june = 20_619 * DAY_MS;
+        assert!(is_open("^FTSE", june + 7 * HOUR_MS));
+        assert!(!is_open("^FTSE", june + 7 * HOUR_MS - 1));
     }
 
     #[test]

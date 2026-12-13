@@ -398,7 +398,11 @@ impl MarketHours {
             && let Some(listing) = degenview_market_core::market::yahoo_listing::find(symbol)
         {
             match listing.region {
-                Region::Europe | Region::Korea => Self::ExchangeDays,
+                Region::Europe
+                | Region::Korea
+                | Region::Japan
+                | Region::China
+                | Region::Britain => Self::ExchangeDays,
                 Region::Canada => Self::TorontoStock,
             }
         } else {

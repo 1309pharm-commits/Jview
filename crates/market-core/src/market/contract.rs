@@ -126,12 +126,13 @@ const fn pair(
         aliases,
         kind: ContractKind::Currency,
         currency,
-        // Five places, three where the second currency is the yen: as OANDA and TradingView quote
+        // Five places, three where the second currency is the yen, two for the won: as OANDA and TradingView quote
         // them ([`DataSource::quoted_decimals`](crate::DataSource::quoted_decimals)).
-        decimals: if matches!(currency.as_bytes(), b"JPY") {
-            3
-        } else {
-            5
+        decimals: match currency.as_bytes() {
+            b"JPY" => 3,
+            // The won is quoted to the hundredth, as TradingView quotes `USDKRW`.
+            b"KRW" => 2,
+            _ => 5,
         },
         grid: Grid::Forex,
         has_daily_volume: false,
@@ -143,7 +144,7 @@ const fn pair(
 /// Measured 2026-12-06, the Treasuries and the crosses 2026-12-07: each answers a chart with its `instrumentType` and `currency` as above,
 /// bars of 1 minute to a day from Sunday 18:00 New York to Friday 17:00 (futures send an empty row
 /// for the hour of the break, which no bar is made of), and a quote.
-pub const CONTRACTS: [Contract; 50] = [
+pub const CONTRACTS: [Contract; 51] = [
     future("GC=F", "Gold", &["GC", "GOLD"], 2),
     future("SI=F", "Silver", &["SI", "SILVER"], 3),
     future("CL=F", "WTI Crude Oil", &["CL", "WTI", "USOIL"], 2),
@@ -181,6 +182,12 @@ pub const CONTRACTS: [Contract; 50] = [
         "USD",
     ),
     pair("USDJPY=X", "US Dollar / Japanese Yen", &["USDJPY"], "JPY"),
+    pair(
+        "USDKRW=X",
+        "US Dollar / South Korean Won",
+        &["USDKRW"],
+        "KRW",
+    ),
     pair(
         "USDCAD=X",
         "US Dollar / Canadian Dollar",
@@ -432,6 +439,7 @@ mod tests {
         assert_eq!(places("EURUSD=X"), Some(5));
         assert_eq!(places("USDJPY=X"), Some(3));
         assert_eq!(places("EURJPY=X"), Some(3));
+        assert_eq!(places("USDKRW=X"), Some(2));
         assert_eq!(places("GC=F"), Some(2));
     }
 
@@ -442,7 +450,8 @@ mod tests {
             .iter()
             .filter(|contract| contract.kind == ContractKind::Currency)
             .collect();
-        assert_eq!(pairs.len(), MAJORS.len() * (MAJORS.len() - 1) / 2);
+        // The majors' pairs, and the dollar against the won.
+        assert_eq!(pairs.len(), MAJORS.len() * (MAJORS.len() - 1) / 2 + 1);
         for (place, first) in MAJORS.iter().enumerate() {
             for second in &MAJORS[place + 1..] {
                 let names = [format!("{first}{second}=X"), format!("{second}{first}=X")];
