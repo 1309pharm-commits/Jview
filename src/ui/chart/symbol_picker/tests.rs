@@ -2268,7 +2268,7 @@ fn the_picker_draws_in_the_pseudo_locale() {
             ("dashboards", "", Scope::Dashboards),
         ] {
             with_locale(Locale::PSEUDO, || {
-                let mut rig = Rig::sized(640.0, 560.0, query);
+                let mut rig = Rig::sized(840.0, 560.0, query);
                 crate::ui::theme::apply(&rig.screen.ctx, app_theme);
                 rig.quote = Some(bitcoin.clone());
                 rig.on_tab = vec![InstrumentId::new(DataSource::Binance, "BTCUSDT")];

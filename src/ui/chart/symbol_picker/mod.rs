@@ -79,10 +79,11 @@ const DETAIL_MIN_WIDTH: f32 = 760.0;
 /// The search field asks for focus this many frames: the first only measures the modal.
 const FOCUS_FRAMES: u8 = 3;
 
-/// Whether a screen this wide gets the picker over all of it: narrower than the sheet's least
-/// width with its margins, as a phone held upright is.
+/// Whether a screen this wide gets the picker over all of it: too narrow for the sheet with its
+/// detail panel, as a phone is upright. A phone about 620 points wide got the sheet, and the sheet
+/// overran the screen on both sides.
 fn fills_screen(screen_width: f32) -> bool {
-    screen_width < MIN_WIDTH + 48.0
+    screen_width < DETAIL_MIN_WIDTH + 48.0
 }
 
 /// What the picker asks the workspace to do.
@@ -454,7 +455,8 @@ impl SymbolPicker {
             output = self.use_item(&item, &keys, env);
         }
 
-        let screen = ctx.content_rect().size();
+        let screen_rect = ctx.content_rect();
+        let screen = screen_rect.size();
         // A screen too narrow for the sheet (a phone held upright) gets the whole screen below
         // the status bar and above the gesture bar, rather than a sheet cut off at both sides.
         let fills = fills_screen(screen.x);
@@ -476,9 +478,12 @@ impl SymbolPicker {
             .and_then(|result| self.search.related(ctx, &result));
         let mut picked: Option<(Pick, PickKind)> = None;
         let modal_id = kit::sheet::window_id(ctx, Id::unique("symbol_picker"));
+        // Pinned at the screen's left edge, not centred: content a little wider than the screen
+        // then runs off the right, where it is clipped, rather than off both sides.
         let area = if fills {
             egui::Modal::default_area(modal_id)
-                .anchor(egui::Align2::CENTER_TOP, vec2(0.0, top_inset))
+                .pivot(egui::Align2::LEFT_TOP)
+                .fixed_pos(pos2(screen_rect.left(), screen_rect.top() + top_inset))
         } else {
             egui::Modal::default_area(modal_id)
         };
@@ -504,6 +509,10 @@ impl SymbolPicker {
             .show(ctx, |ui| {
                 ui.set_width(size.x);
                 ui.set_height(size.y);
+                if fills {
+                    ui.set_max_width(size.x);
+                    ui.set_clip_rect(ui.clip_rect().intersect(screen_rect));
+                }
                 let full = Rect::from_min_size(ui.min_rect().min, size);
                 picked = self.layout(
                     ui,

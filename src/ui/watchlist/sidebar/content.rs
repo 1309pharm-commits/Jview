@@ -2,14 +2,15 @@
 
 use super::menus::{instrument_menu, menu_width, section_menu, submenu_width};
 use super::{
-    Drag, WatchlistAction, WatchlistSidebarInput, WatchlistSidebarState, centered_message,
+    Drag, LONG_PRESS_SECONDS, REST_SLOP, SWIPE_REMOVES, WatchlistAction, WatchlistSidebarInput,
+    WatchlistSidebarState, centered_message,
 };
 use crate::ui::kit::focus::keys_reach;
 
 use crate::i18n::tr;
 use crate::model::watchlist;
 use crate::model::watchlist::layout::Row;
-use crate::model::watchlist::{Watchlist, WatchlistSortKey};
+use crate::model::watchlist::{EntryId, Watchlist, WatchlistSortKey};
 use crate::ui::icons::{self, Icon};
 use crate::ui::kit;
 use crate::ui::theme;
@@ -43,13 +44,24 @@ pub(super) fn content(
         list.display.sort.key != WatchlistSortKey::Manual || state.filter.is_active();
     let mut rects: Vec<Rect> = Vec::with_capacity(rows.len());
     let mut drop_requested = false;
+    let mut drop_done = false;
     let mut drag_started = None;
     // A hairline parts two symbol rows unless either is lit (selected or hovered), so a lit
     // row's rounded fill never sits against a line.
     let mut previous_symbol_unlit = false;
 
     style::scroll_bars(ui);
+    // A row held to be moved, or slid to be removed, follows the finger instead of the list.
+    let finger_busy = state.touch && (state.drag.is_some() || state.swipe.is_some());
     egui::ScrollArea::vertical()
+        .scroll_source(egui::scroll_area::ScrollSource {
+            drag: if finger_busy {
+                egui::scroll_area::DragScroll::Never
+            } else {
+                egui::scroll_area::DragScroll::OnTouch
+            },
+            ..Default::default()
+        })
         .auto_shrink([false, false])
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
         .show(ui, |ui| {
@@ -151,6 +163,17 @@ pub(super) fn content(
                             );
                         }
                         if state.touch {
+                            if let Some(index_started) =
+                                touch_gestures(ui, state, &response, item.id, index)
+                            {
+                                drag_started = Some(index_started);
+                            }
+                            if state.swipe_removes(item.id, &response) {
+                                actions.push(WatchlistAction::RemoveEntry {
+                                    list: list.id,
+                                    entry: item.id,
+                                });
+                            }
                             // A tap picks the row; a second, quick one opens it.
                             if response.clicked() && !more.clicked() {
                                 let now = ui.input(|input| input.time);
@@ -187,11 +210,21 @@ pub(super) fn content(
         });
 
     if let Some(index) = drag_started {
-        state.drag = Some(Drag { index });
+        state.drag = Some(Drag {
+            index,
+            destination: None,
+        });
     }
-    if let Some(drag) = &state.drag {
+    // A finger's drag drops where it lifts: there is no drag response for it to stop.
+    if state.touch && state.drag.is_some() && !ui.input(|input| input.pointer.any_down()) {
+        drop_requested = true;
+    }
+    if let Some(drag) = &mut state.drag {
         let pointer = ui.input(|input| input.pointer.latest_pos());
-        let destination = pointer.map(|pointer| insertion_index(&rects, pointer.y));
+        let destination = pointer
+            .map(|pointer| insertion_index(&rects, pointer.y))
+            .or(drag.destination);
+        drag.destination = destination;
         if let Some(destination) = destination {
             paint_insertion_line(ui, &rects, destination);
         }
@@ -211,8 +244,11 @@ pub(super) fn content(
                     actions.push(WatchlistAction::Move { list: list.id, mv });
                 }
             }
-            state.drag = None;
+            drop_done = true;
         }
+    }
+    if drop_done {
+        state.drag = None;
     }
     // Only a row the person picked and that is drawn can be opened or removed from the keyboard,
     // and not on the frame the filter box lets go of focus (its Enter confirms the filter, not a
@@ -319,4 +355,72 @@ fn paint_handle(ui: &egui::Ui, rect: Rect, held: bool) {
             egui::Stroke::new(1.5, color),
         );
     }
+}
+
+/// A finger on a picked-up row: resting on it lifts it to be dragged (returns its index), and
+/// sliding it left shows the red band that removes it once the finger lets go far enough.
+fn touch_gestures(
+    ui: &egui::Ui,
+    state: &mut WatchlistSidebarState,
+    response: &egui::Response,
+    id: EntryId,
+    index: usize,
+) -> Option<usize> {
+    if !response.is_pointer_button_down_on() || state.drag.is_some() {
+        return None;
+    }
+    let (origin, now, pressed_at, at) = ui.input(|input| {
+        (
+            input.pointer.press_origin(),
+            input.time,
+            input.pointer.press_start_time(),
+            input.pointer.latest_pos(),
+        )
+    });
+    let (Some(origin), Some(at)) = (origin, at) else {
+        return None;
+    };
+    let moved = at - origin;
+    let sliding = state.swipe.is_some_and(|(row, _)| row == id);
+    if sliding || (moved.x < -REST_SLOP && moved.x.abs() > 1.5 * moved.y.abs()) {
+        let offset = moved.x.min(0.0);
+        state.swipe = Some((id, offset));
+        paint_swipe(ui, response.rect, offset);
+        ui.ctx().request_repaint();
+        return None;
+    }
+    if moved.length() <= REST_SLOP {
+        // Keep the clock running while the finger rests, so the lift happens without moving.
+        ui.ctx().request_repaint();
+        if pressed_at.is_some_and(|start| now - start >= LONG_PRESS_SECONDS) {
+            return Some(index);
+        }
+    }
+    None
+}
+
+/// The red band a row slid left uncovers, with what letting go would do.
+fn paint_swipe(ui: &egui::Ui, row: Rect, offset: f32) {
+    let band = Rect::from_min_max(Pos2::new(row.right() + offset, row.top()), row.max);
+    if band.width() <= 0.0 {
+        return;
+    }
+    let removes = -offset >= row.width() * SWIPE_REMOVES;
+    let painter = ui.painter().with_clip_rect(row);
+    painter.rect_filled(
+        band,
+        0.0,
+        if removes {
+            theme::DOWN
+        } else {
+            theme::DOWN.gamma_multiply(0.6)
+        },
+    );
+    painter.text(
+        Pos2::new(band.right() - 16.0, band.center().y),
+        egui::Align2::RIGHT_CENTER,
+        tr!("Remove"),
+        egui::FontId::proportional(14.0),
+        egui::Color32::WHITE,
+    );
 }

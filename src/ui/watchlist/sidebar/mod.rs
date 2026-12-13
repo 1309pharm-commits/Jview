@@ -225,6 +225,9 @@ impl PromptKind {
 struct Drag {
     /// Index into the rows as shown.
     index: usize,
+    /// Where it would land, as last seen: a lifted finger leaves no pointer to read on the frame
+    /// it drops.
+    destination: Option<usize>,
 }
 
 pub struct WatchlistSidebarState {
@@ -255,6 +258,8 @@ pub struct WatchlistSidebarState {
     pub touch: bool,
     /// The row a finger last tapped and when (`egui` input time), for telling a double tap.
     last_tap: Option<(EntryId, f64)>,
+    /// The row a finger is sliding left and how far (negative points), to remove it.
+    swipe: Option<(EntryId, f32)>,
     synced_focus: Option<String>,
     synced_list: Option<EntryId>,
     /// Markets of the rows drawn this frame, for the quote feed.
@@ -264,6 +269,13 @@ pub struct WatchlistSidebarState {
     demands_trends: bool,
     filter_blurred: bool,
 }
+
+/// How long a finger rests on a row, without moving, before the row lifts to be dragged.
+const LONG_PRESS_SECONDS: f64 = 0.45;
+/// How far a finger may wander and still be resting.
+const REST_SLOP: f32 = 10.0;
+/// How far left, as a share of the row's width, a swipe has to go to remove the row.
+const SWIPE_REMOVES: f32 = 0.35;
 
 /// How quickly a second tap on the same row must follow the first to open it.
 const DOUBLE_TAP_SECONDS: f64 = 0.5;
@@ -289,6 +301,7 @@ impl Default for WatchlistSidebarState {
             drag: None,
             touch: false,
             last_tap: None,
+            swipe: None,
             synced_focus: None,
             synced_list: None,
             demand: Vec::new(),
@@ -341,6 +354,22 @@ impl WatchlistSidebarState {
             .is_some_and(|(last, at)| last == id && now - at <= DOUBLE_TAP_SECONDS);
         self.last_tap = if double { None } else { Some((id, now)) };
         double
+    }
+
+    /// Whether a finger that slid row `id` left has let go far enough to remove it. Clears the
+    /// slide once the finger is up, either way.
+    fn swipe_removes(&mut self, id: EntryId, row: &egui::Response) -> bool {
+        let Some((sliding, offset)) = self.swipe else {
+            return false;
+        };
+        if sliding != id
+            || row.is_pointer_button_down_on()
+            || row.ctx.input(|input| input.pointer.any_down())
+        {
+            return false;
+        }
+        self.swipe = None;
+        -offset >= row.rect.width() * SWIPE_REMOVES
     }
 
     pub fn select_entry(&mut self, id: EntryId) {
