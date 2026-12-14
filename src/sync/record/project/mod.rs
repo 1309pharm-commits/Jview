@@ -54,6 +54,25 @@ const ALERT_DEFINITION_FIELDS: [&str; 9] = [
     "webhook_message",
 ];
 
+/// A script alert's definition: what it runs, on which market and timeframe, and how often it may
+/// notify. The chart it is armed on (`workspace_id`, `chart_id`, `instance_id`), whether it is
+/// switched on (`state`) and the webhooks it posts to are this device's.
+pub const SCRIPT_ALERT_DEFINITION_FIELDS: [&str; 13] = [
+    "id",
+    "script_id",
+    "script_name",
+    "source",
+    "inputs",
+    "symbol_key",
+    "timeframe",
+    "source_hash",
+    "note",
+    "created_at_ms",
+    "frequency",
+    "muted_calls",
+    "group",
+];
+
 /// The database tag the tests project with.
 #[cfg(test)]
 pub const TEST_TAG: u32 = 0x0abc_def1;
@@ -100,6 +119,12 @@ pub fn project_row_in(ids: IdSpace, table: &str, id: &str, payload: &str) -> Vec
             id.to_string(),
             id.to_string(),
             &project_alert(&row),
+        )],
+        EntityKind::ScriptAlert => vec![Projected::new(
+            kind,
+            id.to_string(),
+            id.to_string(),
+            &definition(&row, &SCRIPT_ALERT_DEFINITION_FIELDS),
         )],
         EntityKind::Portfolio => {
             let mut value = Value::Object(row);
@@ -360,3 +385,16 @@ fn write_canonical(value: &Value, out: &mut String) {
 
 #[cfg(test)]
 mod tests;
+
+/// Only `fields` of `row`, those it has.
+fn definition(row: &Map<String, Value>, fields: &[&str]) -> Value {
+    Value::Object(
+        fields
+            .iter()
+            .filter_map(|field| {
+                row.get(*field)
+                    .map(|value| ((*field).to_owned(), value.clone()))
+            })
+            .collect(),
+    )
+}

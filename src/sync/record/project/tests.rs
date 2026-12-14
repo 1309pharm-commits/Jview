@@ -353,3 +353,50 @@ fn snapshot_prefs_carry_the_studios_look_like_the_scale_and_never_before_one_was
             .unwrap();
     assert!(body.get("studio").is_none());
 }
+
+/// A script alert syncs what it runs and where; its chart, switch and webhooks stay here, so two
+/// devices using one alert differently upload nothing.
+#[test]
+fn a_script_alert_syncs_its_definition_without_this_devices_use_of_it() {
+    let row = json!({
+        "id": 1_765_000_000_000_000_000_u64,
+        "workspace_id": 7,
+        "chart_id": 3,
+        "instance_id": 9,
+        "script_id": "abc",
+        "script_name": "Diamond",
+        "source": "//@version=6\nindicator(\"D\")",
+        "inputs": {},
+        "symbol_key": "binance-usdm:EWYUSDT",
+        "timeframe": "5m",
+        "source_hash": "h",
+        "note": "",
+        "state": "Active",
+        "created_at_ms": 1,
+        "webhook_endpoint_ids": [4],
+        "group": 1_765_000_000_000_000_000_u64
+    });
+    let id = "1765000000000000000";
+    let projected = project_row("pine_alert_subscription", id, &row.to_string());
+    assert_eq!(projected.len(), 1);
+    assert_eq!(projected[0].kind, EntityKind::ScriptAlert);
+    let body: Value = serde_json::from_slice(&projected[0].payload).unwrap();
+    for local in [
+        "workspace_id",
+        "chart_id",
+        "instance_id",
+        "state",
+        "webhook_endpoint_ids",
+    ] {
+        assert!(body.get(local).is_none(), "{local} stays on the device");
+    }
+    assert_eq!(body["symbol_key"], "binance-usdm:EWYUSDT");
+    assert_eq!(body["group"], row["group"]);
+
+    let mut elsewhere = row.clone();
+    elsewhere["workspace_id"] = json!(12);
+    elsewhere["state"] = json!("Paused");
+    elsewhere["webhook_endpoint_ids"] = json!([]);
+    let other = project_row("pine_alert_subscription", id, &elsewhere.to_string());
+    assert_eq!(other[0].hash, projected[0].hash);
+}

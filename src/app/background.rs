@@ -112,6 +112,13 @@ impl DegenViewApp {
                 self.tabs
                     .each_chart(|workspace| workspace.merge_stored_layout());
             }
+            if report.tables.contains("pine_alert_subscription")
+                && let Ok(store) = self.store.lock()
+                && let Ok(mut pine) = self.pine_host.lock()
+            {
+                // The runner keeps its own list and writes it back: it must read what arrived.
+                pine.reload(&store);
+            }
             if report.tables.contains("paper_account")
                 && let Ok(mut paper) = self.paper.lock()
             {

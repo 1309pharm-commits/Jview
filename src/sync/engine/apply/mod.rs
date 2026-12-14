@@ -177,6 +177,7 @@ pub fn table_of(kind: EntityKind) -> Option<&'static str> {
         EntityKind::DrawingAsset => Some("drawing_asset"),
         EntityKind::SyncedDrawing => Some(crate::store::synced_drawing::TABLE),
         EntityKind::Alert => Some("price_alert"),
+        EntityKind::ScriptAlert => Some("pine_alert_subscription"),
         EntityKind::Portfolio => Some("portfolio"),
         EntityKind::PortfolioTransaction => Some(portfolio::TRANSACTIONS),
         EntityKind::Setting | EntityKind::Script | EntityKind::PaperAccount => None,
@@ -383,6 +384,7 @@ impl<'a> Work<'a> {
             | EntityKind::DrawingTemplate
             | EntityKind::EditorTheme
             | EntityKind::Portfolio
+            | EntityKind::ScriptAlert
             | EntityKind::Setting => self.apply_simple(record),
             EntityKind::PortfolioTransaction => self.apply_transaction(record),
             EntityKind::Layout => self.apply_layout(record),

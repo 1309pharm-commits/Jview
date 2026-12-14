@@ -114,9 +114,41 @@ fn compose_row(
         | EntityKind::DrawingTemplate
         | EntityKind::EditorTheme
         | EntityKind::Portfolio => {}
+        EntityKind::ScriptAlert => compose_script_alert(&mut row, existing)?,
         _ => return None,
     }
     Some(Value::Object(row))
+}
+
+/// A script alert from another device: its definition over this device's use of it. One this
+/// device already has keeps its chart, on/off switch and webhooks. A new one runs on a hidden
+/// feed of its own market and timeframe, needing no chart here, and arrives **switched off** with
+/// no webhooks, so one alert notifies from the device it was switched on on.
+fn compose_script_alert(row: &mut Map<String, Value>, existing: Option<&Value>) -> Option<()> {
+    use crate::model::alert::pine::{FEEDS_WORKSPACE, PineAlertState, feed_chart_id};
+    if let Some(existing) = existing.and_then(Value::as_object) {
+        for (field, value) in existing {
+            if !crate::sync::record::project::SCRIPT_ALERT_DEFINITION_FIELDS
+                .contains(&field.as_str())
+            {
+                row.insert(field.clone(), value.clone());
+            }
+        }
+        return Some(());
+    }
+    let symbol_key = row.get("symbol_key")?.as_str()?.to_owned();
+    let timeframe = row.get("timeframe")?.as_str()?.to_owned();
+    row.insert("workspace_id".into(), FEEDS_WORKSPACE.into());
+    row.insert(
+        "chart_id".into(),
+        feed_chart_id(&symbol_key, &timeframe).into(),
+    );
+    row.insert(
+        "state".into(),
+        serde_json::to_value(PineAlertState::Paused).ok()?,
+    );
+    row.insert("webhook_endpoint_ids".into(), Value::Array(Vec::new()));
+    Some(())
 }
 
 /// The value stored under a setting key. Some settings carry per-Mac choices that must survive
@@ -163,4 +195,69 @@ fn compose_setting(key: &str, synced: &Value, existing: Option<&Value>) -> Value
         .entry("consented")
         .or_insert_with(|| Value::Array(Vec::new()));
     Value::Object(prefs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::alert::pine::{
+        FEEDS_WORKSPACE, PineAlertState, PineAlertSubscription, feed_chart_id,
+    };
+    use serde_json::json;
+
+    fn definition() -> Value {
+        json!({
+            "id": 5,
+            "script_name": "Diamond",
+            "source": "//@version=6\nindicator(\"D\")",
+            "inputs": {},
+            "symbol_key": "binance-usdm:EWYUSDT",
+            "timeframe": "15m",
+            "source_hash": "h2",
+            "note": "edited elsewhere",
+            "created_at_ms": 1
+        })
+    }
+
+    #[test]
+    fn a_script_alert_from_another_device_arrives_switched_off_on_a_feed() {
+        let row = compose_row(EntityKind::ScriptAlert, "5", &definition(), None).expect("row");
+        let alert: PineAlertSubscription = serde_json::from_value(row).expect("reads back");
+        assert_eq!(alert.state, PineAlertState::Paused);
+        assert!(alert.on_feed());
+        assert_eq!(alert.workspace_id, Some(FEEDS_WORKSPACE));
+        assert_eq!(alert.chart_id, feed_chart_id("binance-usdm:EWYUSDT", "15m"));
+        assert!(alert.webhook_endpoint_ids.is_empty());
+    }
+
+    #[test]
+    fn a_script_alert_here_keeps_its_chart_switch_and_webhooks() {
+        let existing = json!({
+            "id": 5,
+            "workspace_id": 7,
+            "chart_id": 3,
+            "instance_id": 9,
+            "script_name": "Diamond",
+            "source": "old",
+            "symbol_key": "binance-usdm:EWYUSDT",
+            "timeframe": "15m",
+            "source_hash": "h1",
+            "note": "",
+            "state": "Active",
+            "created_at_ms": 1,
+            "webhook_endpoint_ids": [4]
+        });
+        let row =
+            compose_row(EntityKind::ScriptAlert, "5", &definition(), Some(&existing)).expect("row");
+        let alert: PineAlertSubscription = serde_json::from_value(row).expect("reads back");
+        assert_eq!(alert.state, PineAlertState::Active);
+        assert_eq!(
+            (alert.workspace_id, alert.chart_id, alert.instance_id),
+            (Some(7), 3, Some(9))
+        );
+        assert_eq!(alert.webhook_endpoint_ids, vec![4]);
+        // The definition is the other device's.
+        assert_eq!(alert.note, "edited elsewhere");
+        assert_eq!(alert.source_hash, "h2");
+    }
 }

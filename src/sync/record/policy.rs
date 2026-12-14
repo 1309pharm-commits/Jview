@@ -82,6 +82,9 @@ pub enum EntityKind {
     EditorTheme,
     Script,
     Alert,
+    /// A script (indicator) alert's definition. Its chart, on/off switch and webhooks stay on the
+    /// device.
+    ScriptAlert,
     Portfolio,
     PortfolioTransaction,
     /// One paper account with everything that belongs to it, as a single record.
@@ -90,7 +93,7 @@ pub enum EntityKind {
 }
 
 impl EntityKind {
-    pub const ALL: [EntityKind; 14] = [
+    pub const ALL: [EntityKind; 15] = [
         Self::Layout,
         Self::LayoutDrawing,
         Self::SyncedDrawing,
@@ -101,6 +104,7 @@ impl EntityKind {
         Self::EditorTheme,
         Self::Script,
         Self::Alert,
+        Self::ScriptAlert,
         Self::Portfolio,
         Self::PortfolioTransaction,
         Self::PaperAccount,
@@ -119,6 +123,7 @@ impl EntityKind {
             Self::EditorTheme => "editor_theme",
             Self::Script => "script",
             Self::Alert => "alert",
+            Self::ScriptAlert => "scriptalert",
             Self::Portfolio => "portfolio",
             Self::PortfolioTransaction => "portfoliotx",
             Self::PaperAccount => "paperaccount",
@@ -138,7 +143,7 @@ impl EntityKind {
             Self::Watchlist => Category::Watchlists,
             Self::ChartTemplate | Self::DrawingTemplate | Self::EditorTheme => Category::Templates,
             Self::Script => Category::Scripts,
-            Self::Alert => Category::Alerts,
+            Self::Alert | Self::ScriptAlert => Category::Alerts,
             Self::Portfolio | Self::PortfolioTransaction => Category::Portfolios,
             Self::PaperAccount => Category::PaperTrading,
             Self::Setting => Category::Preferences,
@@ -156,6 +161,7 @@ impl EntityKind {
             | Self::DrawingTemplate
             | Self::EditorTheme
             | Self::Alert
+            | Self::ScriptAlert
             | Self::Portfolio
             | Self::PortfolioTransaction
             | Self::Setting => Merge::LastWriterWins,
@@ -209,9 +215,7 @@ pub fn table_policy(table: &str) -> TablePolicy {
         "webhook_endpoint" => TablePolicy::Local(
             "plaintext URL templates; secrets are Keychain-only and do not travel",
         ),
-        "pine_alert_subscription" => {
-            TablePolicy::Local("binds device-local chart and instance ids")
-        }
+        "pine_alert_subscription" => TablePolicy::Synced(EntityKind::ScriptAlert),
         "mcp_client" => {
             TablePolicy::Local("security state; a verifier must not grant access elsewhere")
         }

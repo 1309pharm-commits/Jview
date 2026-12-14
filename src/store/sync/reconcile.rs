@@ -31,6 +31,7 @@ impl Store {
             EntityKind::DrawingTemplate,
             EntityKind::EditorTheme,
             EntityKind::Alert,
+            EntityKind::ScriptAlert,
             EntityKind::Portfolio,
             EntityKind::PortfolioTransaction,
             EntityKind::PaperAccount,
