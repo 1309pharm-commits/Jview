@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "new",
+    "rank": 7,
+    "text": {
+      "en": "Indicator alerts now sync between your devices: the script, its inputs, the market and timeframes, and any edit to them. An alert that arrives from another device starts paused with no webhooks, so it notifies only from the device you switch it on on.",
+      "de": "Indikator-Alarme werden jetzt zwischen deinen Geräten synchronisiert: das Skript, seine Eingaben, der Markt und die Zeiteinheiten sowie jede Änderung daran. Ein Alarm von einem anderen Gerät kommt pausiert und ohne Webhooks an, damit er nur auf dem Gerät meldet, auf dem du ihn einschaltest.",
+      "es": "Las alertas de indicadores ahora se sincronizan entre tus dispositivos: el script, sus entradas, el mercado y las temporalidades, y cualquier cambio en ellos. Una alerta que llega de otro dispositivo empieza en pausa y sin webhooks, así solo avisa desde el dispositivo donde la actives.",
+      "hi": "इंडिकेटर अलर्ट अब आपके डिवाइसों के बीच सिंक होते हैं: स्क्रिप्ट, उसके इनपुट, बाज़ार और टाइमफ़्रेम, और उनमें हर बदलाव। किसी दूसरे डिवाइस से आया अलर्ट रुका हुआ और बिना वेबहुक के आता है, ताकि वह सिर्फ़ उसी डिवाइस से सूचना दे जिस पर आप उसे चालू करते हैं।",
+      "ru": "Оповещения индикаторов теперь синхронизируются между устройствами: скрипт, его параметры, рынок и таймфреймы, а также любые их изменения. Оповещение с другого устройства приходит приостановленным и без вебхуков, чтобы оно срабатывало только на том устройстве, где вы его включите.",
+      "zh": "指标警报现在会在你的设备之间同步：脚本、输入参数、市场和时间周期，以及对它们的任何修改。从其他设备同步来的警报会处于暂停状态且没有 Webhook，因此只会在你开启它的设备上发出通知。"
+    }
+  }
+]

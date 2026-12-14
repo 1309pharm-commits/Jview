@@ -206,6 +206,11 @@ impl Store {
                 pick("editor_theme", sync_id, by_id("editor_theme", sync_id)?)
             }
             EntityKind::Alert => pick("price_alert", sync_id, by_id("price_alert", sync_id)?),
+            EntityKind::ScriptAlert => pick(
+                "pine_alert_subscription",
+                sync_id,
+                by_id("pine_alert_subscription", sync_id)?,
+            ),
             EntityKind::Setting => {
                 let value: Option<String> = self
                     .connection

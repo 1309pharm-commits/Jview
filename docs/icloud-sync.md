@@ -41,8 +41,7 @@ against SQLite, and every sync problem leaves the app fully usable.
 | Preferences | `appTheme`, `drawing.defaults`, `drawing.prefs`, `drawing.favorites` (the starred drawing tools and cursors, in the order starred; an older build keeps the cursors' names it does not know), `snapshot.prefs` (which provider is on, each provider's non-secret settings merged per provider, scale, include-trading only), `editor.prefs` (which editor theme, the editor font, size and line height), `indicatorPicker.favorites`, `timeframePicker.pinned` (the custom timeframes pinned in the picker), `chart.defaultTemplate` (the id of the chart template new charts start from; a Mac that does not have that template yet starts them from the app's look until it arrives) | |
 
 Never synced: market and icon caches, portfolio valuation history, which paper account or
-portfolio is selected, live paper quotes, webhook endpoints and their Keychain secrets, API keys, **live trading** (broker credentials, orders sent and not yet confirmed, and how to trade: a Mac must never act on another Mac's live orders, and a trading credential never leaves the Mac it was entered on), MCP clients/tokens/port and the MCP activity log, Pine alert subscriptions
-(they bind device-local chart ids), the open tabs and windows, alert runtime state and history,
+portfolio is selected, live paper quotes, webhook endpoints and their Keychain secrets, API keys, **live trading** (broker credentials, orders sent and not yet confirmed, and how to trade: a Mac must never act on another Mac's live orders, and a trading credential never leaves the Mac it was entered on), MCP clients/tokens/port and the MCP activity log, the open tabs and windows, alert runtime state and history,
 snapshot consent and the snapshot providers' API keys and tokens, `content.prefs` (whether a Post card may fetch a preview from X), `drawing.favoritesBar` (where the favorite tools' bar sits and whether it is hidden: it suits one screen), `chart.timezone` and `chart.dateTime` (the chart time zone and how charts write dates and times), `chart.keptTimeframes` (this Mac's record of unlinked chart timeframes, against older builds), `indicatorPicker.recents` (what was used last on this computer), `indicatorPicker.chartSection` and `indicatorPicker.editorSection` (the sidebar section each picker was left on), and `setup.seen` (which [Setup Assistant](setup-assistant.md) steps were shown on this Mac: a key or an account belongs to one computer). Every document table and `setting` key is classified in
 `src/sync/record/policy.rs`, and a test fails when one is added without a decision; unclassified means
 local.
@@ -398,6 +397,15 @@ notifies from one Mac; the Alerts window offers *Watch on This Mac* / *Stop Watc
 Switching it on re-baselines it so it cannot fire from a stale comparison. Webhook endpoints do
 not sync, so a synced alert's endpoint ids simply have no target on another Mac.
 
+Script (indicator) alerts sync too, as `scriptalert.<id>`: the script's source and inputs, the
+market, timeframe, frequency, muted calls, note and timeframe group
+(`SCRIPT_ALERT_DEFINITION_FIELDS`). The chart one is armed on (`workspace_id`, `chart_id`,
+`instance_id`), whether it is switched on (`state`) and its webhooks stay on each device and are
+kept when the definition changes elsewhere. One that arrives new runs on a hidden feed of its own
+market and timeframe (`FEEDS_WORKSPACE`), needing no chart, and starts **Paused** with no webhooks:
+switch it on, and choose its webhooks, on the device that should notify. The app's runner keeps
+its own list, so the sync host reloads it after a batch touches `pine_alert_subscription`.
+
 When two Macs upload before either has fetched, the cloud refuses the second upload. For
 watchlists, settings, layouts, scripts and paper accounts that refusal is not resolved by saving the
 newer edit over the other: the cloud's version goes to the same merge as a fetched one, the edit
@@ -626,7 +634,7 @@ It is on `main` too.
 * No device list, and Macs do not tell each other their names: a conflict copy made from another
   Mac's version says "another Mac", not which one. `sync_device` exists but nothing writes to it, so
   it is a reserved table, not a feature; naming Macs needs a record that carries each Mac's name.
-* Webhook endpoints and Pine alert subscriptions are excluded by design.
+* Webhook endpoints are excluded by design; a script alert's chart, switch and webhooks stay on each device.
 * A paper account over the limit above (about 5,000 fills) does not sync yet. Two Macs acting on one account within a sync
   interval produce a paused copy rather than a merge. A Mac that made its own default paper account
   and had *used* it (an order, a changed balance) before joining keeps it next to the synced ones;

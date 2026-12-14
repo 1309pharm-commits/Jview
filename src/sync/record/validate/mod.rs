@@ -169,6 +169,17 @@ fn check(record: &SyncRecord, value: &Value) -> Result<(), String> {
             let object = object(value)?;
             id_matches_number(object, id, kind)
         }
+        EntityKind::ScriptAlert => {
+            let object = object(value)?;
+            id_matches_number(object, id, kind)?;
+            for field in ["symbol_key", "timeframe", "source"] {
+                object
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .ok_or("script alert is missing what it runs")?;
+            }
+            Ok(())
+        }
         EntityKind::Portfolio => {
             let object = object(value)?;
             id_matches_number(object, id, kind)?;
