@@ -371,7 +371,7 @@ fn a_script_alert_syncs_its_definition_without_this_devices_use_of_it() {
         "timeframe": "5m",
         "source_hash": "h",
         "note": "",
-        "state": "Active",
+        "state": "active",
         "created_at_ms": 1,
         "webhook_endpoint_ids": [4],
         "group": 1_765_000_000_000_000_000_u64
@@ -395,7 +395,7 @@ fn a_script_alert_syncs_its_definition_without_this_devices_use_of_it() {
 
     let mut elsewhere = row.clone();
     elsewhere["workspace_id"] = json!(12);
-    elsewhere["state"] = json!("Paused");
+    elsewhere["state"] = json!("paused");
     elsewhere["webhook_endpoint_ids"] = json!([]);
     let other = project_row("pine_alert_subscription", id, &elsewhere.to_string());
     assert_eq!(other[0].hash, projected[0].hash);

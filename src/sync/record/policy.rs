@@ -314,6 +314,7 @@ mod tests {
                 "watchlist",
                 "portfolio",
                 "price_alert",
+                "pine_alert_subscription",
                 "drawing_asset",
                 "synced_drawing"
             ]

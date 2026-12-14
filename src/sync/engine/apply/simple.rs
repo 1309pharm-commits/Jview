@@ -243,7 +243,7 @@ mod tests {
             "timeframe": "15m",
             "source_hash": "h1",
             "note": "",
-            "state": "Active",
+            "state": "active",
             "created_at_ms": 1,
             "webhook_endpoint_ids": [4]
         });
