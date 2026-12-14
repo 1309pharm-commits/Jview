@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "fixed",
+    "rank": 8,
+    "text": {
+      "en": "The app no longer closes when the phone runs short of graphics memory: it lets go of the market logos it has loaded, which load again where they are shown. A phone also releases them each time the app comes back to the front.",
+      "de": "Die App schließt sich nicht mehr, wenn dem Telefon der Grafikspeicher ausgeht: Sie gibt die geladenen Markt-Logos frei, die dort, wo sie angezeigt werden, neu geladen werden. Ein Telefon gibt sie außerdem jedes Mal frei, wenn die App wieder in den Vordergrund kommt.",
+      "es": "La app ya no se cierra cuando al teléfono le falta memoria gráfica: libera los logotipos de mercados que ha cargado, que se vuelven a cargar donde se muestran. Un teléfono también los libera cada vez que la app vuelve al primer plano.",
+      "hi": "फ़ोन की ग्राफ़िक्स मेमोरी कम पड़ने पर ऐप अब बंद नहीं होता: वह लोड किए गए बाज़ार लोगो छोड़ देता है, जो जहाँ दिखते हैं वहाँ फिर से लोड हो जाते हैं। ऐप के हर बार सामने आने पर फ़ोन भी उन्हें छोड़ देता है।",
+      "ru": "Приложение больше не закрывается, когда телефону не хватает видеопамяти: оно освобождает загруженные логотипы рынков, и они загружаются заново там, где видны. Телефон также освобождает их каждый раз, когда приложение возвращается на передний план.",
+      "zh": "手机图形内存不足时应用不再关闭：它会释放已加载的市场图标，图标会在显示的位置重新加载。每次应用回到前台时，手机也会释放这些图标。"
+    }
+  }
+]
