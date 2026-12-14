@@ -479,7 +479,11 @@ impl DataSource {
             && let Some(listing) = crate::market::yahoo_listing::find(symbol)
         {
             return match listing.region {
-                Region::Europe | Region::Korea => Grid::WeekdayUtc,
+                Region::Europe
+                | Region::Korea
+                | Region::Japan
+                | Region::China
+                | Region::Britain => Grid::WeekdayUtc,
                 Region::Canada => Grid::Toronto,
             };
         }

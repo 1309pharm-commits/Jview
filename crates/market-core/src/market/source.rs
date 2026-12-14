@@ -208,7 +208,7 @@ impl DataSource {
     /// for silver and copper, one for index CFDs. `None` for every other market, whose price
     /// is written by its size.
     pub fn quoted_decimals(self, symbol: &str) -> Option<u8> {
-        if self.index(symbol).is_some() {
+        if self.index(symbol).is_some() || self.is_index_abroad(symbol) {
             return Some(index::DECIMALS);
         }
         if self
@@ -321,9 +321,17 @@ impl DataSource {
     /// Oanda or Tiingo quotes on one, or a crypto market-cap index.
     pub fn is_index(self, symbol: &str) -> bool {
         self.index(symbol).is_some()
+            || self.is_index_abroad(symbol)
             || self.crypto_cap(symbol).is_some()
             || self.biquote_class(symbol) == Some(biquote::Class::Index)
             || self.is_index_cfd(symbol)
+    }
+
+    /// Whether `symbol` is one of Yahoo's indices of a market outside the US (`^KS11`,
+    /// [`yahoo_listing::INDICES`](crate::market::yahoo_listing::INDICES)).
+    fn is_index_abroad(self, symbol: &str) -> bool {
+        self == Self::Yahoo
+            && crate::market::yahoo_listing::find(symbol).is_some_and(|listing| listing.index)
     }
 
     /// Index CFDs are named for their index and its number (`US500`, `JPN225`), but for the few
@@ -399,6 +407,7 @@ impl DataSource {
     pub fn is_stock(self, symbol: &str) -> bool {
         self.trades_us_session()
             && self.index(symbol).is_none()
+            && !self.is_index_abroad(symbol)
             && self.contract(symbol).is_none()
             && self.option(symbol).is_none()
     }
@@ -420,6 +429,7 @@ impl DataSource {
     pub fn syminfo_kind(self, symbol: &str) -> &'static str {
         let class = self.biquote_class(symbol);
         if self.index(symbol).is_some()
+            || self.is_index_abroad(symbol)
             || self.crypto_cap(symbol).is_some()
             || class == Some(biquote::Class::Index)
         {
@@ -730,6 +740,20 @@ mod tests {
         // A currency pair an exchange trades is its market, not a forex one: TradingView's
         // `BITSTAMP:EURUSD` reads `crypto` and is listed under Crypto (checked 2026-12-07).
         assert_eq!(DataSource::Bitstamp.syminfo_kind("EURUSD"), "crypto");
+    }
+
+    #[test]
+    fn an_index_abroad_is_an_index_in_its_own_currency() {
+        let yahoo = DataSource::Yahoo;
+        for (symbol, currency) in [("^KS11", "KRW"), ("^N225", "JPY"), ("^FTSE", "GBP")] {
+            assert!(yahoo.is_index(symbol), "{symbol}");
+            assert!(!yahoo.is_stock(symbol), "{symbol}");
+            assert_eq!(yahoo.syminfo_kind(symbol), "index", "{symbol}");
+            assert_eq!(yahoo.quoted_decimals(symbol), Some(2), "{symbol}");
+            assert_eq!(yahoo.price_currency(symbol), currency, "{symbol}");
+        }
+        // A share on the same exchange stays a stock.
+        assert!(yahoo.is_stock("005930.KS"));
     }
 
     #[test]

@@ -41,7 +41,7 @@ pub fn indices() -> Vec<HomeMarket> {
 
 /// The dollar against the won, the card's headline.
 pub fn won() -> HomeMarket {
-    yahoo("KRW=X", tr!("USD to KRW"), "USDKRW")
+    yahoo("USDKRW=X", tr!("USD to KRW"), "USDKRW")
 }
 
 /// Commodities under the exchange rate.
