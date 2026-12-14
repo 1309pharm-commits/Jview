@@ -191,6 +191,9 @@ fn run_gui_inner(
                     refused.store(true, std::sync::atomic::Ordering::Relaxed);
                     return Err("only a software renderer on these backends".into());
                 }
+                if let Some(state) = &creation.wgpu_render_state {
+                    graphics::memory::watch(&state.device);
+                }
                 ready.store(true, std::sync::atomic::Ordering::Relaxed);
                 Ok(Box::new(DegenViewApp::new(creation, store, sync)))
             }),

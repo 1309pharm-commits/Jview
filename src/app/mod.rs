@@ -563,7 +563,7 @@ impl eframe::App for DegenViewApp {
     /// Android reports the content rectangle of its window (`AndroidApp::content_rect`); every
     /// other platform leaves the insets empty, so the desktop's root viewport is unchanged.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        let _ = ctx;
+        crate::graphics::memory::relieve(ctx, raw_input);
         if let Some(insets) = crate::safe_area::insets() {
             raw_input.safe_area_insets = Some(insets);
         }

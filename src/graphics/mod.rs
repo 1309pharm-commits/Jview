@@ -19,6 +19,7 @@
 //! try each backend by hand. Deleting `graphics.json` starts the list over.
 
 mod ladder;
+pub mod memory;
 mod persist;
 pub mod prefs;
 mod presentation;
