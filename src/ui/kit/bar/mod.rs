@@ -89,12 +89,19 @@ pub struct Button<A, M> {
     pub optional: bool,
     pub weight: f32,
     pub min_width: f32,
+    /// The widest its label and suffix may be; longer ones end in an ellipsis.
+    pub label_max_width: f32,
     /// The popup the button owns; the caller draws it.
     pub menu: Option<M>,
     pub action: Option<A>,
 }
 
 impl<A, M> Button<A, M> {
+    /// Whether this is the button made as `Button::new(name, …)`.
+    pub fn is(&self, name: &str) -> bool {
+        self.id == Id::unique(name)
+    }
+
     /// `id` names the button within its bar; the bar's own id scopes it.
     pub fn new(id: impl std::hash::Hash + std::fmt::Debug, tip: impl Into<String>) -> Self {
         Self {
@@ -115,6 +122,7 @@ impl<A, M> Button<A, M> {
             optional: false,
             weight: MEDIUM,
             min_width: 0.0,
+            label_max_width: NAME_MAX_WIDTH,
             menu: None,
             action: None,
         }
@@ -233,7 +241,7 @@ fn measure<'a, A, M>(ui: &Ui, items: &'a [Item<A, M>], labels: bool) -> Vec<Slot
                             text_size,
                             weight,
                             Color32::PLACEHOLDER,
-                            NAME_MAX_WIDTH,
+                            button.label_max_width,
                         )
                     })
                 };
@@ -365,8 +373,26 @@ fn lay_out<'a, A, M>(
             break;
         };
         runs.left.remove(last);
+        tidy_separators(&mut runs.left);
     }
     runs
+}
+
+/// Without the separators a dropped button leaves at the run's end or beside another one: they
+/// part nothing, and take the room the bar is short of.
+fn tidy_separators<A, M>(slots: &mut Vec<Slot<'_, A, M>>) {
+    let mut previous_parts = false;
+    slots.retain(|slot| {
+        let separator = matches!(slot, Slot::Separator);
+        let keep = !separator || previous_parts;
+        if keep {
+            previous_parts = !separator;
+        }
+        keep
+    });
+    while matches!(slots.last(), Some(Slot::Separator)) {
+        slots.pop();
+    }
 }
 
 /// One button as laid out: where it starts and ends along the bar (down the column), what a click

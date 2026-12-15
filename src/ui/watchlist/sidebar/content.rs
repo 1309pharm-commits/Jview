@@ -134,6 +134,14 @@ pub(super) fn content(
                         let shows_more =
                             response.hovered() || more.hovered() || open || handle.is_some();
                         if let Some(handle) = handle {
+                            // One opaque plate under both buttons, so the row's values do not
+                            // show through between them (the picked row's figures are in the
+                            // detail panel under the list).
+                            ui.painter().rect_filled(
+                                more_rect.union(handle).expand2(Vec2::new(4.0, 0.0)),
+                                6.0,
+                                theme::chrome(),
+                            );
                             let grip = ui.interact(
                                 handle,
                                 Id::unique(("watchlist-row-handle", item.id)),
