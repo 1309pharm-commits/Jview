@@ -353,7 +353,7 @@ const NARROW: f32 = 720.0;
 
 /// Buttons a narrow bar lets go of, the last first, before the layout button would fall off its
 /// right: they have other ways in on a phone (the chart's own gestures and menus).
-const SPARED_WHEN_NARROW: [&str; 4] = ["compare", "replay", "undo", "redo"];
+const SPARED_WHEN_NARROW: [&str; 6] = ["compare", "chart-type", "replay", "alert", "undo", "redo"];
 
 /// The bar's two runs for a window `width` wide. A phone has room for one thing on the right, and
 /// the layout is what it cannot do without: it names the layout shown, and is how a layout saved,
