@@ -373,8 +373,26 @@ fn lay_out<'a, A, M>(
             break;
         };
         runs.left.remove(last);
+        tidy_separators(&mut runs.left);
     }
     runs
+}
+
+/// Without the separators a dropped button leaves at the run's end or beside another one: they
+/// part nothing, and take the room the bar is short of.
+fn tidy_separators<A, M>(slots: &mut Vec<Slot<'_, A, M>>) {
+    let mut previous_parts = false;
+    slots.retain(|slot| {
+        let separator = matches!(slot, Slot::Separator);
+        let keep = !separator || previous_parts;
+        if keep {
+            previous_parts = !separator;
+        }
+        keep
+    });
+    while matches!(slots.last(), Some(Slot::Separator)) {
+        slots.pop();
+    }
 }
 
 /// One button as laid out: where it starts and ends along the bar (down the column), what a click
