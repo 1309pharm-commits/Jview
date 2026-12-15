@@ -351,6 +351,9 @@ fn left_items(input: &ToolbarInput) -> Vec<Item> {
 /// Narrower than this, the bar keeps only the layout button on its right.
 const NARROW: f32 = 720.0;
 
+/// The widest a phone's layout button names its layout.
+const NARROW_LAYOUT_NAME: f32 = 80.0;
+
 /// Buttons a narrow bar lets go of, the last first, before the layout button would fall off its
 /// right: they have other ways in on a phone (the chart's own gestures and menus).
 const SPARED_WHEN_NARROW: [&str; 6] = ["compare", "chart-type", "replay", "alert", "undo", "redo"];
@@ -364,6 +367,11 @@ fn items(input: &ToolbarInput, width: f32) -> (Vec<Item>, Vec<Item>) {
     let mut right = right_items(input);
     if width < NARROW {
         right.truncate(1);
+        if let Some(Item::Button(layout)) = right.first_mut() {
+            // The name, shortened; whether it is saved is in its menu and tooltip.
+            layout.suffix = None;
+            layout.label_max_width = NARROW_LAYOUT_NAME;
+        }
         for item in &mut left {
             if let Item::Button(button) = item
                 && SPARED_WHEN_NARROW.iter().any(|name| button.is(name))

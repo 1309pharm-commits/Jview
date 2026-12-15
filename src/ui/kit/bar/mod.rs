@@ -89,6 +89,8 @@ pub struct Button<A, M> {
     pub optional: bool,
     pub weight: f32,
     pub min_width: f32,
+    /// The widest its label and suffix may be; longer ones end in an ellipsis.
+    pub label_max_width: f32,
     /// The popup the button owns; the caller draws it.
     pub menu: Option<M>,
     pub action: Option<A>,
@@ -120,6 +122,7 @@ impl<A, M> Button<A, M> {
             optional: false,
             weight: MEDIUM,
             min_width: 0.0,
+            label_max_width: NAME_MAX_WIDTH,
             menu: None,
             action: None,
         }
@@ -238,7 +241,7 @@ fn measure<'a, A, M>(ui: &Ui, items: &'a [Item<A, M>], labels: bool) -> Vec<Slot
                             text_size,
                             weight,
                             Color32::PLACEHOLDER,
-                            NAME_MAX_WIDTH,
+                            button.label_max_width,
                         )
                     })
                 };
