@@ -1244,19 +1244,28 @@ mod tests {
     fn a_phone_keeps_the_layout_button() {
         let layouts = Vec::new();
         let input = input(&layouts, true);
-        for width in [360.0, 412.0, 600.0] {
+        let mut missing = Vec::new();
+        for width in [360.0, 390.0, 412.0, 600.0] {
             let ctx = egui::Context::default();
             let mut menus = Vec::new();
+            let mut extents = Vec::new();
             run(&ctx, screen(width), |ui| {
                 let (left, right) = items(&input, width);
                 let (_, buttons) = bar::geometry(ui, &left, &right, width);
+                extents = buttons
+                    .iter()
+                    .map(|button| (button.from as i32, button.to as i32))
+                    .collect();
                 menus = buttons
                     .into_iter()
                     .filter_map(|button| button.menu)
                     .collect();
             });
-            assert!(menus.contains(&Menu::Layout), "no layout button at {width}");
+            if !menus.contains(&Menu::Layout) {
+                missing.push((width, extents));
+            }
         }
+        assert!(missing.is_empty(), "no layout button: {missing:?}");
     }
 
     /// The grid menu is the only way to the link switches.
