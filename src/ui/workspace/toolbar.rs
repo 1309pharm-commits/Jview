@@ -159,16 +159,10 @@ type Item = bar::Item<ToolbarAction, Menu>;
 type Button = bar::Button<ToolbarAction, Menu>;
 
 pub fn show(ui: &mut Ui, input: &ToolbarInput) -> Vec<ToolbarAction> {
-    let mut right = right_items(input);
-    if ui.max_rect().width() < NARROW {
-        // A phone has room for one thing on the right, and the layout is what it cannot do
-        // without: it is how a layout saved, and synced, on another device is opened here. The
-        // panel switches and studio buttons are for a desktop window.
-        right.truncate(1);
-    }
+    let (left, right) = items(input, ui.max_rect().width());
     bar::show(
         ui,
-        &left_items(input),
+        &left,
         &right,
         |ui, menu, response, actions| match menu {
             Menu::ChartType => {
@@ -356,6 +350,30 @@ fn left_items(input: &ToolbarInput) -> Vec<Item> {
 
 /// Narrower than this, the bar keeps only the layout button on its right.
 const NARROW: f32 = 720.0;
+
+/// Buttons a narrow bar lets go of, the last first, before the layout button would fall off its
+/// right: they have other ways in on a phone (the chart's own gestures and menus).
+const SPARED_WHEN_NARROW: [&str; 4] = ["compare", "replay", "undo", "redo"];
+
+/// The bar's two runs for a window `width` wide. A phone has room for one thing on the right, and
+/// the layout is what it cannot do without: it names the layout shown, and is how a layout saved,
+/// and synced, on another device is opened here. So the panel switches and studio buttons go, and
+/// the left run's less needed buttons give way to it before it would.
+fn items(input: &ToolbarInput, width: f32) -> (Vec<Item>, Vec<Item>) {
+    let mut left = left_items(input);
+    let mut right = right_items(input);
+    if width < NARROW {
+        right.truncate(1);
+        for item in &mut left {
+            if let Item::Button(button) = item
+                && SPARED_WHEN_NARROW.iter().any(|name| button.is(name))
+            {
+                button.optional = true;
+            }
+        }
+    }
+    (left, right)
+}
 
 /// In display order, left to right; the layout button first.
 fn right_items(input: &ToolbarInput) -> Vec<Item> {
@@ -1218,6 +1236,26 @@ mod tests {
                 egui::Popup::is_any_open(&ctx),
                 "the click opened it at {width}"
             );
+        }
+    }
+
+    /// A phone shows which layout is open, and opens another, from the layout button.
+    #[test]
+    fn a_phone_keeps_the_layout_button() {
+        let layouts = Vec::new();
+        let input = input(&layouts, true);
+        for width in [360.0, 412.0, 600.0] {
+            let ctx = egui::Context::default();
+            let mut menus = Vec::new();
+            run(&ctx, screen(width), |ui| {
+                let (left, right) = items(&input, width);
+                let (_, buttons) = bar::geometry(ui, &left, &right, width);
+                menus = buttons
+                    .into_iter()
+                    .filter_map(|button| button.menu)
+                    .collect();
+            });
+            assert!(menus.contains(&Menu::Layout), "no layout button at {width}");
         }
     }
 

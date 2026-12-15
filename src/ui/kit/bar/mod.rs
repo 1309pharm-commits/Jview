@@ -95,6 +95,11 @@ pub struct Button<A, M> {
 }
 
 impl<A, M> Button<A, M> {
+    /// Whether this is the button made as `Button::new(name, …)`.
+    pub fn is(&self, name: &str) -> bool {
+        self.id == Id::unique(name)
+    }
+
     /// `id` names the button within its bar; the bar's own id scopes it.
     pub fn new(id: impl std::hash::Hash + std::fmt::Debug, tip: impl Into<String>) -> Self {
         Self {
