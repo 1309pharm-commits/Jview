@@ -25599,3 +25599,120 @@ msgstr "Золото"
 #: src/model/home.rs
 msgid "Copper"
 msgstr "Медь"
+
+msgid "A Cloudflare Access service token made for reading the dashboard. The PC uploader's key is never needed here."
+msgstr "Сервисный токен Cloudflare Access, созданный для чтения панели. Ключ загрузчика с ПК здесь никогда не нужен."
+
+msgid "Access client ID"
+msgstr "ID клиента Access"
+
+msgid "Access client secret"
+msgstr "Секрет клиента Access"
+
+msgid "Access refused: check the service token"
+msgstr "Доступ запрещён: проверьте сервисный токен"
+
+msgid "Connect the Labor Office"
+msgstr "Подключить бюро найма"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Delayed: zones hidden · last built {time}"
+msgstr "Задержка: зоны скрыты · последнее построение {time}"
+
+msgid "Delayed: zones hidden · last built {time} · {error}"
+msgstr "Задержка: зоны скрыты · последнее построение {time} · {error}"
+
+msgid "Enter the client ID"
+msgstr "Введите ID клиента"
+
+msgid "Labor Office"
+msgstr "Бюро найма"
+
+msgid "Left empty, the saved secret is kept."
+msgstr "Если оставить пустым, сохранённый секрет останется."
+
+msgid "Live · built {time} · {seconds} s ago"
+msgstr "В реальном времени · построено {time} · {seconds} с назад"
+
+msgid "Office"
+msgstr "Бюро"
+
+msgid "Office address"
+msgstr "Адрес бюро"
+
+msgid "Office zones are hidden before their time in a replay"
+msgstr "В повторе зоны бюро скрыты до момента их появления"
+
+msgid "Offline ({reason})"
+msgstr "Нет связи ({reason})"
+
+msgid "Only an https:// address is accepted"
+msgstr "Принимается только адрес https://"
+
+msgid "Open {symbol} on a chart"
+msgstr "Открыть {symbol} на графике"
+
+msgid "Retrying · last built {time} · {error}"
+msgstr "Повтор · последнее построение {time} · {error}"
+
+msgid "The answer is not the office's dashboard"
+msgstr "Ответ не является панелью бюро"
+
+msgid "The office answered HTTP {status}"
+msgstr "Бюро ответило HTTP {status}"
+
+msgid "Waiting for the office's first answer"
+msgstr "Ожидание первого ответа бюро"
+
+msgid "Zones hidden: the dashboard is out of date"
+msgstr "Зоны скрыты: панель устарела"
+
+msgid "answer out of contract: not shown"
+msgstr "ответ вне контракта: не показан"
+
+msgid "common zone"
+msgstr "общая зона"
+
+msgid "computed on another product ({product}): not drawn on the futures chart"
+msgstr "рассчитано по другому продукту ({product}): не рисуется на графике фьючерса"
+
+msgid "overlaps the other engine"
+msgstr "пересекается с другим движком"
+
+msgid "price inside"
+msgstr "цена внутри"
+
+msgid "unavailable ({code})"
+msgstr "недоступно ({code})"
+
+msgid "v1 and v2 zones overlap"
+msgstr "зоны v1 и v2 пересекаются"
+
+msgid "v1 zones on charts"
+msgstr "Зоны v1 на графиках"
+
+msgid "v2 zones on charts"
+msgstr "Зоны v2 на графиках"
+
+msgid "waiting for the office"
+msgstr "ожидание бюро"
+
+msgid "{engine} {side} {grade} · {low}–{high}"
+msgstr "{engine} {side} {grade} · {low}–{high}"
+
+msgid "{engine} {side} {grade} · {low}–{high} · common"
+msgstr "{engine} {side} {grade} · {low}–{high} · общая"
+
+msgid "{engine} · LONG {long} · SHORT {short}"
+msgstr "{engine} · LONG {long} · SHORT {short}"
+
+msgid "{engine} · {reason}"
+msgstr "{engine} · {reason}"
+
+msgid "{percent}% away"
+msgstr "{percent}% до зоны"
+
+msgid "{symbol} · Binance USD-M perpetual"
+msgstr "{symbol} · бессрочный USD-M Binance"

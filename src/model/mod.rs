@@ -15,6 +15,7 @@ pub mod ids;
 pub mod indicators;
 pub mod labels;
 pub mod mcp;
+pub mod office;
 pub mod overlay;
 pub mod paper;
 pub mod pattern;

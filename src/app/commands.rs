@@ -206,6 +206,7 @@ impl DegenViewApp {
                 AppAction::OpenWatchlistInNewTab(item) => self.add_watchlist_tab(item, ctx),
                 AppAction::OpenFromHome(item) => self.open_from_home(item, ctx),
                 AppAction::OpenHome => self.open_home(ctx),
+                AppAction::OpenOffice => self.open_office(ctx),
                 AppAction::AddPineScript {
                     script_id,
                     name,

@@ -12,6 +12,7 @@ pub(super) enum PersistedSpecialTabKind {
     Portfolio,
     Pine,
     Home,
+    Office,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -190,6 +191,10 @@ fn persisted_session(tabs: &TabState) -> Result<PersistedSession, String> {
                 TabContent::Home(home) => PersistedTab::Special(PersistedSpecialTab {
                     id: home.id(),
                     kind: PersistedSpecialTabKind::Home,
+                }),
+                TabContent::Office(office) => PersistedTab::Special(PersistedSpecialTab {
+                    id: office.id(),
+                    kind: PersistedSpecialTabKind::Office,
                 }),
             })
         })

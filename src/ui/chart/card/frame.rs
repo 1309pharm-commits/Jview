@@ -576,6 +576,21 @@ impl ChartCard {
             chart::price_scale::reference_from(shown[0].close),
         );
         self.paint_overlay_lines(&clipped, &overlay_frame, view, &x_for);
+        // The Labor Office's zones: over the grid, under the bars they are read against.
+        self.paint_office_zones(
+            &main_painter,
+            &super::office_zones::ZoneFrame {
+                plot,
+                bars,
+                start: view.start,
+                x_for_index: &x_for_index,
+                slot_width,
+                scale,
+            },
+            data.symbol,
+            data.source,
+            decor.replay_active,
+        );
         if line && self.series.is_empty() {
             self.draw_line(&clipped, shown, &x_for, scale, colors);
         } else if line {

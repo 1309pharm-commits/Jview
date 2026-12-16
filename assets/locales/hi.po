@@ -23957,3 +23957,120 @@ msgstr "सोना"
 #: src/model/home.rs
 msgid "Copper"
 msgstr "तांबा"
+
+msgid "A Cloudflare Access service token made for reading the dashboard. The PC uploader's key is never needed here."
+msgstr "डैशबोर्ड पढ़ने के लिए बनाया गया Cloudflare Access सर्विस टोकन। PC अपलोडर की कुंजी की यहाँ कभी ज़रूरत नहीं होती।"
+
+msgid "Access client ID"
+msgstr "Access क्लाइंट ID"
+
+msgid "Access client secret"
+msgstr "Access क्लाइंट सीक्रेट"
+
+msgid "Access refused: check the service token"
+msgstr "पहुँच अस्वीकृत: सर्विस टोकन जाँचें"
+
+msgid "Connect the Labor Office"
+msgstr "श्रम कार्यालय कनेक्ट करें"
+
+msgid "Connection"
+msgstr "कनेक्शन"
+
+msgid "Delayed: zones hidden · last built {time}"
+msgstr "विलंबित: ज़ोन छिपे हैं · अंतिम बार बना {time}"
+
+msgid "Delayed: zones hidden · last built {time} · {error}"
+msgstr "विलंबित: ज़ोन छिपे हैं · अंतिम बार बना {time} · {error}"
+
+msgid "Enter the client ID"
+msgstr "क्लाइंट ID दर्ज करें"
+
+msgid "Labor Office"
+msgstr "श्रम कार्यालय"
+
+msgid "Left empty, the saved secret is kept."
+msgstr "खाली छोड़ने पर सहेजा गया सीक्रेट बना रहता है।"
+
+msgid "Live · built {time} · {seconds} s ago"
+msgstr "लाइव · बना {time} · {seconds} से. पहले"
+
+msgid "Office"
+msgstr "कार्यालय"
+
+msgid "Office address"
+msgstr "कार्यालय का पता"
+
+msgid "Office zones are hidden before their time in a replay"
+msgstr "रीप्ले में कार्यालय के ज़ोन अपने समय से पहले छिपे रहते हैं"
+
+msgid "Offline ({reason})"
+msgstr "ऑफ़लाइन ({reason})"
+
+msgid "Only an https:// address is accepted"
+msgstr "केवल https:// पता स्वीकार किया जाता है"
+
+msgid "Open {symbol} on a chart"
+msgstr "{symbol} को चार्ट पर खोलें"
+
+msgid "Retrying · last built {time} · {error}"
+msgstr "फिर से प्रयास · अंतिम बार बना {time} · {error}"
+
+msgid "The answer is not the office's dashboard"
+msgstr "उत्तर कार्यालय का डैशबोर्ड नहीं है"
+
+msgid "The office answered HTTP {status}"
+msgstr "कार्यालय ने HTTP {status} लौटाया"
+
+msgid "Waiting for the office's first answer"
+msgstr "कार्यालय के पहले उत्तर की प्रतीक्षा"
+
+msgid "Zones hidden: the dashboard is out of date"
+msgstr "ज़ोन छिपे हैं: डैशबोर्ड पुराना है"
+
+msgid "answer out of contract: not shown"
+msgstr "अनुबंध से बाहर उत्तर: नहीं दिखाया गया"
+
+msgid "common zone"
+msgstr "साझा ज़ोन"
+
+msgid "computed on another product ({product}): not drawn on the futures chart"
+msgstr "दूसरे उत्पाद पर गणना की गई ({product}): फ़्यूचर्स चार्ट पर नहीं दिखाया जाता"
+
+msgid "overlaps the other engine"
+msgstr "दूसरे इंजन से ओवरलैप करता है"
+
+msgid "price inside"
+msgstr "कीमत अंदर"
+
+msgid "unavailable ({code})"
+msgstr "उपलब्ध नहीं ({code})"
+
+msgid "v1 and v2 zones overlap"
+msgstr "v1 और v2 ज़ोन ओवरलैप करते हैं"
+
+msgid "v1 zones on charts"
+msgstr "चार्ट पर v1 ज़ोन"
+
+msgid "v2 zones on charts"
+msgstr "चार्ट पर v2 ज़ोन"
+
+msgid "waiting for the office"
+msgstr "कार्यालय की प्रतीक्षा"
+
+msgid "{engine} {side} {grade} · {low}–{high}"
+msgstr "{engine} {side} {grade} · {low}–{high}"
+
+msgid "{engine} {side} {grade} · {low}–{high} · common"
+msgstr "{engine} {side} {grade} · {low}–{high} · साझा"
+
+msgid "{engine} · LONG {long} · SHORT {short}"
+msgstr "{engine} · LONG {long} · SHORT {short}"
+
+msgid "{engine} · {reason}"
+msgstr "{engine} · {reason}"
+
+msgid "{percent}% away"
+msgstr "{percent}% दूर"
+
+msgid "{symbol} · Binance USD-M perpetual"
+msgstr "{symbol} · Binance USD-M परपेचुअल"

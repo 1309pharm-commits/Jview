@@ -114,6 +114,7 @@ pub enum ToolbarAction {
     ToggleMarketFlow,
     ToggleObjectTree,
     OpenHome,
+    OpenOffice,
     OpenPortfolio,
     OpenPineStudio,
     /// Open the indicator picker for the focused chart.
@@ -446,6 +447,11 @@ fn right_items(input: &ToolbarInput) -> Vec<Item> {
             Button::new("home", tr!("Market summary"))
                 .icon(Icon::Gauge)
                 .on_click(ToolbarAction::OpenHome),
+        ),
+        Item::Button(
+            Button::new("office", tr!("Labor Office"))
+                .icon(Icon::Target)
+                .on_click(ToolbarAction::OpenOffice),
         ),
         Item::Button(
             Button::new("portfolio", tr!("Portfolio Tracker"))

@@ -25536,3 +25536,162 @@ msgstr ""
 #: src/model/home.rs
 msgid "Copper"
 msgstr ""
+
+#: src/ui/office/mod.rs
+msgid ""
+"A Cloudflare Access service token made for reading the dashboard. The PC "
+"uploader's key is never needed here."
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Access client ID"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Access client secret"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Access refused: check the service token"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Connect the Labor Office"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Connection"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Delayed: zones hidden · last built {time}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Delayed: zones hidden · last built {time} · {error}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Enter the client ID"
+msgstr ""
+
+#: src/ui/office/mod.rs
+#: src/ui/workspace/toolbar.rs
+msgid "Labor Office"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Left empty, the saved secret is kept."
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Live · built {time} · {seconds} s ago"
+msgstr ""
+
+#: src/app/mobile.rs
+msgid "Office"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Office address"
+msgstr ""
+
+#: src/ui/chart/card/office_zones.rs
+msgid "Office zones are hidden before their time in a replay"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Offline ({reason})"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Only an https:// address is accepted"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Open {symbol} on a chart"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Retrying · last built {time} · {error}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "The answer is not the office's dashboard"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "The office answered HTTP {status}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Waiting for the office's first answer"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Zones hidden: the dashboard is out of date"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "answer out of contract: not shown"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "common zone"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "computed on another product ({product}): not drawn on the futures chart"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "overlaps the other engine"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "price inside"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "unavailable ({code})"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "v1 and v2 zones overlap"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "v1 zones on charts"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "v2 zones on charts"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "waiting for the office"
+msgstr ""
+
+#: src/ui/chart/card/office_zones.rs
+msgid "{engine} {side} {grade} · {low}–{high}"
+msgstr ""
+
+#: src/ui/chart/card/office_zones.rs
+msgid "{engine} {side} {grade} · {low}–{high} · common"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "{engine} · LONG {long} · SHORT {short}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "{engine} · {reason}"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "{percent}% away"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "{symbol} · Binance USD-M perpetual"
+msgstr ""

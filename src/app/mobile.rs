@@ -1,4 +1,4 @@
-//! The phone layout: one page above two tabs, with Settings laid over both as a sheet.
+//! The phone layout: one page above the tab bar, with Settings laid over both as a sheet.
 //!
 //! The desktop draws a tab strip at the top of each window and gives every tab a native window of
 //! its own. A phone has one surface and a thumb at the bottom, so the same tabs become two fixed
@@ -27,18 +27,21 @@ pub(super) enum PhonePage {
     #[default]
     Home,
     Watchlist,
+    /// The Labor Office's markets and zones.
+    Office,
     Chart,
 }
 
 impl PhonePage {
     /// The pages the tab bar offers. Settings is not one of them: it opens over the page as a
     /// sheet, the way the indicator picker does, and closes on a tap outside it.
-    pub(super) const ALL: [Self; 3] = [Self::Home, Self::Watchlist, Self::Chart];
+    pub(super) const ALL: [Self; 4] = [Self::Home, Self::Watchlist, Self::Office, Self::Chart];
 
     fn label(self) -> &'static str {
         match self {
             Self::Home => tr!("Home"),
             Self::Watchlist => tr!("Watchlist"),
+            Self::Office => tr!("Office"),
             Self::Chart => tr!("Chart"),
         }
     }
@@ -47,6 +50,7 @@ impl PhonePage {
         match self {
             Self::Home => Icon::Gauge,
             Self::Watchlist => Icon::List,
+            Self::Office => Icon::Target,
             Self::Chart => Icon::ChartLine,
         }
     }
@@ -136,6 +140,7 @@ impl DegenViewApp {
         match self.phone_page {
             PhonePage::Home => self.phone_home(&mut page_ui),
             PhonePage::Watchlist => self.phone_watchlist(&mut page_ui),
+            PhonePage::Office => self.phone_office(&mut page_ui),
             PhonePage::Chart => self.phone_chart(&mut page_ui),
         }
         let mut bar_ui = ui.new_child(egui::UiBuilder::new().max_rect(bar));
@@ -355,6 +360,28 @@ impl DegenViewApp {
         for action in actions {
             match action {
                 crate::ui::home::HomeAction::Open(instrument) => {
+                    let item = crate::model::watchlist::WatchlistInstrument::from_market(
+                        instrument.source,
+                        &instrument.symbol,
+                        &instrument.symbol,
+                    );
+                    self.open_from_home(item, &ctx);
+                    self.phone_page = PhonePage::Chart;
+                    ctx.request_repaint();
+                }
+            }
+        }
+    }
+
+    /// The Labor Office page; a tapped market opens its perpetual on the chart page.
+    fn phone_office(&mut self, ui: &mut egui::Ui) {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_secs(1));
+        let actions = self.phone_office.show(ui, &self.office);
+        let ctx = ui.ctx().clone();
+        for action in actions {
+            match action {
+                crate::ui::office::OfficeAction::Open(instrument) => {
                     let item = crate::model::watchlist::WatchlistInstrument::from_market(
                         instrument.source,
                         &instrument.symbol,
@@ -718,10 +745,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_tabs_are_the_three_pages_and_the_app_opens_home() {
+    fn the_tabs_are_the_four_pages_and_the_app_opens_home() {
         assert_eq!(
             PhonePage::ALL,
-            [PhonePage::Home, PhonePage::Watchlist, PhonePage::Chart]
+            [
+                PhonePage::Home,
+                PhonePage::Watchlist,
+                PhonePage::Office,
+                PhonePage::Chart
+            ]
         );
         assert_eq!(PhonePage::default(), PhonePage::Home);
     }

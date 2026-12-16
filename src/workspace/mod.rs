@@ -83,6 +83,8 @@ pub use pine::PineRunView;
 #[derive(Clone, Debug, PartialEq)]
 pub enum WorkspaceAction {
     OpenHome,
+    /// Open the Labor Office tab.
+    OpenOffice,
     OpenPortfolio,
     /// Open the Pine Studio tab.
     OpenPineScripts,

@@ -13,6 +13,7 @@ use crate::pine_studio::{ExitReason, PineStudio, PineStudioAction};
 use crate::service::watchlist_quotes::{WatchlistQuoteBook, WatchlistQuoteCoordinator};
 use crate::ui::home::{HomeAction, HomeTab};
 use crate::ui::icons::Icon;
+use crate::ui::office::{OfficeAction, OfficeTab};
 use crate::ui::portfolio::tab::PortfolioTab;
 use crate::ui::window::tab_bar::TabView;
 use crate::workspace::{ChartWorkspace, WorkspaceAction};
@@ -27,6 +28,7 @@ pub(super) enum TabContent {
     Portfolio(Box<PortfolioTab>),
     Pine(Box<PineStudio>),
     Home(Box<HomeTab>),
+    Office(Box<OfficeTab>),
 }
 
 impl TabContent {
@@ -36,6 +38,7 @@ impl TabContent {
             Self::Portfolio(portfolio) => portfolio.id(),
             Self::Pine(pine) => pine.id(),
             Self::Home(home) => home.id(),
+            Self::Office(office) => office.id(),
         }
     }
 
@@ -45,6 +48,7 @@ impl TabContent {
             Self::Portfolio(portfolio) => portfolio.title().to_owned(),
             Self::Pine(pine) => pine.title(),
             Self::Home(home) => home.title().to_owned(),
+            Self::Office(office) => office.title().to_owned(),
         }
     }
 
@@ -54,6 +58,7 @@ impl TabContent {
             Self::Portfolio(_) => Icon::Briefcase,
             Self::Pine(_) => Icon::AngleBrackets,
             Self::Home(_) => Icon::Gauge,
+            Self::Office(_) => Icon::Target,
         }
     }
 }
@@ -89,6 +94,7 @@ pub(super) fn forward_workspace_actions(env: &WindowEnv, actions: Vec<WorkspaceA
     {
         pending.extend(actions.into_iter().map(|action| match action {
             WorkspaceAction::OpenHome => AppAction::OpenHome,
+            WorkspaceAction::OpenOffice => AppAction::OpenOffice,
             WorkspaceAction::OpenPortfolio => AppAction::OpenPortfolio,
             WorkspaceAction::OpenPineScripts => AppAction::OpenPine,
             WorkspaceAction::ScriptsImported => AppAction::ScriptsImported,
@@ -162,6 +168,23 @@ pub(super) fn show_tab(
             {
                 pending.extend(actions.into_iter().map(|action| match action {
                     HomeAction::Open(instrument) => {
+                        AppAction::OpenFromHome(WatchlistInstrument::from_market(
+                            instrument.source,
+                            &instrument.symbol,
+                            &instrument.symbol,
+                        ))
+                    }
+                }));
+                ui.ctx().request_repaint_of(egui::ViewportId::ROOT);
+            }
+        }
+        TabContent::Office(office) => {
+            let actions = office.ui(ui);
+            if !actions.is_empty()
+                && let Ok(mut pending) = env.app_actions.lock()
+            {
+                pending.extend(actions.into_iter().map(|action| match action {
+                    OfficeAction::Open(instrument) => {
                         AppAction::OpenFromHome(WatchlistInstrument::from_market(
                             instrument.source,
                             &instrument.symbol,
@@ -692,6 +715,23 @@ impl DegenViewApp {
             id,
             self.quote_book.clone(),
             self.quote_coordinator.clone(),
+        ))));
+        self.tabs.register(slot, None);
+    }
+
+    /// Shows the Labor Office page: the open one, or a new tab.
+    pub(super) fn open_office(&mut self, ctx: &egui::Context) {
+        if let Some(id) = self
+            .tabs
+            .find(|content| matches!(content, TabContent::Office(_)))
+        {
+            self.tabs.show(ctx, id);
+            return;
+        }
+        let id = self.tabs.allocate_id();
+        let slot = TabSlot::new(TabContent::Office(Box::new(OfficeTab::new(
+            id,
+            Arc::clone(&self.office),
         ))));
         self.tabs.register(slot, None);
     }

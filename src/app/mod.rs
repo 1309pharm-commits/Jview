@@ -133,6 +133,8 @@ enum AppAction {
     OpenFromHome(WatchlistInstrument),
     /// Show the home page.
     OpenHome,
+    /// Show the Labor Office page.
+    OpenOffice,
     /// Add a Pine script to the focused chart (the Pine Studio's "Add to Chart").
     AddPineScript {
         script_id: Option<String>,
@@ -209,6 +211,10 @@ pub struct DegenViewApp {
     phone_page: mobile::PhonePage,
     /// The phone's home page, made the first time it shows.
     phone_home: Option<HomeTab>,
+    /// The phone's Labor Office page.
+    phone_office: crate::ui::office::OfficeView,
+    /// Keeps the Labor Office's dashboard coming, for its page and for the zones on charts.
+    office: Arc<Mutex<crate::host::office::OfficeHost>>,
     /// Where the phone's Settings sheet was drawn last frame, so a tap can be told to be on it or
     /// off it. Empty while the sheet is closed.
     sheet_rect: egui::Rect,
@@ -392,6 +398,9 @@ impl DegenViewApp {
         };
 
         // Rows a newer version wrote stay in the table untouched; see `UnknownTab`.
+        let office = Arc::new(Mutex::new(crate::host::office::OfficeHost::new(
+            store.clone(),
+        )));
         let (kept, saved_tabs): (Vec<_>, Vec<_>) = saved_tabs
             .into_iter()
             .partition(|tab| matches!(tab, PersistedTab::Unknown(_)));
@@ -420,6 +429,7 @@ impl DegenViewApp {
             let mut has_portfolio = false;
             let mut has_pine = false;
             let mut has_home = false;
+            let mut has_office = false;
             let tabs = saved_tabs
                 .into_iter()
                 .filter_map(|saved| match saved {
@@ -463,6 +473,15 @@ impl DegenViewApp {
                             quote_book.clone(),
                             quote_coordinator.clone(),
                         )))))
+                    }
+                    PersistedTab::Special(PersistedSpecialTab {
+                        id,
+                        kind: PersistedSpecialTabKind::Office,
+                    }) if !has_office => {
+                        has_office = true;
+                        Some(TabSlot::new(TabContent::Office(Box::new(
+                            crate::ui::office::OfficeTab::new(id, Arc::clone(&office)),
+                        ))))
                     }
                     PersistedTab::Special(_) | PersistedTab::Unknown(_) => None,
                 })
@@ -540,6 +559,8 @@ impl DegenViewApp {
             ui_mode,
             phone_page: mobile::PhonePage::default(),
             phone_home: None,
+            phone_office: Default::default(),
+            office,
             sheet_rect: egui::Rect::NOTHING,
             crash_notice: None,
         }
@@ -605,6 +626,7 @@ impl eframe::App for DegenViewApp {
             self.tabs.repaint_windows(ctx);
         }
         self.tick_sync(ctx);
+        lock(&self.office).tick(ctx);
         self.tick_editor_themes();
         // Drawings shared between charts change from any tab, window or Mac.
         self.tabs

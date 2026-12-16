@@ -23863,3 +23863,120 @@ msgstr "Oro"
 #: src/model/home.rs
 msgid "Copper"
 msgstr "Cobre"
+
+msgid "A Cloudflare Access service token made for reading the dashboard. The PC uploader's key is never needed here."
+msgstr "Un token de servicio de Cloudflare Access creado para leer el panel. Aquí nunca hace falta la clave del cargador del PC."
+
+msgid "Access client ID"
+msgstr "ID de cliente de Access"
+
+msgid "Access client secret"
+msgstr "Secreto de cliente de Access"
+
+msgid "Access refused: check the service token"
+msgstr "Acceso denegado: revisa el token de servicio"
+
+msgid "Connect the Labor Office"
+msgstr "Conectar la oficina de trabajo"
+
+msgid "Connection"
+msgstr "Conexión"
+
+msgid "Delayed: zones hidden · last built {time}"
+msgstr "Retrasado: zonas ocultas · última creación {time}"
+
+msgid "Delayed: zones hidden · last built {time} · {error}"
+msgstr "Retrasado: zonas ocultas · última creación {time} · {error}"
+
+msgid "Enter the client ID"
+msgstr "Introduce el ID de cliente"
+
+msgid "Labor Office"
+msgstr "Oficina de trabajo"
+
+msgid "Left empty, the saved secret is kept."
+msgstr "Si se deja vacío, se conserva el secreto guardado."
+
+msgid "Live · built {time} · {seconds} s ago"
+msgstr "En directo · creado {time} · hace {seconds} s"
+
+msgid "Office"
+msgstr "Oficina"
+
+msgid "Office address"
+msgstr "Dirección de la oficina"
+
+msgid "Office zones are hidden before their time in a replay"
+msgstr "En una repetición, las zonas de la oficina se ocultan antes de su momento"
+
+msgid "Offline ({reason})"
+msgstr "Sin conexión ({reason})"
+
+msgid "Only an https:// address is accepted"
+msgstr "Solo se acepta una dirección https://"
+
+msgid "Open {symbol} on a chart"
+msgstr "Abrir {symbol} en un gráfico"
+
+msgid "Retrying · last built {time} · {error}"
+msgstr "Reintentando · última creación {time} · {error}"
+
+msgid "The answer is not the office's dashboard"
+msgstr "La respuesta no es el panel de la oficina"
+
+msgid "The office answered HTTP {status}"
+msgstr "La oficina respondió HTTP {status}"
+
+msgid "Waiting for the office's first answer"
+msgstr "Esperando la primera respuesta de la oficina"
+
+msgid "Zones hidden: the dashboard is out of date"
+msgstr "Zonas ocultas: el panel está desactualizado"
+
+msgid "answer out of contract: not shown"
+msgstr "respuesta fuera de contrato: no se muestra"
+
+msgid "common zone"
+msgstr "zona común"
+
+msgid "computed on another product ({product}): not drawn on the futures chart"
+msgstr "calculado sobre otro producto ({product}): no se dibuja en el gráfico de futuros"
+
+msgid "overlaps the other engine"
+msgstr "se solapa con el otro motor"
+
+msgid "price inside"
+msgstr "precio dentro"
+
+msgid "unavailable ({code})"
+msgstr "no disponible ({code})"
+
+msgid "v1 and v2 zones overlap"
+msgstr "las zonas v1 y v2 se solapan"
+
+msgid "v1 zones on charts"
+msgstr "Zonas v1 en los gráficos"
+
+msgid "v2 zones on charts"
+msgstr "Zonas v2 en los gráficos"
+
+msgid "waiting for the office"
+msgstr "esperando a la oficina"
+
+msgid "{engine} {side} {grade} · {low}–{high}"
+msgstr "{engine} {side} {grade} · {low}–{high}"
+
+msgid "{engine} {side} {grade} · {low}–{high} · common"
+msgstr "{engine} {side} {grade} · {low}–{high} · común"
+
+msgid "{engine} · LONG {long} · SHORT {short}"
+msgstr "{engine} · LONG {long} · SHORT {short}"
+
+msgid "{engine} · {reason}"
+msgstr "{engine} · {reason}"
+
+msgid "{percent}% away"
+msgstr "a un {percent} %"
+
+msgid "{symbol} · Binance USD-M perpetual"
+msgstr "{symbol} · perpetuo USD-M de Binance"

@@ -1104,6 +1104,7 @@ mod legend;
 mod legend_change;
 mod live_overlays;
 mod navigation;
+mod office_zones;
 mod overlay_card;
 mod overlays;
 mod paint;

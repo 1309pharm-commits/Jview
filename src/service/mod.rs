@@ -15,6 +15,7 @@ pub mod live;
 pub mod llm;
 pub mod net;
 pub mod notify;
+pub mod office;
 pub mod portfolio;
 pub mod provider_message;
 pub mod snapshot;

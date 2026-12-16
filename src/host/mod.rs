@@ -8,6 +8,7 @@ pub mod lease_map;
 pub mod liquidation;
 pub mod mcp;
 pub mod memo;
+pub mod office;
 pub mod paper;
 pub mod pine;
 pub mod portfolio;

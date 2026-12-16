@@ -11,6 +11,7 @@ pub mod indicator_picker;
 pub mod kit;
 pub mod market_flow;
 pub mod mcp;
+pub mod office;
 pub mod paper;
 pub mod pine;
 pub mod portfolio;
