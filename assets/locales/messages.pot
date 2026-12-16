@@ -25704,3 +25704,7 @@ msgstr ""
 #: src/service/office/mod.rs
 msgid "A new address or client ID needs its secret entered again"
 msgstr ""
+
+#: src/service/office/mod.rs
+msgid "The office connection is not available on Android yet"
+msgstr ""

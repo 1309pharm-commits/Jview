@@ -6,8 +6,9 @@
 //! the Worker's only write path needs that key, and the app never holds it. The address and the
 //! client id are this device's own settings (`office.connection`, unsynced); the secret goes to
 //! the system's secret store where there is one (Windows Credential Manager, the macOS Keychain,
-//! the Secret Service). A platform without one (Android) keeps it in the device's own setting,
-//! as the self-hosted sync keeps its token. None of these keys syncs (`sync::record::policy`).
+//! the Secret Service). Android has no store the app can use yet (its settings are not
+//! encrypted), so there the token is neither saved nor sent until the Android Keystore holds it
+//! ([`TOKEN_ALLOWED`]). None of these keys syncs (`sync::record::policy`).
 //!
 //! The secret only ever goes to the address and client id it was entered with: the connection
 //! records that pair, and a secret saved for another one is never sent. The request is HTTPS only
@@ -157,6 +158,10 @@ impl std::fmt::Debug for Credentials {
     }
 }
 
+/// Whether this platform may hold and send the office's service token. Not on Android: its app
+/// settings are not encrypted, and the Android Keystore is not wired in yet.
+pub const TOKEN_ALLOWED: bool = !cfg!(target_os = "android");
+
 /// The secret while the secret store is off (tests, `DEGENVIEW_NO_KEYCHAIN`).
 static MEMORY_SECRET: Mutex<Option<String>> = Mutex::new(None);
 
@@ -208,6 +213,18 @@ fn delete_secret(store: &Store) -> Result<(), String> {
 /// only for the address and client id it was entered with: for any other, the secret must be
 /// entered again, so a secret is never sent to a server it was not given for.
 pub fn save(store: &Store, connection: &Connection, secret: &str) -> Result<(), String> {
+    save_on(store, connection, secret, TOKEN_ALLOWED)
+}
+
+fn save_on(
+    store: &Store,
+    connection: &Connection,
+    secret: &str,
+    token_allowed: bool,
+) -> Result<(), String> {
+    if !token_allowed {
+        return Err(tr!("The office connection is not available on Android yet").to_owned());
+    }
     let origin = origin(&connection.url).map_err(|_| {
         tr!("Enter only the office's https:// address, without a path, query, # or login")
             .to_owned()
@@ -259,6 +276,13 @@ pub fn forget(store: &Store) -> Result<(), String> {
 /// entered for another address or client id. May block on the system's store: call it on a
 /// worker.
 pub fn credentials(store: &Store) -> Option<Credentials> {
+    credentials_on(store, TOKEN_ALLOWED)
+}
+
+fn credentials_on(store: &Store, token_allowed: bool) -> Option<Credentials> {
+    if !token_allowed {
+        return None;
+    }
     let connection = Connection::load(store);
     if !connection.is_complete() || !connection.secret_is_for_it() {
         return None;

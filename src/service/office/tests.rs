@@ -273,3 +273,27 @@ fn a_stale_upload_shows_no_zones_even_when_just_received() {
     assert_eq!(feed.status, Status::Connected);
     assert!(feed.current(1_000).is_none());
 }
+
+#[test]
+fn where_the_token_is_not_allowed_it_is_neither_saved_nor_sent() {
+    let store = Store::open_in_memory().unwrap();
+    let wanted = connection("https://office.example.com", "client.access");
+    assert!(save_on(&store, &wanted, "s3cr3t", false).is_err());
+    assert_eq!(
+        Connection::load(&store),
+        Connection::default(),
+        "nothing was written"
+    );
+    // A complete connection left from before is not used either.
+    store
+        .set_setting(
+            CONNECTION_KEY,
+            &Connection {
+                secret_for: binding("https://office.example.com", "client.access"),
+                ..wanted
+            },
+        )
+        .unwrap();
+    assert!(credentials_on(&store, false).is_none());
+    assert_eq!(TOKEN_ALLOWED, !cfg!(target_os = "android"));
+}

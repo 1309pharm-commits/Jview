@@ -23772,3 +23772,6 @@ msgstr "只输入事务所的 https:// 地址，不要包含路径、查询、# 
 
 msgid "A new address or client ID needs its secret entered again"
 msgstr "新的地址或客户端 ID 需要重新输入密钥"
+
+msgid "The office connection is not available on Android yet"
+msgstr "事务所连接暂不支持 Android"

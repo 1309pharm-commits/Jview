@@ -18,6 +18,10 @@ use serde_json::Value;
 pub const STALE_AFTER_MS: i64 = 90_000;
 /// How often the office rebuilds its dashboard, and how often it is asked for.
 pub const REFRESH_MS: i64 = 30_000;
+/// How far ahead of this device's clock a dashboard may say it was built: the two clocks' drift,
+/// as the Worker allows a token's times (60 s). Further ahead is a wrong clock or a wrong answer,
+/// and its zones are not shown.
+pub const MAX_CLOCK_AHEAD_MS: i64 = 60_000;
 /// The most zones of one side an engine shows; more is an answer the office never gives.
 const MAX_ZONES_PER_SIDE: usize = 3;
 
@@ -222,9 +226,11 @@ impl OfficeSnapshot {
     }
 
     /// Whether its zones may still be shown at `now`: the upload is current and the office built
-    /// it within the server's limit. Past that, the zones describe a market that has moved on.
+    /// it within the server's limit. Past that, the zones describe a market that has moved on; a
+    /// build time further ahead than [`MAX_CLOCK_AHEAD_MS`] is not believed either.
     pub fn is_current(&self, now: i64) -> bool {
-        self.upload == Upload::Current && self.age_ms(now) <= STALE_AFTER_MS
+        let age = self.age_ms(now);
+        self.upload == Upload::Current && (-MAX_CLOCK_AHEAD_MS..=STALE_AFTER_MS).contains(&age)
     }
 }
 

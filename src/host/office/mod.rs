@@ -94,16 +94,26 @@ impl OfficeHost {
 
     /// Saves a connection (an empty secret keeps the saved one) and connects again at once.
     pub fn connect(&mut self, connection: &Connection, secret: &str) -> Result<(), String> {
-        office::save(&lock(&self.store), connection, secret)?;
-        self.restart();
-        Ok(())
+        let before = self.connection();
+        let result = office::save(&lock(&self.store), connection, secret);
+        self.settle(&before, result)
     }
 
     /// Forgets the connection and its secret.
     pub fn forget(&mut self) -> Result<(), String> {
-        office::forget(&lock(&self.store))?;
-        self.restart();
-        Ok(())
+        let before = self.connection();
+        let result = office::forget(&lock(&self.store));
+        self.settle(&before, result)
+    }
+
+    /// After a save or a forget: starts over (the last dashboard dropped, an answer in flight
+    /// for the old connection ignored) when it succeeded or changed the saved connection before
+    /// failing. A failure that changed nothing, such as a mistyped address, keeps what is shown.
+    fn settle(&mut self, before: &Connection, result: Result<(), String>) -> Result<(), String> {
+        if result.is_ok() || self.connection() != *before {
+            self.restart();
+        }
+        result
     }
 
     /// Asks again now, as after a change of connection or a "Retry".
@@ -148,11 +158,7 @@ mod tests {
     use crate::store::Store;
     use std::sync::{Arc, Mutex};
 
-    /// `connect` and `forget` both start over through `restart`; it is called alone here because
-    /// the test secret is one value for the whole process, which the service's own tests use.
-    #[test]
-    fn a_changed_connection_drops_the_last_offices_zones_at_once() {
-        let mut host = OfficeHost::new(Arc::new(Mutex::new(Store::open_in_memory().unwrap())));
+    fn publish_now() -> i64 {
         let now = now_ms();
         office::publish(
             Ok(OfficeSnapshot {
@@ -162,6 +168,81 @@ mod tests {
             }),
             now,
         );
+        now
+    }
+
+    /// The feed is one value for the process: the tests that publish into it take turns.
+    static FEED_TURN: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn a_failed_save_or_forget_starts_over_only_when_it_changed_the_connection() {
+        let _turn = degenview_market_core::lock::lock(&FEED_TURN);
+        let store = Arc::new(Mutex::new(Store::open_in_memory().unwrap()));
+        let mut host = OfficeHost::new(Arc::clone(&store));
+        let now = publish_now();
+        let generation = host.generation;
+
+        // A mistyped address fails before anything is written: what is shown stays.
+        let typo = Connection {
+            url: "http://office.example.com".into(),
+            client_id: "client.access".into(),
+            ..Connection::default()
+        };
+        assert!(host.connect(&typo, "").is_err());
+        assert_eq!(host.generation, generation);
+        assert!(office::current(now).is_some());
+
+        // A step that failed after the saved connection changed (the secret store refusing,
+        // say): the old dashboard goes and an answer in flight for it will be dropped.
+        let before = host.connection();
+        lock(&store)
+            .set_setting(
+                "office.connection",
+                &Connection {
+                    url: "https://new.example.com".into(),
+                    client_id: "client.access".into(),
+                    ..Connection::default()
+                },
+            )
+            .unwrap();
+        assert!(host.settle(&before, Err("refused".into())).is_err());
+        assert_ne!(host.generation, generation);
+        assert!(office::current(now).is_none());
+        assert_eq!(host.next, Next::Now);
+    }
+
+    #[test]
+    fn an_answer_in_flight_for_a_replaced_connection_is_dropped() {
+        let _turn = degenview_market_core::lock::lock(&FEED_TURN);
+        let ctx = egui::Context::default();
+        let mut host = OfficeHost::new(Arc::new(Mutex::new(Store::open_in_memory().unwrap())));
+        office::reset();
+        host.tick(&ctx); // a fetch for the first connection: it will answer "not set up"
+        assert!(host.job.is_some());
+        host.restart();
+        let now = publish_now(); // what the new connection shows meanwhile
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while host.job_generation != host.generation && Instant::now() < deadline {
+            host.tick(&ctx);
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            host.job_generation, host.generation,
+            "the old fetch never answered"
+        );
+        // Published, the old "not set up" would have emptied the feed: it was dropped, and a
+        // fetch for the new connection went out in its place.
+        assert!(office::current(now).is_some());
+        assert!(host.job.is_some());
+    }
+
+    /// `connect` and `forget` both start over through `restart`; it is called alone here because
+    /// the test secret is one value for the whole process, which the service's own tests use.
+    #[test]
+    fn a_changed_connection_drops_the_last_offices_zones_at_once() {
+        let _turn = degenview_market_core::lock::lock(&FEED_TURN);
+        let mut host = OfficeHost::new(Arc::new(Mutex::new(Store::open_in_memory().unwrap())));
+        let now = publish_now();
         assert!(office::current(now).is_some());
         let generation = host.generation;
         host.restart();

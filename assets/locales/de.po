@@ -24049,3 +24049,6 @@ msgstr "Nur die https://-Adresse des Büros eingeben, ohne Pfad, Abfrage, # oder
 
 msgid "A new address or client ID needs its secret entered again"
 msgstr "Für eine neue Adresse oder Client-ID muss das Secret erneut eingegeben werden"
+
+msgid "The office connection is not available on Android yet"
+msgstr "Die Büroverbindung ist unter Android noch nicht verfügbar"

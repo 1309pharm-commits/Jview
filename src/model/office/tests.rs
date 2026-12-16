@@ -164,6 +164,17 @@ fn a_dashboard_is_current_for_the_servers_ninety_seconds() {
 }
 
 #[test]
+fn a_build_time_beyond_the_clocks_drift_ahead_is_not_current() {
+    let snapshot = fixture();
+    // The office's clock a little ahead of this device's: still shown.
+    assert!(snapshot.is_current(BUILT_AT - MAX_CLOCK_AHEAD_MS));
+    // Further ahead (a wrong clock, or an answer that is not what it says): never shown, however
+    // long it would otherwise stay "fresh".
+    assert!(!snapshot.is_current(BUILT_AT - MAX_CLOCK_AHEAD_MS - 1));
+    assert!(!snapshot.is_current(BUILT_AT - 86_400_000));
+}
+
+#[test]
 fn more_zones_than_the_office_shows_is_a_malformed_answer() {
     let snapshot = edited(|root| {
         let long = root["entries"][1]["result"]["zones"]["long"].clone();

@@ -25722,3 +25722,6 @@ msgstr "Введите только адрес бюро https:// — без пу
 
 msgid "A new address or client ID needs its secret entered again"
 msgstr "Для нового адреса или ID клиента секрет нужно ввести заново"
+
+msgid "The office connection is not available on Android yet"
+msgstr "Подключение к бюро пока недоступно на Android"

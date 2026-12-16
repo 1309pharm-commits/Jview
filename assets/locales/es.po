@@ -23986,3 +23986,6 @@ msgstr "Introduce solo la dirección https:// de la oficina, sin ruta, consulta,
 
 msgid "A new address or client ID needs its secret entered again"
 msgstr "Una dirección o un ID de cliente nuevos requieren volver a introducir el secreto"
+
+msgid "The office connection is not available on Android yet"
+msgstr "La conexión con la oficina aún no está disponible en Android"
