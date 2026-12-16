@@ -222,17 +222,23 @@ fn connection_form(ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, form: &mut Form) 
                 let connection = Connection {
                     url: form.url.clone(),
                     client_id: form.client_id.clone(),
+                    ..Connection::default()
                 };
-                if !feed::valid_url(&connection.url) {
-                    form.error = Some(tr!("Only an https:// address is accepted").to_owned());
+                if let Err(error) = feed::origin(&connection.url) {
+                    form.error = Some(match error {
+                        feed::AddressError::NotHttps => {
+                            tr!("Only an https:// address is accepted").to_owned()
+                        }
+                        _ => tr!("Enter only the office's https:// address, without a path, query, # or login").to_owned(),
+                    });
                 } else if connection.client_id.trim().is_empty() {
                     form.error = Some(tr!("Enter the client ID").to_owned());
                 } else {
                     match lock(host).connect(&connection, &form.secret) {
                         Ok(()) => done = true,
-                        Err(error) => {
-                            form.error = Some(tr!("Could not save: {error}", error = error));
-                        }
+                        // Already a sentence for the reader (the address, a new secret needed)
+                        // or the store's own failure.
+                        Err(error) => form.error = Some(error),
                     }
                 }
             }

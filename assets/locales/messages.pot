@@ -25695,3 +25695,12 @@ msgstr ""
 #: src/ui/office/mod.rs
 msgid "{symbol} · Binance USD-M perpetual"
 msgstr ""
+
+#: src/service/office/mod.rs
+#: src/ui/office/mod.rs
+msgid "Enter only the office's https:// address, without a path, query, # or login"
+msgstr ""
+
+#: src/service/office/mod.rs
+msgid "A new address or client ID needs its secret entered again"
+msgstr ""

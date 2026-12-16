@@ -7,7 +7,11 @@
 //! client id are this device's own settings (`office.connection`, unsynced); the secret goes to
 //! the system's secret store where there is one (Windows Credential Manager, the macOS Keychain,
 //! the Secret Service). A platform without one (Android) keeps it in the device's own setting,
-//! as the self-hosted sync keeps its token.
+//! as the self-hosted sync keeps its token. None of these keys syncs (`sync::record::policy`).
+//!
+//! The secret only ever goes to the address and client id it was entered with: the connection
+//! records that pair, and a secret saved for another one is never sent. The request is HTTPS only
+//! and follows no redirect (`http::get_raw_credentialed`).
 //!
 //! The fetch runs on a worker (`host::office` schedules it); the answer is parsed there and
 //! published here as an `Arc`, so a frame only clones a pointer.
@@ -15,6 +19,7 @@
 #[cfg(test)]
 mod tests;
 
+use crate::i18n::tr;
 use crate::model::office::{self, Engine, OfficeSnapshot, ParseError};
 use crate::service::keychain::webhook_secrets::{Scope, is_disabled, platform};
 use crate::service::net::http;
@@ -23,6 +28,7 @@ use degenview_market_core::lock::{lock, read, write};
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
+use ureq::http::Uri;
 
 const CONNECTION_KEY: &str = "office.connection";
 const ENGINES_KEY: &str = "office.engines";
@@ -40,10 +46,13 @@ const MAX_BODY_BYTES: u64 = 32 * 1024 * 1024;
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Connection {
-    /// The Worker's address, `https://…` without a path.
+    /// The Worker's origin, `https://host[:port]`.
     pub url: String,
     /// The Access service token's client id.
     pub client_id: String,
+    /// The origin and client id the saved secret was entered with ([`binding`]); empty while no
+    /// secret was. The secret goes nowhere else.
+    pub secret_for: String,
 }
 
 impl Connection {
@@ -52,21 +61,85 @@ impl Connection {
     }
 
     pub fn is_complete(&self) -> bool {
-        valid_url(&self.url) && !self.client_id.trim().is_empty()
+        origin(&self.url).is_ok() && !self.client_id.trim().is_empty()
     }
 
-    /// The dashboard's address.
-    fn dashboard_url(&self) -> String {
-        format!("{}/api/dashboard", self.url.trim().trim_end_matches('/'))
+    /// The dashboard's address, while the address is one the token may go to.
+    fn dashboard_url(&self) -> Option<String> {
+        origin(&self.url)
+            .ok()
+            .map(|origin| format!("{origin}/api/dashboard"))
+    }
+
+    /// Whether the saved secret was entered for this address and client id.
+    fn secret_is_for_it(&self) -> bool {
+        origin(&self.url).is_ok_and(|origin| self.secret_for == binding(&origin, &self.client_id))
     }
 }
 
-/// Whether `url` is an address the app will send the token to: HTTPS only, so the secret never
-/// crosses the network in the clear.
-pub fn valid_url(url: &str) -> bool {
-    let url = url.trim();
-    url.strip_prefix("https://")
-        .is_some_and(|rest| !rest.is_empty() && !rest.contains(char::is_whitespace))
+/// What the saved secret is tied to: the origin and the client id, together.
+fn binding(origin: &str, client_id: &str) -> String {
+    format!("{origin} {}", client_id.trim())
+}
+
+/// Why an address is not one the token may go to.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AddressError {
+    /// Not `https://`: the secret would cross the network in the clear.
+    NotHttps,
+    /// Unparsable, no host, an empty or zero port, or a host with escapes or spaces.
+    Invalid,
+    /// `user:password@` before the host.
+    UserInfo,
+    /// A path other than `/`: the app adds `/api/dashboard` itself.
+    Path,
+    Query,
+    Fragment,
+}
+
+/// The office's origin, `https://host[:port]` with the host in lower case and the default port
+/// left out, read with the URI parser: the one address the token is sent to.
+pub fn origin(url: &str) -> Result<String, AddressError> {
+    let text = url.trim();
+    if text.is_empty() || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(AddressError::Invalid);
+    }
+    if text.contains('#') {
+        return Err(AddressError::Fragment);
+    }
+    let uri: Uri = text.parse().map_err(|_| AddressError::Invalid)?;
+    match uri.scheme_str() {
+        Some(scheme) if scheme.eq_ignore_ascii_case("https") => {}
+        _ => return Err(AddressError::NotHttps),
+    }
+    let authority = uri.authority().ok_or(AddressError::Invalid)?;
+    if authority.as_str().contains('@') {
+        return Err(AddressError::UserInfo);
+    }
+    let host = authority.host();
+    if host.is_empty() || host.contains('%') {
+        return Err(AddressError::Invalid);
+    }
+    // The port as written: the parser takes any digits, but gives no number for one past 65535.
+    let port = match authority.as_str().strip_prefix(host) {
+        Some("") => None,
+        Some(written) => match written.strip_prefix(':').map(str::parse::<u16>) {
+            Some(Ok(port)) if port != 0 => Some(port),
+            _ => return Err(AddressError::Invalid),
+        },
+        None => return Err(AddressError::Invalid),
+    };
+    if uri.query().is_some() || text.contains('?') {
+        return Err(AddressError::Query);
+    }
+    if !matches!(uri.path(), "" | "/") {
+        return Err(AddressError::Path);
+    }
+    let port = match port {
+        None | Some(443) => String::new(),
+        Some(port) => format!(":{port}"),
+    };
+    Ok(format!("https://{}{port}", host.to_ascii_lowercase()))
 }
 
 /// What a fetch needs: the connection and the secret, read on the worker.
@@ -131,21 +204,47 @@ fn delete_secret(store: &Store) -> Result<(), String> {
     }
 }
 
-/// Saves the connection, and the secret when one is given (an empty one keeps what is saved).
+/// Saves the connection, and the secret when one is given. An empty secret keeps the saved one
+/// only for the address and client id it was entered with: for any other, the secret must be
+/// entered again, so a secret is never sent to a server it was not given for.
 pub fn save(store: &Store, connection: &Connection, secret: &str) -> Result<(), String> {
-    let connection = Connection {
-        url: connection.url.trim().trim_end_matches('/').to_owned(),
-        client_id: connection.client_id.trim().to_owned(),
+    let origin = origin(&connection.url).map_err(|_| {
+        tr!("Enter only the office's https:// address, without a path, query, # or login")
+            .to_owned()
+    })?;
+    let client_id = connection.client_id.trim();
+    if client_id.is_empty() {
+        return Err(tr!("Enter the client ID").to_owned());
+    }
+    let wanted = binding(&origin, client_id);
+    let connection = |secret_for: &str| Connection {
+        url: origin.clone(),
+        client_id: client_id.to_owned(),
+        secret_for: secret_for.to_owned(),
     };
-    store
-        .set_setting(CONNECTION_KEY, &connection)
-        .map_err(|error| error.to_string())?;
+    let put = |connection: &Connection| {
+        store
+            .set_setting(CONNECTION_KEY, connection)
+            .map_err(|error| could_not_save(error.to_string()))
+    };
     let secret = secret.trim();
     if secret.is_empty() {
-        Ok(())
-    } else {
-        write_secret(store, secret)
+        if Connection::load(store).secret_for != wanted {
+            return Err(
+                tr!("A new address or client ID needs its secret entered again").to_owned(),
+            );
+        }
+        return put(&connection(&wanted));
     }
+    // The new address first, naming no secret, then the secret, then the pair: a failure at any
+    // step leaves a connection that names no secret, so nothing is sent until it is saved again.
+    put(&connection(""))?;
+    write_secret(store, secret).map_err(could_not_save)?;
+    put(&connection(&wanted))
+}
+
+fn could_not_save(error: String) -> String {
+    tr!("Could not save: {error}", error = error)
 }
 
 /// Forgets the connection and its secret.
@@ -156,11 +255,12 @@ pub fn forget(store: &Store) -> Result<(), String> {
     delete_secret(store)
 }
 
-/// The saved connection with its secret, or `None` while either is missing. May block on the
-/// system's store: call it on a worker.
+/// The saved connection with its secret, or `None` while either is missing or the secret was
+/// entered for another address or client id. May block on the system's store: call it on a
+/// worker.
 pub fn credentials(store: &Store) -> Option<Credentials> {
     let connection = Connection::load(store);
-    if !connection.is_complete() {
+    if !connection.is_complete() || !connection.secret_is_for_it() {
         return None;
     }
     let secret = read_secret(store).filter(|secret| !secret.trim().is_empty())?;
@@ -176,7 +276,7 @@ pub enum FetchError {
     /// The network failed or the server did not answer.
     #[error("{0}")]
     Offline(String),
-    /// Access refused the token, or answered with its sign-in page.
+    /// Access refused the token, answered with its sign-in page, or redirected (never followed).
     #[error("access refused")]
     Unauthorized,
     /// The Worker answered with an error status.
@@ -189,7 +289,13 @@ pub enum FetchError {
 
 /// Fetches and reads the dashboard. Blocking: runs on a worker.
 pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
-    let url = credentials.connection.dashboard_url();
+    if !credentials.connection.secret_is_for_it() {
+        return Err(FetchError::NotConfigured);
+    }
+    let url = credentials
+        .connection
+        .dashboard_url()
+        .ok_or(FetchError::NotConfigured)?;
     let headers = [
         (
             "CF-Access-Client-Id",
@@ -198,10 +304,13 @@ pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
         ("CF-Access-Client-Secret", credentials.secret.trim()),
         ("Accept", "application/json"),
     ];
-    let answer = http::get_raw(&url, &headers, MAX_BODY_BYTES).map_err(|error| match error {
-        http::Error::Status(status) => classify_status(status),
-        other => FetchError::Offline(other.to_string()),
-    })?;
+    let answer =
+        http::get_raw_credentialed(&url, &headers, MAX_BODY_BYTES).map_err(
+            |error| match error {
+                http::Error::Status(status) => classify_status(status),
+                other => FetchError::Offline(other.to_string()),
+            },
+        )?;
     if answer.status != 200 {
         return Err(classify_status(answer.status));
     }
@@ -210,7 +319,9 @@ pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
 
 fn classify_status(status: u16) -> FetchError {
     match status {
-        401 | 403 => FetchError::Unauthorized,
+        // A redirect is Access sending the request to its sign-in page, or something moving it
+        // elsewhere: it is not followed, and the token is treated as not accepted.
+        300..=399 | 401 | 403 => FetchError::Unauthorized,
         status => FetchError::Server(status),
     }
 }
@@ -276,20 +387,32 @@ pub fn set_status(status: Status) {
     feed.status = status;
 }
 
+impl Feed {
+    /// Takes a fetch's answer at `now`. A network or server failure keeps the last dashboard,
+    /// which [`Feed::current`] stops offering once it is older than the server's limit; a refused
+    /// token drops it at once (the access behind it is gone), and so does a missing setup.
+    fn take(&mut self, answer: Result<OfficeSnapshot, FetchError>, now: i64) {
+        match answer {
+            Ok(snapshot) => {
+                self.snapshot = Some(Arc::new(snapshot));
+                self.status = Status::Connected;
+                self.received_at = Some(now);
+            }
+            Err(FetchError::NotConfigured) => *self = Feed::default(),
+            Err(FetchError::Unauthorized) => {
+                *self = Feed {
+                    status: Status::Failed(FetchError::Unauthorized),
+                    ..Feed::default()
+                };
+            }
+            Err(error) => self.status = Status::Failed(error),
+        }
+    }
+}
+
 /// Takes a fetch's answer at `now`.
 pub fn publish(answer: Result<OfficeSnapshot, FetchError>, now: i64) {
-    let mut feed = write(&FEED);
-    match answer {
-        Ok(snapshot) => {
-            feed.snapshot = Some(Arc::new(snapshot));
-            feed.status = Status::Connected;
-            feed.received_at = Some(now);
-        }
-        Err(FetchError::NotConfigured) => {
-            *feed = Feed::default();
-        }
-        Err(error) => feed.status = Status::Failed(error),
-    }
+    write(&FEED).take(answer, now);
 }
 
 /// Forgets the last dashboard: a new connection is another office.

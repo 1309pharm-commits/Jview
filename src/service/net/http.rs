@@ -130,6 +130,31 @@ pub fn get_raw(url: &str, headers: &[(&str, &str)], max_body_bytes: u64) -> Resu
     raw_with(&*AGENT, url, headers, max_body_bytes)
 }
 
+/// One GET that carries a credential (a token or secret in `headers`), its answer returned
+/// whatever its status, as [`get_raw`]. HTTPS only, checked by the transport before it connects,
+/// and no redirect is followed: a 3xx is the answer, so the credential reaches `url`'s server and
+/// no other, not even the same host over another scheme or port. No retry.
+pub fn get_raw_credentialed(
+    url: &str,
+    headers: &[(&str, &str)],
+    max_body_bytes: u64,
+) -> Result<Raw, Error> {
+    let agent = super::agent::for_url(url, credentialed);
+    raw_with(&agent, url, headers, max_body_bytes)
+}
+
+/// The options of [`get_raw_credentialed`]'s agent.
+fn credentialed(
+    config: ureq::config::ConfigBuilder<ureq::typestate::AgentScope>,
+) -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    config
+        .timeout_global(Some(TIMEOUT))
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .max_redirects_will_error(false)
+        .https_only(true)
+}
+
 fn raw_with(
     agent: &impl Get,
     url: &str,
@@ -480,6 +505,57 @@ mod tests {
             Err(Error::Network(_))
         ));
         server.join().unwrap();
+    }
+
+    /// A listener nobody has connected to yet answers `accept` with `WouldBlock`.
+    fn untouched(listener: &TcpListener) -> bool {
+        listener.set_nonblocking(true).unwrap();
+        matches!(listener.accept(), Err(error) if error.kind() == std::io::ErrorKind::WouldBlock)
+    }
+
+    #[test]
+    fn a_credential_never_goes_over_plain_http() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/api/dashboard", listener.local_addr().unwrap());
+        let agent =
+            ureq::Agent::new_with_config(credentialed(ureq::Agent::config_builder()).build());
+        assert!(matches!(
+            raw_with(&agent, &url, &[("X-Secret", "s3cr3t")], MAX_BODY_BYTES),
+            Err(Error::Network(_))
+        ));
+        assert!(
+            untouched(&listener),
+            "the request reached a plain-HTTP server"
+        );
+        // The public function goes the same way.
+        assert!(get_raw_credentialed(&url, &[("X-Secret", "s3cr3t")], MAX_BODY_BYTES).is_err());
+        assert!(untouched(&listener));
+    }
+
+    #[test]
+    fn a_credentialed_request_is_not_redirected() {
+        // Over plain HTTP only so the test needs no certificate: the redirect rule is what is
+        // under test, HTTPS is the test above.
+        let elsewhere = TcpListener::bind("127.0.0.1:0").unwrap();
+        let target = format!("http://{}/steal", elsewhere.local_addr().unwrap());
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/api/dashboard", listener.local_addr().unwrap());
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0_u8; 2048];
+            let read = stream.read(&mut request).unwrap();
+            write!(stream, "HTTP/1.1 302 Found\r\nLocation: {target}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+            String::from_utf8_lossy(&request[..read]).to_lowercase()
+        });
+        let agent = ureq::Agent::new_with_config(
+            credentialed(ureq::Agent::config_builder())
+                .https_only(false)
+                .build(),
+        );
+        let raw = raw_with(&agent, &url, &[("X-Secret", "s3cr3t")], MAX_BODY_BYTES).unwrap();
+        assert_eq!(raw.status, 302);
+        assert!(server.join().unwrap().contains("x-secret: s3cr3t"));
+        assert!(untouched(&elsewhere), "the redirect was followed");
     }
 
     #[test]

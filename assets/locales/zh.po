@@ -23766,3 +23766,9 @@ msgstr "相距 {percent}%"
 
 msgid "{symbol} · Binance USD-M perpetual"
 msgstr "{symbol} · 币安 USD-M 永续合约"
+
+msgid "Enter only the office's https:// address, without a path, query, # or login"
+msgstr "只输入事务所的 https:// 地址，不要包含路径、查询、# 或登录信息"
+
+msgid "A new address or client ID needs its secret entered again"
+msgstr "新的地址或客户端 ID 需要重新输入密钥"

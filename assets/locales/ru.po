@@ -25716,3 +25716,9 @@ msgstr "{percent}% до зоны"
 
 msgid "{symbol} · Binance USD-M perpetual"
 msgstr "{symbol} · бессрочный USD-M Binance"
+
+msgid "Enter only the office's https:// address, without a path, query, # or login"
+msgstr "Введите только адрес бюро https:// — без пути, запроса, # и данных входа"
+
+msgid "A new address or client ID needs its secret entered again"
+msgstr "Для нового адреса или ID клиента секрет нужно ввести заново"

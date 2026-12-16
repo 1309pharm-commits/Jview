@@ -23980,3 +23980,9 @@ msgstr "a un {percent} %"
 
 msgid "{symbol} · Binance USD-M perpetual"
 msgstr "{symbol} · perpetuo USD-M de Binance"
+
+msgid "Enter only the office's https:// address, without a path, query, # or login"
+msgstr "Introduce solo la dirección https:// de la oficina, sin ruta, consulta, # ni credenciales"
+
+msgid "A new address or client ID needs its secret entered again"
+msgstr "Una dirección o un ID de cliente nuevos requieren volver a introducir el secreto"

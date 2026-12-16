@@ -24074,3 +24074,9 @@ msgstr "{percent}% दूर"
 
 msgid "{symbol} · Binance USD-M perpetual"
 msgstr "{symbol} · Binance USD-M परपेचुअल"
+
+msgid "Enter only the office's https:// address, without a path, query, # or login"
+msgstr "केवल कार्यालय का https:// पता दर्ज करें, बिना पाथ, क्वेरी, # या लॉगिन के"
+
+msgid "A new address or client ID needs its secret entered again"
+msgstr "नए पते या क्लाइंट ID के लिए सीक्रेट फिर से दर्ज करना होगा"

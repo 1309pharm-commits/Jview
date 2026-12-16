@@ -118,8 +118,9 @@ impl FollowingAgent {
     }
 
     /// A GET that follows up to [`MAX_REDIRECTS`] redirects, choosing the agent (proxied or direct)
-    /// for each hop's host. `headers` go to the host the request started at and to no other, so a
-    /// key meant for one service is not handed to wherever it redirects. A redirect that cannot be
+    /// for each hop's host. `headers` go to the origin the request started at (its scheme, host
+    /// and port) and to no other, so a key meant for one service is not handed to wherever it
+    /// redirects, nor sent in the clear when a redirect drops HTTPS. A redirect that cannot be
     /// followed (no `Location`, a malformed one) is the response itself.
     pub fn get_following(
         &self,
@@ -140,7 +141,6 @@ impl FollowingAgent {
         headers: &[(&str, &str)],
         head: bool,
     ) -> Result<Response<ureq::Body>, ureq::Error> {
-        let start = current::host_of(url);
         let mut current = url.to_owned();
         for _ in 0..=MAX_REDIRECTS {
             let agent = self.get_for(&current);
@@ -149,7 +149,7 @@ impl FollowingAgent {
             } else {
                 agent.get(&current)
             };
-            if current::host_of(&current) == start {
+            if same_origin(url, &current) {
                 for &(name, value) in headers {
                     request = request.header(name, value);
                 }
@@ -170,6 +170,27 @@ impl FollowingAgent {
         }
         Err(ureq::Error::TooManyRedirects)
     }
+}
+
+/// Whether `a` and `b` share their scheme, host and port (the default one when none is written):
+/// what a browser calls an origin. A URL that does not parse shares no origin.
+fn same_origin(a: &str, b: &str) -> bool {
+    fn origin(url: &str) -> Option<(String, String, u16)> {
+        let uri: Uri = url.parse().ok()?;
+        let scheme = uri.scheme_str()?.to_ascii_lowercase();
+        let authority = uri.authority()?;
+        // The port as written: the parser takes any digits but gives no number past 65535, and
+        // such a URL shares no origin.
+        let written = authority.as_str().rsplit('@').next().unwrap_or_default();
+        let port = match (written.strip_prefix(authority.host()), scheme.as_str()) {
+            (Some(""), "https") => 443,
+            (Some(""), "http") => 80,
+            (Some(rest), _) if !rest.is_empty() => rest.strip_prefix(':')?.parse().ok()?,
+            _ => return None,
+        };
+        Some((scheme, authority.host().to_ascii_lowercase(), port))
+    }
+    origin(a).is_some_and(|a| origin(b) == Some(a))
 }
 
 /// `location` as an absolute URL, resolved against the page `base` it came from as RFC 3986
@@ -256,7 +277,62 @@ fn remove_dot_segments(path: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::resolve_location;
+    use super::{FollowingAgent, resolve_location, same_origin};
+
+    #[test]
+    fn headers_follow_a_redirect_only_within_one_origin() {
+        assert!(same_origin(
+            "https://a.example/x",
+            "https://A.example:443/y?z"
+        ));
+        assert!(same_origin("http://a.example/", "http://a.example:80/"));
+        // A downgrade, another port or another host is another origin.
+        assert!(!same_origin("https://a.example/", "http://a.example/"));
+        assert!(!same_origin(
+            "https://a.example/",
+            "https://a.example:8443/"
+        ));
+        assert!(!same_origin("https://a.example/", "https://b.example/"));
+        assert!(!same_origin("https://a.example/", "not a url"));
+        assert!(!same_origin(
+            "https://a.example/",
+            "https://a.example:99999/"
+        ));
+    }
+
+    #[test]
+    fn a_redirect_to_another_port_of_the_same_host_gets_no_headers() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        let read_request = |stream: &mut std::net::TcpStream| {
+            let mut request = [0_u8; 2048];
+            let read = stream.read(&mut request).unwrap();
+            String::from_utf8_lossy(&request[..read]).to_lowercase()
+        };
+        let second = TcpListener::bind("127.0.0.1:0").unwrap();
+        let target = format!("http://{}/next", second.local_addr().unwrap());
+        let first = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/start", first.local_addr().unwrap());
+        let first_server = std::thread::spawn(move || {
+            let (mut stream, _) = first.accept().unwrap();
+            let request = read_request(&mut stream);
+            write!(stream, "HTTP/1.1 302 Found\r\nLocation: {target}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+            request
+        });
+        let second_server = std::thread::spawn(move || {
+            let (mut stream, _) = second.accept().unwrap();
+            let request = read_request(&mut stream);
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok")
+                .unwrap();
+            request
+        });
+        let agent = FollowingAgent::new(|config| config.http_status_as_error(false));
+        let response = agent.get_following(&url, &[("X-Key", "k3y")]).unwrap();
+        assert_eq!(response.status().as_u16(), 200);
+        assert!(first_server.join().unwrap().contains("x-key: k3y"));
+        assert!(!second_server.join().unwrap().contains("x-key"));
+    }
 
     /// RFC 3986 section 5.4: the examples that resolve against one base, for the schemes this
     /// client speaks. `//g` and `` are the two places it differs: an authority-only URL gets its

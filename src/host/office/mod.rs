@@ -140,3 +140,35 @@ fn fixture_answer() -> Option<Result<OfficeSnapshot, FetchError>> {
         });
     Some(answer)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::office::Upload;
+    use crate::store::Store;
+    use std::sync::{Arc, Mutex};
+
+    /// `connect` and `forget` both start over through `restart`; it is called alone here because
+    /// the test secret is one value for the whole process, which the service's own tests use.
+    #[test]
+    fn a_changed_connection_drops_the_last_offices_zones_at_once() {
+        let mut host = OfficeHost::new(Arc::new(Mutex::new(Store::open_in_memory().unwrap())));
+        let now = now_ms();
+        office::publish(
+            Ok(OfficeSnapshot {
+                built_at: now,
+                upload: Upload::Current,
+                markets: Vec::new(),
+            }),
+            now,
+        );
+        assert!(office::current(now).is_some());
+        let generation = host.generation;
+        host.restart();
+        assert!(office::current(now).is_none());
+        assert_eq!(office::feed().status, Status::NotConfigured);
+        // An answer still in flight for the old connection is dropped when it lands.
+        assert_ne!(host.generation, generation);
+        assert_eq!(host.next, Next::Now);
+    }
+}
