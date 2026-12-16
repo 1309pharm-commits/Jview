@@ -238,7 +238,7 @@ fn a_futures_chart_draws_the_zones_of_the_engines_switched_on() {
     let snapshot = fixture();
     let all = |_| true;
     let ChartLayer::Zones(zones) =
-        chart_layer(&snapshot, DataSource::Binance, "ETHUSDT.P", None, all)
+        chart_layer(&snapshot, DataSource::Binance, "ETHUSDT.P", false, all)
     else {
         panic!("ETH's perpetual has zones");
     };
@@ -248,7 +248,7 @@ fn a_futures_chart_draws_the_zones_of_the_engines_switched_on() {
         &snapshot,
         DataSource::Binance,
         "ETHUSDT.P",
-        None,
+        false,
         |engine| engine == Engine::V2,
     ) else {
         panic!("v2 alone");
@@ -256,7 +256,9 @@ fn a_futures_chart_draws_the_zones_of_the_engines_switched_on() {
     assert_eq!(v2.len(), 4);
     assert!(v2.iter().all(|zone| zone.engine == Engine::V2));
     assert_eq!(
-        chart_layer(&snapshot, DataSource::Binance, "ETHUSDT.P", None, |_| false),
+        chart_layer(&snapshot, DataSource::Binance, "ETHUSDT.P", false, |_| {
+            false
+        }),
         ChartLayer::Nothing
     );
 }
@@ -271,7 +273,7 @@ fn the_spot_pair_and_other_venues_draw_nothing() {
         (DataSource::Yahoo, "EWY"),
     ] {
         assert_eq!(
-            chart_layer(&snapshot, source, symbol, None, |_| true),
+            chart_layer(&snapshot, source, symbol, false, |_| true),
             ChartLayer::Nothing,
             "{source:?} {symbol}"
         );
@@ -279,27 +281,179 @@ fn the_spot_pair_and_other_venues_draw_nothing() {
 }
 
 #[test]
-fn a_replay_before_the_dashboard_hides_its_zones() {
+fn a_replay_hides_the_zones_whatever_bar_it_has_reached() {
     let snapshot = fixture();
+    let layer = |replaying| {
+        chart_layer(
+            &snapshot,
+            DataSource::Binance,
+            "BTCUSDT.P",
+            replaying,
+            |_| true,
+        )
+    };
+    // A dashboard is live: a replay, even one past the dashboard's own time, never shows it.
+    assert_eq!(layer(true), ChartLayer::HiddenInReplay);
+    // The replay ended: the same snapshot's zones are back.
+    assert!(matches!(layer(false), ChartLayer::Zones(_)));
+    // A chart that is not the office's draws nothing, replay or not.
     assert_eq!(
-        chart_layer(
-            &snapshot,
-            DataSource::Binance,
-            "BTCUSDT.P",
-            Some(BUILT_AT - 1),
-            |_| true
-        ),
-        ChartLayer::HiddenInReplay
+        chart_layer(&snapshot, DataSource::Binance, "BTCUSDT", true, |_| true),
+        ChartLayer::Nothing
     );
-    // A replay that has reached the dashboard's time shows them.
-    assert!(matches!(
-        chart_layer(
-            &snapshot,
-            DataSource::Binance,
-            "BTCUSDT.P",
-            Some(BUILT_AT),
-            |_| true
-        ),
-        ChartLayer::Zones(_)
-    ));
+}
+
+/// The index of `symbol`'s GTS entry in the list at `pointer`.
+fn gts_index(root: &Value, pointer: &str, symbol: &str) -> usize {
+    root.pointer(pointer)
+        .and_then(Value::as_array)
+        .unwrap()
+        .iter()
+        .position(|entry| entry["symbol"] == symbol && entry["strategy"] == "GTS")
+        .unwrap()
+}
+
+fn v2_with(symbol: &str, edit: impl Fn(&mut Value)) -> EngineZones {
+    let snapshot = edited(|root| {
+        let index = gts_index(root, "/entries", symbol);
+        edit(&mut root["entries"][index]);
+    });
+    snapshot.market(symbol).unwrap().v2.clone()
+}
+
+fn v1_with(symbol: &str, edit: impl Fn(&mut Value)) -> EngineZones {
+    let snapshot = edited(|root| {
+        let index = gts_index(root, "/office/v1/entries", symbol);
+        edit(&mut root["office"]["v1"]["entries"][index]);
+    });
+    snapshot.market(symbol).unwrap().v1.clone()
+}
+
+fn is_other_product(zones: &EngineZones) -> bool {
+    matches!(zones, EngineZones::Withheld(Withheld::OtherProduct(_)))
+}
+
+const MALFORMED: EngineZones = EngineZones::Withheld(Withheld::Malformed);
+
+#[test]
+fn each_market_has_its_own_kind_of_perpetual() {
+    assert_eq!(contract_type("BTC"), "PERPETUAL");
+    assert_eq!(contract_type("ETH"), "PERPETUAL");
+    assert_eq!(contract_type("QQQ"), "TRADIFI_PERPETUAL");
+    assert_eq!(contract_type("EWY"), "TRADIFI_PERPETUAL");
+    // The fixture's four markets, both engines, pass as the office wrote them.
+    let snapshot = fixture();
+    for symbol in SYMBOLS {
+        let market = snapshot.market(symbol).unwrap();
+        assert!(matches!(market.v1, EngineZones::Ready(_)), "{symbol} v1");
+        assert!(matches!(market.v2, EngineZones::Ready(_)), "{symbol} v2");
+    }
+}
+
+#[test]
+fn the_etfs_v2_zones_need_the_futures_contract_and_both_limited_marks() {
+    for symbol in ["QQQ", "EWY"] {
+        // The entry's LIMITED mark gone: the result says LIMITED, the entry does not.
+        let unmarked = v2_with(symbol, |entry| {
+            entry.as_object_mut().unwrap().remove("gtsMode");
+        });
+        assert_eq!(unmarked, MALFORMED, "{symbol} without the entry's mark");
+        // The result's mark gone: the entry says LIMITED, the result does not.
+        let result_unmarked = v2_with(symbol, |entry| entry["result"]["mode"] = "gts".into());
+        assert_eq!(
+            result_unmarked, MALFORMED,
+            "{symbol} without the result's mark"
+        );
+        // Neither mark: a full GTS run, which reads the ETF, never the perpetual.
+        let full = v2_with(symbol, |entry| {
+            entry.as_object_mut().unwrap().remove("gtsMode");
+            entry["result"]["mode"] = "gts".into();
+        });
+        assert!(is_other_product(&full), "{symbol} without LIMITED");
+        // LIMITED on another venue's or another market's contract.
+        let spot = v2_with(symbol, |entry| {
+            entry["result"]["source"] = "BINANCE_SPOT".into();
+        });
+        assert!(is_other_product(&spot), "{symbol} spot");
+        let other = v2_with(symbol, |entry| {
+            entry["result"]["symbol"] = "SPYUSDT".into();
+        });
+        assert!(is_other_product(&other), "{symbol} another contract");
+        // The contract a plain perpetual instead of the TradFi one.
+        let crypto_kind = v2_with(symbol, |entry| {
+            entry["result"]["marketData"]["contractType"] = "PERPETUAL".into();
+        });
+        assert!(is_other_product(&crypto_kind), "{symbol} contract type");
+        // The contract's kind missing.
+        let no_kind = v2_with(symbol, |entry| {
+            entry["result"]["marketData"]
+                .as_object_mut()
+                .unwrap()
+                .remove("contractType");
+        });
+        assert_eq!(no_kind, MALFORMED, "{symbol} without its contract type");
+        // An unknown mark.
+        let odd = v2_with(symbol, |entry| entry["gtsMode"] = "FULL".into());
+        assert_eq!(odd, MALFORMED, "{symbol} unknown mark");
+    }
+}
+
+#[test]
+fn the_crypto_v2_zones_are_the_plain_perpetuals() {
+    for symbol in ["BTC", "ETH"] {
+        // Marked LIMITED: the office never runs a crypto pair so.
+        let limited = v2_with(symbol, |entry| {
+            entry["gtsMode"] = "LIMITED".into();
+            entry["result"]["mode"] = "gts-limited".into();
+        });
+        assert!(is_other_product(&limited), "{symbol} LIMITED");
+        // A TradFi contract's data on a crypto pair.
+        let tradfi = v2_with(symbol, |entry| {
+            entry["result"]["marketData"] =
+                serde_json::json!({"contractType": "TRADIFI_PERPETUAL"});
+        });
+        assert!(is_other_product(&tradfi), "{symbol} TradFi");
+        // Its own kind written out is accepted.
+        let plain = v2_with(symbol, |entry| {
+            entry["result"]["marketData"] = serde_json::json!({"contractType": "PERPETUAL"});
+        });
+        assert!(matches!(plain, EngineZones::Ready(_)), "{symbol} PERPETUAL");
+    }
+}
+
+#[test]
+fn a_v2_result_without_its_product_fields_is_malformed() {
+    for field in ["source", "symbol", "mode"] {
+        let zones = v2_with("BTC", |entry| {
+            entry["result"].as_object_mut().unwrap().remove(field);
+        });
+        assert_eq!(zones, MALFORMED, "{field}");
+    }
+    let unknown_mode = v2_with("BTC", |entry| entry["result"]["mode"] = "hrs".into());
+    assert_eq!(unknown_mode, MALFORMED);
+}
+
+#[test]
+fn a_v1_product_of_the_wrong_kind_or_without_its_fields_is_withheld() {
+    // Each market's contract type is its own: the crypto pair's kind on an ETF and back.
+    let qqq = v1_with("QQQ", |entry| {
+        entry["product"]["contractType"] = "PERPETUAL".into();
+    });
+    assert!(is_other_product(&qqq));
+    let btc = v1_with("BTC", |entry| {
+        entry["product"]["contractType"] = "TRADIFI_PERPETUAL".into();
+    });
+    assert!(is_other_product(&btc));
+    let venue = v1_with("ETH", |entry| entry["product"]["venue"] = "BYBIT".into());
+    assert!(is_other_product(&venue));
+    for field in ["venue", "symbol", "currency", "contractType"] {
+        let zones = v1_with("EWY", |entry| {
+            entry["product"].as_object_mut().unwrap().remove(field);
+        });
+        assert_eq!(zones, MALFORMED, "{field}");
+    }
+    let no_product = v1_with("BTC", |entry| {
+        entry.as_object_mut().unwrap().remove("product");
+    });
+    assert_eq!(no_product, MALFORMED);
 }

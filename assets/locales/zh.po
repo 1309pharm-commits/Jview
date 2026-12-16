@@ -23692,8 +23692,8 @@ msgstr "事务所"
 msgid "Office address"
 msgstr "事务所地址"
 
-msgid "Office zones are hidden before their time in a replay"
-msgstr "回放中，事务所区域在其生成时间之前隐藏"
+msgid "Office zones are hidden during a replay"
+msgstr "回放期间隐藏事务所区域"
 
 msgid "Offline ({reason})"
 msgstr "离线（{reason}）"

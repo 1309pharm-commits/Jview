@@ -25597,7 +25597,7 @@ msgid "Office address"
 msgstr ""
 
 #: src/ui/chart/card/office_zones.rs
-msgid "Office zones are hidden before their time in a replay"
+msgid "Office zones are hidden during a replay"
 msgstr ""
 
 #: src/ui/office/mod.rs

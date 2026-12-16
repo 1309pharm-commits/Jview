@@ -31,8 +31,8 @@ pub(super) struct ZoneFrame<'a> {
 
 impl ChartCard {
     /// Paints the office's zones for `symbol` on `source`, if the chart is one of its futures and
-    /// a current dashboard has some. In a replay before the dashboard, a note says why there are
-    /// none.
+    /// a current dashboard has some. In a replay, whatever bar it has reached, a note says why
+    /// there are none; the zones come back when the replay ends.
     pub(super) fn paint_office_zones(
         &self,
         painter: &egui::Painter,
@@ -47,17 +47,14 @@ impl ChartCard {
         let Some(snapshot) = feed::current(crate::clock::now_ms()) else {
             return;
         };
-        let replay_end = replay_active
-            .then(|| frame.bars.last().map(|bar| bar.close_time))
-            .flatten();
-        match office::chart_layer(&snapshot, source, symbol, replay_end, feed::shows) {
+        match office::chart_layer(&snapshot, source, symbol, replay_active, feed::shows) {
             ChartLayer::Nothing => {}
             ChartLayer::HiddenInReplay => {
                 let area = self.below_header(frame.plot);
                 painter.text(
                     area.left_bottom() + egui::vec2(LABEL_PAD * 2.0, -LABEL_PAD * 2.0),
                     egui::Align2::LEFT_BOTTOM,
-                    tr!("Office zones are hidden before their time in a replay"),
+                    tr!("Office zones are hidden during a replay"),
                     egui::FontId::proportional(LABEL_SIZE),
                     theme::text_secondary(),
                 );

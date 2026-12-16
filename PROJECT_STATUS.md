@@ -1,0 +1,77 @@
+# PROJECT_STATUS — 장씨인력사무소 × DejaView
+
+같은 내용을 두 저장소에 둔다: Jview `PROJECT_STATUS.md`, trading-core `PROJECT_STATUS.md`.
+**작업할 때마다 두 파일을 함께 갱신한다**(완료·미완료·시험 결과·SHA·운영 반영 여부).
+
+갱신: 2026-12-17 (2단계 최종 마무리)
+
+## 1. 기준 브랜치
+
+| 저장소 | 브랜치 | 직전 공식 기준 | 이번 커밋 |
+| --- | --- | --- | --- |
+| Jview (DejaView, GPL fork) | `feat/office-tab-zones` | `b7f4e4c2ea6663e7c64f1f81b985245f3c73b45b` | 이 문서를 담은 커밋(`git log -1`) |
+| trading-core (장씨인력사무소) | `feat/office-dejaview-feed` | `dbe951a50de503097d9f56ca1477cd4a2a8c81cd` | 이 문서를 담은 커밋(`git log -1`) |
+
+- 두 브랜치 모두 feature 브랜치다. **main 병합 안 함.**
+- 운영 checkout `C:\Projects\zone-nexus-v2`(예약 작업이 사용)는 건드리지 않았다.
+
+## 2. 운영 반영 여부
+
+| 항목 | 상태 |
+| --- | --- |
+| Cloudflare Worker 코드 배포 | **안 함** (이 단계는 Worker 변경 없음) |
+| Cloudflare Access 정책·서비스 토큰 발급 | **안 함** (사용자 작업, 승인 대기) |
+| Worker 비밀값(`ACCESS_*`) | **변경 안 함.** 값은 읽을 수 없으므로 덮어쓰지 않고 실제 인증 시험으로 판정 |
+| DejaView 운영 연결 | **안 함** (토큰 없음) |
+| 업로더·엔진·텔레그램·자동매매 | **변경 없음** |
+| DejaView 배포(릴리스 태그·업데이트) | **안 함**. 로컬 릴리스 빌드만 있음 |
+
+## 3. 완료 항목
+
+### 2단계 (Windows)
+- 인력사무소 탭(PC 탭, 휴대폰 하단 메뉴), 연결 양식, v1/v2 표시 토글
+- `/api/dashboard` 읽기 전용 조회(30초, 백그라운드), Cloudflare Access 서비스 토큰 헤더
+- GTS v1·v2 존을 Binance 선물 4종(`BTCUSDT.P`, `ETHUSDT.P`, `QQQUSDT.P`, `EWYUSDT.P`)에만 그림. 공통 존(굵은 테두리)·겹침 표시
+- 보안: HTTPS만, 리다이렉트 안 따라감(3xx = 거부), 다른 출처로 헤더 안 넘김, 주소는 URI 파서로 출처까지만, 비밀값은 입력한 주소·client id에만 결합, Windows 자격 증명 관리자 보관, 로그·오류에 비밀값 없음
+- 신선도: `builtAt` 90초 초과 또는 60초 넘게 미래면 숨김, STALE 문서는 존 없음, 인증 거부 시 즉시 제거, 연결 변경 시 이전 존 즉시 제거
+- 저장·삭제 실패 시 실제로 바뀐 경우에만 다시 시작, 바뀐 연결로 늦게 온 응답은 버림
+- **(이번) 상품 검증 강화**: BTC·ETH = `PERPETUAL`, QQQ·EWY = `TRADIFI_PERPETUAL`. QQQ·EWY v2는 `BINANCE_FUTURES` + `{SYM}USDT` + `gtsMode=LIMITED` + `mode=gts-limited` + `marketData.contractType=TRADIFI_PERPETUAL`이 모두 있어야 표시. 필드 누락 = 형식 오류, 다른 값 = 다른 상품
+- **(이번) 리플레이 중에는 재생 위치와 상관없이 실시간 존을 항상 숨김**, 리플레이 종료 시 복구
+- **(이번) heartbeat 정상 + `builtAt` 90초 초과**: 존을 숨기는 보수적 정책으로 확정, 문서화(`docs/DEJAVIEW_FEED.md` "heartbeat" 절)
+- **(이번) Windows 종료 지연 조사**: 지연 아님. 알림을 계속 돌리려고 창을 닫으면 트레이로 숨는 기존 기능(`keep_in_tray`, 기본 켬, fork main `1109d8c5`, 사무소 작업 이전)이다. 트레이 유지를 끄면 0.36~0.40초에 종료되고, 사무소 요청이 걸려 있어도 같다. 사무소 기능이 없는 기존 빌드도 0.37~0.40초
+- trading-core 문서 `docs/DEJAVIEW_FEED.md`: 인증 조건, 서비스 토큰으로 읽을 수 있는 GET 17개, 안드로이드 차단, 상품 규칙, heartbeat 정책, 리플레이 정책
+
+### Android
+- **운영 토큰 사용 차단**: 저장을 거부하고 요청에도 싣지 않음(`TOKEN_ALLOWED = !cfg!(target_os = "android")`). 탭은 보이고 "Not connected"
+
+## 4. 미완료 항목
+
+| 항목 | 단계 | 비고 |
+| --- | --- | --- |
+| 서비스 토큰 발급·Access 정책 추가 | 사용자 | 승인 후 사용자가 직접 |
+| 운영 연결 시험(OTP·업로더 영향, 존 가격 일치, STALE, 30분 폴링 등) | 운영 시험 | 계획: `C:\Projects\wt\reports\office-phase2\PROD-TEST-PLAN.md`(로컬, 외부 게시 안 함) |
+| `ACCESS_REQUIRED`·팀 도메인·AUD 일치 직접 확인 | 운영 시험 | 값 조회 불가. 실제 인증 결과로 판정 |
+| Android Keystore 연동, APK 빌드·실기기 시험 | **2-B** | 그전까지 Android 토큰 차단 유지. 이 PC에 Android SDK 없음 |
+| 가격 알림 실제 발송 시험 | 운영 시험 | 생성·표시만 확인 |
+| 이미 있던 Jview 단위 시험 실패 5건 | 별도 | changelog×2, cjk, portable_binary, broker 정적 검사. 사무소와 무관, 변경 전부터 실패 |
+| main 병합, DejaView 릴리스 | 별도 승인 | |
+| 범위 밖 | — | GTS 엔진, 주도주 선정, 매크로 분석, 자동매매(GPT 별도 연구) |
+
+## 5. 시험 결과 (2026-12-17)
+
+| 시험 | 결과 |
+| --- | --- |
+| Jview `cargo test --lib`(전체) | 10879 통과, 5 실패(기존 실패: changelog×2, cjk, portable_binary, broker — 사무소와 무관), 204 생략 |
+| Jview 사무소 관련(`office`, `i18n`, `layout_tests`, `service::net`, `sync::record::policy`) | 303 통과, 0 실패, 1 생략(공용 DNS 필요) |
+| Jview `cargo fmt --check`, clippy | fmt 통과. clippy 라이브러리 경고 0. `--all-targets`는 경고 3건이 있으나 모두 이번에 건드리지 않은 업데이트 코드(`src/service/update/`)의 기존 경고 |
+| Jview Windows 빌드 | 릴리스 성공(6분 24초), 디버그 성공. 시험용 데이터 주입 문자열: 릴리스 0건, 디버그 1건 |
+| trading-core 회귀(`node --test tests/office/*.test.mjs tests/v2/*.test.mjs tests/ui/zone-office.test.mjs tests/ops/*.test.mjs tests/v2/weather/*.test.mjs`) | 683건 중 683 통과, 0 실패 |
+| 상품 검증 시험이 결함을 잡는지(변이 시험) | 새 검사를 끄면 새 시험 3건이 실패. 원래 코드로 되돌림 |
+| 앱 실행: 리플레이 | 디버그 빌드 + 시험 데이터: 리플레이 첫 봉·마지막 봉(2577/2577) 모두 존 숨김과 안내 표시, "Live"로 끝내면 존 복구 |
+| 앱 실행: 연결 양식 | 릴리스 빌드: 잘못된 주소 오류, Secret 재입력 오류, 자격 증명 관리자 저장·재시작 복구·Forget 삭제 |
+| 앱 실행: 종료 시간 | 위 3절 참고 |
+| Android 빌드 | **안 함**(SDK 없음, 2-B) |
+
+## 6. 다음 작업 하나
+
+사용자가 서비스 토큰을 발급하고 정책에 추가한 뒤, Windows 릴리스 빌드로 운영 연결 시험 계획을 실행한다.

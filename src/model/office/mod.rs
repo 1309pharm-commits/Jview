@@ -33,6 +33,22 @@ pub fn contract(symbol: &str) -> String {
     format!("{symbol}USDT")
 }
 
+/// Binance's kind of perpetual for `symbol`'s contract: the crypto pairs are plain perpetuals,
+/// the two ETFs' are TradFi perpetuals on the listed share.
+pub fn contract_type(symbol: &str) -> &'static str {
+    if is_limited(symbol) {
+        "TRADIFI_PERPETUAL"
+    } else {
+        "PERPETUAL"
+    }
+}
+
+/// Whether the office's v2 GTS engine reads `symbol`'s perpetual only in its LIMITED mode: QQQ
+/// and EWY's contracts are young, and outside that mode the engine reads the US-listed ETF.
+pub fn is_limited(symbol: &str) -> bool {
+    matches!(symbol, "QQQ" | "EWY")
+}
+
 /// The chart of `symbol`'s futures: Binance's USD-M perpetual, never the spot pair or an ETF.
 pub fn futures_instrument(symbol: &str) -> InstrumentId {
     InstrumentId::new(
@@ -348,55 +364,89 @@ fn entry_status(entry: Option<&Value>) -> Result<&Value, Withheld> {
         .ok_or(Withheld::Malformed)
 }
 
-/// The v2 engine (`entries`): its result names the contract it read. QQQ and EWY are computed on
-/// the US-listed ETF unless the office runs them LIMITED on the Binance perpetual; only the
-/// latter is the futures chart's.
+/// The v2 engine (`entries`): its result names the contract it read. BTC and ETH are read on
+/// their plain perpetuals; QQQ and EWY only count when the office ran them LIMITED on the TradFi
+/// perpetual, which the entry (`gtsMode`), the result (`mode`) and the contract's own type
+/// (`marketData.contractType`) all say. Outside LIMITED the office reads the US-listed ETF, whose
+/// zones are not the futures chart's. A field the office always writes that is missing or of an
+/// unknown value is a malformed answer; a known value for another product is another product.
 fn v2_zones(entry: Option<&Value>, symbol: &str) -> EngineZones {
     let result = match entry_status(entry) {
         Ok(result) => result,
         Err(withheld) => return EngineZones::Withheld(withheld),
     };
-    let source = result.get("source").and_then(Value::as_str).unwrap_or("");
-    let contract_symbol = result.get("symbol").and_then(Value::as_str).unwrap_or("");
-    if source != "BINANCE_FUTURES" || contract_symbol != contract(symbol) {
-        return EngineZones::Withheld(Withheld::OtherProduct(format!(
-            "{source} {contract_symbol}"
-        )));
+    match v2_product(entry, result, symbol) {
+        Ok(()) => read_sides(result.get("zones"), Engine::V2),
+        Err(withheld) => EngineZones::Withheld(withheld),
     }
-    let limited = result.get("mode").and_then(Value::as_str) == Some("gts-limited");
-    let entry_limited = entry
-        .and_then(|entry| entry.get("gtsMode"))
-        .and_then(Value::as_str)
-        == Some("LIMITED");
-    if limited != entry_limited {
-        return EngineZones::Withheld(Withheld::Malformed);
-    }
-    read_sides(result.get("zones"), Engine::V2)
 }
 
-/// The v1 engine (`office.v1.entries`): its product names the venue and contract type.
+fn v2_product(entry: Option<&Value>, result: &Value, symbol: &str) -> Result<(), Withheld> {
+    let (Some(source), Some(contract_symbol)) = (text(result, "/source"), text(result, "/symbol"))
+    else {
+        return Err(Withheld::Malformed);
+    };
+    let other = || Withheld::OtherProduct(format!("{source} {contract_symbol}"));
+    if source != "BINANCE_FUTURES" || contract_symbol != contract(symbol) {
+        return Err(other());
+    }
+    let result_limited = match text(result, "/mode") {
+        Some("gts-limited") => true,
+        Some("gts") => false,
+        _ => return Err(Withheld::Malformed),
+    };
+    let entry_limited = match entry.and_then(|entry| entry.get("gtsMode")) {
+        None => false,
+        Some(mode) if mode.as_str() == Some("LIMITED") => true,
+        Some(_) => return Err(Withheld::Malformed),
+    };
+    if result_limited != entry_limited {
+        return Err(Withheld::Malformed);
+    }
+    if result_limited != is_limited(symbol) {
+        return Err(other());
+    }
+    match (text(result, "/marketData/contractType"), result_limited) {
+        // A plain perpetual's snapshot carries no contract data; LIMITED's always does.
+        (None, false) => Ok(()),
+        (None, true) => Err(Withheld::Malformed),
+        (Some(kind), _) if kind == contract_type(symbol) => Ok(()),
+        (Some(_), _) => Err(other()),
+    }
+}
+
+/// The text at `pointer` in `value`, if there is text there.
+fn text<'v>(value: &'v Value, pointer: &str) -> Option<&'v str> {
+    value.pointer(pointer).and_then(Value::as_str)
+}
+
+/// The v1 engine (`office.v1.entries`): its product names the venue, the contract and its kind,
+/// each of which must be `symbol`'s perpetual. A product without them is a malformed answer.
 fn v1_zones(entry: Option<&Value>, symbol: &str) -> EngineZones {
     let result = match entry_status(entry) {
         Ok(result) => result,
         Err(withheld) => return EngineZones::Withheld(withheld),
     };
-    let product = entry.and_then(|entry| entry.get("product"));
     let field = |name: &str| {
-        product
-            .and_then(|product| product.get(name))
+        entry
+            .and_then(|entry| entry.pointer(&format!("/product/{name}")))
             .and_then(Value::as_str)
-            .unwrap_or("")
     };
-    let perpetual = matches!(field("contractType"), "PERPETUAL" | "TRADIFI_PERPETUAL");
-    if field("venue") != "BINANCE_USDM"
-        || field("symbol") != contract(symbol)
-        || field("currency") != "USDT"
-        || !perpetual
+    let (Some(venue), Some(contract_symbol), Some(currency), Some(kind)) = (
+        field("venue"),
+        field("symbol"),
+        field("currency"),
+        field("contractType"),
+    ) else {
+        return EngineZones::Withheld(Withheld::Malformed);
+    };
+    if venue != "BINANCE_USDM"
+        || contract_symbol != contract(symbol)
+        || currency != "USDT"
+        || kind != contract_type(symbol)
     {
         return EngineZones::Withheld(Withheld::OtherProduct(format!(
-            "{} {}",
-            field("venue"),
-            field("symbol")
+            "{venue} {contract_symbol} {kind}"
         )));
     }
     read_sides(result.get("zones"), Engine::V1)
@@ -509,19 +559,19 @@ fn iso_ms(text: &str) -> Option<i64> {
 pub enum ChartLayer<'a> {
     /// The chart is not one of the office's futures, or nothing is shown.
     Nothing,
-    /// A replay stands before the dashboard was built: its zones would show the future.
+    /// The chart is in a replay: the office's zones are the ones it sees now, which a replayed
+    /// past never had.
     HiddenInReplay,
     Zones(Vec<&'a Zone>),
 }
 
-/// The zones a chart of `chart_symbol` on `source` draws from `snapshot`. `replay_end` is the
-/// close of the last bar a replay shows, `None` outside a replay. `shows` says which engines the
-/// person has switched on.
+/// The zones a chart of `chart_symbol` on `source` draws from `snapshot`. `replaying` says the
+/// chart is in a replay; `shows` says which engines the person has switched on.
 pub fn chart_layer<'a>(
     snapshot: &'a OfficeSnapshot,
     source: DataSource,
     chart_symbol: &str,
-    replay_end: Option<i64>,
+    replaying: bool,
     shows: impl Fn(Engine) -> bool,
 ) -> ChartLayer<'a> {
     let Some(market) =
@@ -529,8 +579,9 @@ pub fn chart_layer<'a>(
     else {
         return ChartLayer::Nothing;
     };
-    // The office's zones are the ones it sees now; a replay before then never had them.
-    if replay_end.is_some_and(|end| end < snapshot.built_at) {
+    // A dashboard is live: it has no zones of the past, so none of a replay's bars may show one,
+    // whatever the replay has reached.
+    if replaying {
         return ChartLayer::HiddenInReplay;
     }
     let zones: Vec<&Zone> = market.zones().filter(|zone| shows(zone.engine)).collect();

@@ -23906,8 +23906,8 @@ msgstr "Oficina"
 msgid "Office address"
 msgstr "Dirección de la oficina"
 
-msgid "Office zones are hidden before their time in a replay"
-msgstr "En una repetición, las zonas de la oficina se ocultan antes de su momento"
+msgid "Office zones are hidden during a replay"
+msgstr "Durante una repetición, las zonas de la oficina están ocultas"
 
 msgid "Offline ({reason})"
 msgstr "Sin conexión ({reason})"

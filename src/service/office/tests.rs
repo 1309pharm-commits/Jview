@@ -297,3 +297,26 @@ fn where_the_token_is_not_allowed_it_is_neither_saved_nor_sent() {
     assert!(credentials_on(&store, false).is_none());
     assert_eq!(TOKEN_ALLOWED, !cfg!(target_os = "android"));
 }
+
+#[test]
+fn a_body_the_server_keeps_fresh_by_heartbeats_still_ages_by_its_own_build_time() {
+    // When the PC's next result differs only in its read-time fields (`builtAt`, ages), it sends
+    // a heartbeat instead of the body: the Worker keeps serving the old body, unchanged and
+    // without an `upload` block, as fresh. That body says when its zones were computed, and
+    // only that counts here: past the ninety seconds the zones are hidden, though the server
+    // answered and calls the upload fresh.
+    let body = r#"{"schema":1,"mode":"LIVE_V2_READ_ONLY",
+        "builtAt":"2026-11-06T04:46:15.728Z","entries":[]}"#;
+    let built_at = 1_793_940_375_728;
+    let mut feed = Feed::default();
+    feed.take(
+        office::parse(body).map_err(|_| FetchError::Server(0)),
+        built_at + 120_000,
+    );
+    assert_eq!(feed.status, Status::Connected);
+    let snapshot = feed.snapshot.clone().unwrap();
+    assert_eq!(snapshot.upload, Upload::Current);
+    assert_eq!(snapshot.built_at, built_at);
+    assert!(feed.current(built_at + STALE_AFTER_MS).is_some());
+    assert!(feed.current(built_at + 120_000).is_none());
+}

@@ -24000,8 +24000,8 @@ msgstr "कार्यालय"
 msgid "Office address"
 msgstr "कार्यालय का पता"
 
-msgid "Office zones are hidden before their time in a replay"
-msgstr "रीप्ले में कार्यालय के ज़ोन अपने समय से पहले छिपे रहते हैं"
+msgid "Office zones are hidden during a replay"
+msgstr "रीप्ले के दौरान कार्यालय के ज़ोन छिपे रहते हैं"
 
 msgid "Offline ({reason})"
 msgstr "ऑफ़लाइन ({reason})"

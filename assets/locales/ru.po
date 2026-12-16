@@ -25642,8 +25642,8 @@ msgstr "Бюро"
 msgid "Office address"
 msgstr "Адрес бюро"
 
-msgid "Office zones are hidden before their time in a replay"
-msgstr "В повторе зоны бюро скрыты до момента их появления"
+msgid "Office zones are hidden during a replay"
+msgstr "Во время повтора зоны бюро скрыты"
 
 msgid "Offline ({reason})"
 msgstr "Нет связи ({reason})"
