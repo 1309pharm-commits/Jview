@@ -112,6 +112,10 @@ msgid "(UTC+8) Singapore"
 msgstr ""
 
 #: src/model/timezone.rs
+msgid "(UTC+9) Seoul (KST)"
+msgstr ""
+
+#: src/model/timezone.rs
 msgid "(UTC+9) Tokyo"
 msgstr ""
 

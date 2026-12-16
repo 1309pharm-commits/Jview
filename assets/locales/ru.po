@@ -23607,6 +23607,9 @@ msgstr "(UTC+7) Бангкок"
 msgid "(UTC+8) Singapore"
 msgstr "(UTC+8) Сингапур"
 
+msgid "(UTC+9) Seoul (KST)"
+msgstr "(UTC+9) Сеул (KST)"
+
 msgid "(UTC+9) Tokyo"
 msgstr "(UTC+9) Токио"
 

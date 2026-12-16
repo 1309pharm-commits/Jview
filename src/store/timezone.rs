@@ -36,6 +36,10 @@ mod tests {
             .expect("save");
         assert_eq!(store.chart_timezone(), ChartTimezone::Tokyo);
         store
+            .set_chart_timezone(ChartTimezone::Seoul)
+            .expect("save");
+        assert_eq!(store.chart_timezone(), ChartTimezone::Seoul);
+        store
             .set_chart_timezone(ChartTimezone::System)
             .expect("save");
         assert_eq!(store.chart_timezone(), ChartTimezone::System);

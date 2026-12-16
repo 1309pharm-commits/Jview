@@ -29,11 +29,12 @@ pub enum ChartTimezone {
     Singapore,
     Tokyo,
     Sydney,
+    Seoul,
 }
 
 impl ChartTimezone {
     /// Every selectable time zone in display order.
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 17] = [
         Self::System,
         Self::Utc,
         Self::LosAngeles,
@@ -50,6 +51,7 @@ impl ChartTimezone {
         Self::Singapore,
         Self::Tokyo,
         Self::Sydney,
+        Self::Seoul,
     ];
 
     /// Human-readable label shown in Settings.
@@ -69,6 +71,7 @@ impl ChartTimezone {
             Self::Mumbai => crate::i18n::tr!("(UTC+5:30) Mumbai"),
             Self::Bangkok => crate::i18n::tr!("(UTC+7) Bangkok"),
             Self::Singapore => crate::i18n::tr!("(UTC+8) Singapore"),
+            Self::Seoul => crate::i18n::tr!("(UTC+9) Seoul (KST)"),
             Self::Tokyo => crate::i18n::tr!("(UTC+9) Tokyo"),
             Self::Sydney => crate::i18n::tr!("(UTC+10) Sydney"),
         }
@@ -91,6 +94,7 @@ impl ChartTimezone {
             Self::Mumbai => Some("Asia/Kolkata"),
             Self::Bangkok => Some("Asia/Bangkok"),
             Self::Singapore => Some("Asia/Singapore"),
+            Self::Seoul => Some("Asia/Seoul"),
             Self::Tokyo => Some("Asia/Tokyo"),
             Self::Sydney => Some("Australia/Sydney"),
         }
@@ -125,6 +129,7 @@ impl ChartTimezone {
             Self::Singapore => 13,
             Self::Tokyo => 14,
             Self::Sydney => 15,
+            Self::Seoul => 16,
         }
     }
 
@@ -255,7 +260,7 @@ mod tests {
 
     #[test]
     fn all_timezones_round_trip_index_and_serde() {
-        assert_eq!(ChartTimezone::ALL.len(), 16);
+        assert_eq!(ChartTimezone::ALL.len(), 17);
         for (expected_idx, tz) in ChartTimezone::ALL.iter().copied().enumerate() {
             assert_eq!(tz.index() as usize, expected_idx);
             assert_eq!(ChartTimezone::from_index(tz.index()), tz);
@@ -264,6 +269,22 @@ mod tests {
             assert_eq!(decoded, tz);
         }
         assert_eq!(ChartTimezone::from_index(255), ChartTimezone::System);
+    }
+
+    #[test]
+    fn seoul_keeps_old_indices_and_changes_the_date_at_korean_midnight() {
+        assert_eq!(ChartTimezone::from_index(14), ChartTimezone::Tokyo);
+        assert_eq!(ChartTimezone::from_index(15), ChartTimezone::Sydney);
+        assert_eq!(ChartTimezone::Seoul.iana_name(), Some("Asia/Seoul"));
+        let saved: ChartTimezone = serde_json::from_str(r#""seoul""#).expect("saved zone");
+        assert_eq!(saved, ChartTimezone::Seoul);
+        with_timezone(saved, || {
+            // 2026-01-01 15:00 UTC is midnight on January 2 in Korea.
+            let midnight = 1_767_279_600_000;
+            let local = |ms| (ms + effective_offset_secs(ms) * 1_000) % 86_400_000;
+            assert_eq!(local(midnight - 1), 86_399_999);
+            assert_eq!(local(midnight), 0);
+        });
     }
 
     #[test]
@@ -350,6 +371,8 @@ mod tests {
             ChartTimezone::Mumbai.offset_at(summer_ms),
             Some(5 * 3_600 + 1_800)
         );
+        assert_eq!(ChartTimezone::Seoul.offset_at(winter_ms), Some(9 * 3_600));
+        assert_eq!(ChartTimezone::Seoul.offset_at(summer_ms), Some(9 * 3_600));
         assert_eq!(ChartTimezone::Tokyo.offset_at(summer_ms), Some(9 * 3_600));
     }
 
