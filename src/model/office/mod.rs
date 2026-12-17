@@ -5,6 +5,7 @@
 //!
 //! Nothing here fetches or draws (`service::office`, `ui::office`, the chart card's zone layer).
 
+pub mod pilot;
 #[cfg(test)]
 mod tests;
 
@@ -229,6 +230,8 @@ pub struct OfficeSnapshot {
     pub built_at: i64,
     pub upload: Upload,
     pub markets: Vec<OfficeMarket>,
+    pub screen: Option<pilot::Screen>,
+    pub local: bool,
 }
 
 impl OfficeSnapshot {
@@ -295,6 +298,8 @@ pub fn parse(body: &str) -> Result<OfficeSnapshot, ParseError> {
         built_at,
         upload,
         markets,
+        screen: pilot::Screen::read(&root["officePilot"]),
+        local: false,
     })
 }
 

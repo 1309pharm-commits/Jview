@@ -1,0 +1,203 @@
+//! The optional US equity screen is isolated from the four live instruments.
+//! Its 4-hour clock cannot be advanced by re-uploading the dashboard.
+use super::{DataSource, Engine, SYMBOLS, Side, Zone, futures_instrument};
+use serde_json::Value;
+use std::collections::HashSet;
+const H: i64 = 3_600_000;
+#[derive(Clone, Debug, PartialEq)]
+pub struct Screen {
+    pub as_of: i64,
+    pub headline: String,
+    pub brief: String,
+    pub events: Vec<String>,
+    pub rows: Vec<Equity>,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Equity {
+    pub ticker: String,
+    pub mode: String,
+    pub score: Option<f64>,
+    pub rsi: Option<f64>,
+    pub price: f64,
+    pub zones: Vec<Zone>,
+    pub notes: Vec<String>,
+}
+fn line(value: &Value, max: usize) -> Option<String> {
+    let s = value.as_str()?;
+    (s.len() <= max && !s.chars().any(char::is_control)).then(|| s.to_owned())
+}
+fn percentile(value: &Value) -> Option<Option<f64>> {
+    if value.is_null() {
+        return Some(None);
+    }
+    value
+        .as_f64()
+        .filter(|v| (0.0..=100.0).contains(v))
+        .map(Some)
+}
+fn read_equity(row: &Value, at: i64) -> Option<Equity> {
+    let ticker = line(&row["s"], 8)?;
+    let mode = line(&row["mode"], 10)?;
+    let price = row["price"].as_f64()?;
+    if ticker.is_empty()
+        || !ticker.bytes().all(|b| b.is_ascii_uppercase())
+        || SYMBOLS.contains(&ticker.as_str())
+        || row["venue"] != "BINANCE_USDM"
+        || row["type"] != "TRADIFI_PERPETUAL"
+        || row["quote"] != "USDT"
+        || row["contract"].as_str()? != format!("{ticker}USDT")
+        || !matches!(mode.as_str(), "pull" | "up" | "down" | "mixed")
+        || price <= 0.0
+        || row["volume"].as_f64()? < 1e6
+    {
+        return None;
+    }
+    let bars = row["bars"].as_u64()?;
+    let cells = row["zones"].as_array()?;
+    if cells.len() > 3 || (!cells.is_empty() && bars < 500) {
+        return None;
+    }
+    let mut zones = Vec::new();
+    let mut notes = Vec::new();
+    for (index, z) in cells.iter().enumerate() {
+        let low = z["lo"].as_f64()?;
+        let high = z["hi"].as_f64()?;
+        let when = z["at"].as_i64()?;
+        let grade = z["grade"].as_str()?;
+        let evidence = z["evidence"].as_array()?;
+        if low <= 0.0
+            || low > high
+            || high < price * 0.001
+            || high > price * 1000.0
+            || when <= 0
+            || when > at
+            || when % (4 * H) != 0
+            || !matches!(grade, "A" | "B" | "C")
+            || evidence.is_empty()
+            || evidence.len() > 9
+        {
+            return None;
+        }
+        let mut why = Vec::new();
+        for item in evidence {
+            let code = line(item, 20)?;
+            if !matches!(
+                code.as_str(),
+                "4h:EMA120"
+                    | "4h:EMA200"
+                    | "4h:EMA240"
+                    | "1d:EMA120"
+                    | "1d:EMA200"
+                    | "1d:EMA240"
+                    | "4h:VP:poc"
+                    | "4h:VP:val"
+                    | "4h:VP:vah"
+            ) {
+                return None;
+            }
+            why.push(code);
+        }
+        notes.push(why.join(" · "));
+        zones.push(Zone {
+            id: format!("screen:{ticker}:{index}"),
+            engine: Engine::V2,
+            side: Side::Long,
+            low,
+            high,
+            grade: Some(grade.to_owned()),
+            confirmed_at: Some(when),
+            agreement: None,
+        });
+    }
+    Some(Equity {
+        ticker,
+        mode,
+        score: percentile(&row["score"])?,
+        rsi: percentile(&row["rsi"])?,
+        price,
+        zones,
+        notes,
+    })
+}
+impl Screen {
+    pub fn read(value: &Value) -> Option<Self> {
+        let as_of = value["asOf"].as_i64()?;
+        let cutoff = value["cutoff"].as_i64()?;
+        let items = value["items"].as_array()?;
+        if value["schema"] != 1
+            || !(1_700_000_000_000..4_000_000_000_000).contains(&as_of)
+            || cutoff <= 0
+            || cutoff % (24 * H) != 0
+            || as_of % (4 * H) != 0
+            || !(0..120 * H).contains(&(as_of - cutoff))
+            || items.is_empty()
+            || items.len() > 143
+        {
+            return None;
+        }
+        let rows = items
+            .iter()
+            .map(|v| read_equity(v, as_of))
+            .collect::<Option<Vec<_>>>()?;
+        let mut seen = HashSet::new();
+        if !rows.iter().all(|row| seen.insert(row.ticker.as_str())) {
+            return None;
+        }
+        let events = value["events"].as_array()?;
+        if events.len() > 4 {
+            return None;
+        }
+        Some(Self {
+            as_of,
+            rows,
+            headline: line(&value["headline"], 180)?,
+            brief: line(&value["brief"], 1600)?,
+            events: events.iter().map(|v| line(v, 160)).collect::<Option<_>>()?,
+        })
+    }
+    pub fn fresh(&self, now: i64) -> bool {
+        (self.as_of..self.as_of + 4 * H + H / 2).contains(&now)
+    }
+    pub fn chart(&self, source: DataSource, symbol: &str) -> Option<&Equity> {
+        if source != DataSource::Binance {
+            return None;
+        }
+        let ticker = symbol.strip_suffix("USDT.P")?;
+        self.rows
+            .iter()
+            .find(|x| x.ticker == ticker && futures_instrument(&x.ticker).symbol == symbol)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn screen_requires_a_fresh_exact_contract_and_complete_zones() {
+        let at = 1_800_000_000_000i64 / (24 * H) * (24 * H);
+        let mut data = json!({"schema":1,"asOf":at,"cutoff":at,"headline":"test","brief":"","events":[],
+        "items":[{"s":"ABC","contract":"ABCUSDT","type":"TRADIFI_PERPETUAL","venue":"BINANCE_USDM",
+        "quote":"USDT","mode":"pull","score":89.2,"price":100.0,"rsi":38.0,"volume":1e7,"bars":500,
+        "zones":[{"at":at-4*H,"lo":95.0,"hi":98.0,"grade":"A","evidence":["4h:EMA200","4h:VP:val"]}]}]});
+        let screen = Screen::read(&data).unwrap();
+        assert!(screen.fresh(at));
+        assert!(!screen.fresh(at - 1));
+        assert!(!screen.fresh(at + 4 * H + H / 2));
+        assert_eq!(
+            screen
+                .chart(DataSource::Binance, "ABCUSDT.P")
+                .unwrap()
+                .zones
+                .len(),
+            1
+        );
+        assert!(screen.chart(DataSource::Bybit, "ABCUSDT.P").is_none());
+        assert!(screen.chart(DataSource::Binance, "ABCUSDT").is_none());
+        data["items"][0]["bars"] = json!(499);
+        assert!(Screen::read(&data).is_none());
+        data["items"][0]["bars"] = json!(500);
+        data["items"][0]["contract"] = json!("DEFUSDT");
+        assert!(Screen::read(&data).is_none());
+    }
+}

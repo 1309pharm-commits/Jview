@@ -41,13 +41,31 @@ impl ChartCard {
         source: DataSource,
         replay_active: bool,
     ) {
-        if office::symbol_for_chart(source, symbol).is_none() {
+        if source != DataSource::Binance {
             return;
         }
         let Some(snapshot) = feed::current(crate::clock::now_ms()) else {
             return;
         };
-        match office::chart_layer(&snapshot, source, symbol, replay_active, feed::shows) {
+        let layer = if office::symbol_for_chart(source, symbol).is_some() {
+            office::chart_layer(&snapshot, source, symbol, replay_active, feed::shows)
+        } else if let Some(row) = snapshot
+            .screen
+            .as_ref()
+            .filter(|s| s.fresh(crate::clock::now_ms()))
+            .and_then(|s| s.chart(source, symbol))
+        {
+            if replay_active {
+                ChartLayer::HiddenInReplay
+            } else if feed::shows(Engine::V2) {
+                ChartLayer::Zones(row.zones.iter().collect())
+            } else {
+                ChartLayer::Nothing
+            }
+        } else {
+            return;
+        };
+        match layer {
             ChartLayer::Nothing => {}
             ChartLayer::HiddenInReplay => {
                 let area = self.below_header(frame.plot);
@@ -177,6 +195,9 @@ fn zone_left(
 /// `v2 LONG B · 76,018–76,522`, with `common` when both engines found it.
 fn zone_label(zone: &Zone, low: &str, high: &str) -> String {
     let grade = zone.grade.as_deref().unwrap_or("–");
+    if zone.id.starts_with("screen:") {
+        return format!("GTS 4H · {grade} · {low} – {high}");
+    }
     match zone.agreement {
         Some(Agreement::Same) => tr!(
             "{engine} {side} {grade} · {low}–{high} · common",

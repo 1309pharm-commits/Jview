@@ -87,7 +87,7 @@ impl OfficeHost {
             let credentials = office::credentials(&lock(&store));
             match credentials {
                 Some(credentials) => office::fetch(&credentials),
-                None => Err(FetchError::NotConfigured),
+                None => office::local_screen(),
             }
         }));
     }
@@ -165,6 +165,8 @@ mod tests {
                 built_at: now,
                 upload: Upload::Current,
                 markets: Vec::new(),
+                screen: None,
+                local: false,
             }),
             now,
         );

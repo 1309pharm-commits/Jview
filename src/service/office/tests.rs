@@ -225,6 +225,8 @@ fn dashboard(built_at: i64) -> OfficeSnapshot {
         built_at,
         upload: Upload::Current,
         markets: Vec::new(),
+        screen: None,
+        local: false,
     }
 }
 
@@ -295,7 +297,19 @@ fn where_the_token_is_not_allowed_it_is_neither_saved_nor_sent() {
         )
         .unwrap();
     assert!(credentials_on(&store, false).is_none());
-    assert_eq!(TOKEN_ALLOWED, !cfg!(target_os = "android"));
+    assert_eq!(
+        TOKEN_ALLOWED,
+        cfg!(any(
+            target_os = "android",
+            target_os = "macos",
+            target_os = "linux",
+            windows
+        ))
+    );
+    store
+        .set_setting(SECRET_SETTING_KEY, &"legacy-plaintext")
+        .unwrap();
+    assert_ne!(read_secret(&store).as_deref(), Some("legacy-plaintext"));
 }
 
 #[test]

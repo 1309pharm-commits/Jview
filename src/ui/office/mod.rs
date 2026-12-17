@@ -5,6 +5,7 @@
 //!
 //! Everything shown comes from `service::office`'s last answer; `host::office` keeps it coming.
 
+mod pilot;
 use crate::clock::now_ms;
 use crate::host::office::OfficeHost;
 use crate::i18n::tr;
@@ -46,6 +47,7 @@ struct Form {
 #[derive(Default)]
 pub struct OfficeView {
     form: Option<Form>,
+    query: String,
 }
 
 impl OfficeView {
@@ -79,6 +81,16 @@ impl OfficeView {
                         }
                         if let Some(snapshot) = &state.snapshot {
                             let current = snapshot.is_current(now);
+                            if current && let Some(screen) = &snapshot.screen {
+                                if screen.fresh(now) {
+                                    pilot::show(ui, screen, &mut self.query, &mut actions)
+                                } else {
+                                    ui.label(tr!(
+                                        "Delayed: zones hidden · last built {time}",
+                                        time = kst(screen.as_of)
+                                    ));
+                                }
+                            }
                             markets(ui, snapshot, current, width, &mut actions);
                         } else if self.form.is_none() {
                             ui.label(kit::text(
@@ -275,6 +287,9 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
         };
     };
     let last = kst(snapshot.built_at);
+    if snapshot.local && snapshot.is_current(now) {
+        return (theme::text_secondary(), format!("PC · GTS 4H · {last}"));
+    }
     match (&state.status, snapshot.is_current(now)) {
         (Status::Failed(error), true) => (
             kit::ORANGE,

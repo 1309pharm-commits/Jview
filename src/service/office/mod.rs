@@ -6,9 +6,8 @@
 //! the Worker's only write path needs that key, and the app never holds it. The address and the
 //! client id are this device's own settings (`office.connection`, unsynced); the secret goes to
 //! the system's secret store where there is one (Windows Credential Manager, the macOS Keychain,
-//! the Secret Service). Android has no store the app can use yet (its settings are not
-//! encrypted), so there the token is neither saved nor sent until the Android Keystore holds it
-//! ([`TOKEN_ALLOWED`]). None of these keys syncs (`sync::record::policy`).
+//! the Secret Service, or a private encrypted file protected by Android Keystore).
+//! None of these keys syncs (`sync::record::policy`).
 //!
 //! The secret only ever goes to the address and client id it was entered with: the connection
 //! records that pair, and a secret saved for another one is never sent. The request is HTTPS only
@@ -33,7 +32,8 @@ use ureq::http::Uri;
 
 const CONNECTION_KEY: &str = "office.connection";
 const ENGINES_KEY: &str = "office.engines";
-/// Where the secret lives on a platform without a secret store: a device-local setting.
+/// Legacy setting name, reserved by the sync exclusion test.
+#[cfg(test)]
 const SECRET_SETTING_KEY: &str = "office.access_secret";
 const SECRET_SCOPE: Scope = Scope {
     service: "es.nico.degenview.office",
@@ -158,60 +158,42 @@ impl std::fmt::Debug for Credentials {
     }
 }
 
-/// Whether this platform may hold and send the office's service token. Not on Android: its app
-/// settings are not encrypted, and the Android Keystore is not wired in yet.
-pub const TOKEN_ALLOWED: bool = !cfg!(target_os = "android");
-
-/// The secret while the secret store is off (tests, `DEGENVIEW_NO_KEYCHAIN`).
+/// Only platforms with a native secret store may use this connection.
+pub const TOKEN_ALLOWED: bool = cfg!(any(
+    target_os = "android",
+    target_os = "macos",
+    target_os = "linux",
+    windows
+));
 static MEMORY_SECRET: Mutex<Option<String>> = Mutex::new(None);
 
-fn has_secret_store() -> bool {
-    cfg!(any(target_os = "macos", target_os = "linux", windows))
+fn in_memory() -> bool {
+    cfg!(test) || (!cfg!(target_os = "android") && is_disabled())
 }
 
-/// The saved secret. May block on the system's store: call it on a worker.
-fn read_secret(store: &Store) -> Option<String> {
-    if is_disabled() {
+fn read_secret(_: &Store) -> Option<String> {
+    if in_memory() {
         return lock(&MEMORY_SECRET).clone();
     }
-    if has_secret_store() {
-        platform::read(SECRET_SCOPE, SECRET_ACCOUNT)
-    } else {
-        store.setting(SECRET_SETTING_KEY)
-    }
+    platform::read(SECRET_SCOPE, SECRET_ACCOUNT)
 }
 
-fn write_secret(store: &Store, secret: &str) -> Result<(), String> {
-    if is_disabled() {
+fn write_secret(_: &Store, secret: &str) -> Result<(), String> {
+    if in_memory() {
         *lock(&MEMORY_SECRET) = Some(secret.to_owned());
         return Ok(());
     }
-    if has_secret_store() {
-        platform::write(SECRET_SCOPE, SECRET_ACCOUNT, secret).map_err(|error| error.to_string())
-    } else {
-        store
-            .set_setting(SECRET_SETTING_KEY, &secret)
-            .map_err(|error| error.to_string())
-    }
+    platform::write(SECRET_SCOPE, SECRET_ACCOUNT, secret).map_err(|error| error.to_string())
 }
 
-fn delete_secret(store: &Store) -> Result<(), String> {
-    if is_disabled() {
+fn delete_secret(_: &Store) -> Result<(), String> {
+    if in_memory() {
         *lock(&MEMORY_SECRET) = None;
         return Ok(());
     }
-    if has_secret_store() {
-        platform::delete(SECRET_SCOPE, SECRET_ACCOUNT).map_err(|error| error.to_string())
-    } else {
-        store
-            .remove_setting(SECRET_SETTING_KEY)
-            .map_err(|error| error.to_string())
-    }
+    platform::delete(SECRET_SCOPE, SECRET_ACCOUNT).map_err(|error| error.to_string())
 }
 
-/// Saves the connection, and the secret when one is given. An empty secret keeps the saved one
-/// only for the address and client id it was entered with: for any other, the secret must be
-/// entered again, so a secret is never sent to a server it was not given for.
 pub fn save(store: &Store, connection: &Connection, secret: &str) -> Result<(), String> {
     save_on(store, connection, secret, TOKEN_ALLOWED)
 }
@@ -341,6 +323,39 @@ pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
     read_body(&answer.body)
 }
 
+/// Explicit Windows-only local equity monitor. Never loads a dashboard fixture.
+/// A configured remote connection always wins. The sidecar must keep its pulse fresh.
+pub(crate) fn local_screen() -> Result<OfficeSnapshot, FetchError> {
+    #[cfg(windows)]
+    if std::env::var_os("JVIEW_EQUITY_MONITOR").as_deref() == Some(std::ffi::OsStr::new("1")) {
+        let offline = || FetchError::Offline("local screen".to_owned());
+        let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(offline)?)
+            .join("ZoneNexusV2FreeUploader")
+            .join("pilot");
+        let path = dir.join("pulse.json");
+        if std::fs::metadata(&path).map_err(|_| offline())?.len() > 160000 {
+            return Err(offline());
+        }
+        let body = std::fs::read(path).map_err(|_| offline())?;
+        let value: serde_json::Value = serde_json::from_slice(&body).map_err(|_| offline())?;
+        let built_at = value["pulse"]
+            .as_i64()
+            .filter(|v| *v > 0)
+            .ok_or_else(offline)?;
+        let screen = office::pilot::Screen::read(&value).ok_or_else(offline)?;
+        if !screen.fresh(built_at) {
+            return Err(offline());
+        }
+        return Ok(OfficeSnapshot {
+            built_at,
+            upload: office::Upload::Current,
+            markets: vec![],
+            screen: Some(screen),
+            local: true,
+        });
+    }
+    Err(FetchError::NotConfigured)
+}
 fn classify_status(status: u16) -> FetchError {
     match status {
         // A redirect is Access sending the request to its sign-in page, or something moving it

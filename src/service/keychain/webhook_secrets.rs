@@ -481,8 +481,17 @@ pub(crate) use crate::service::keychain::secret_service as platform;
 #[cfg(windows)]
 pub(crate) use crate::service::keychain::windows_credentials as platform;
 
+#[cfg(target_os = "android")]
+#[path = "office_android.rs"]
+pub(crate) mod platform;
+
 /// Other platforms have no secret store: nothing is stored or read.
-#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+#[cfg(not(any(
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "android",
+    windows
+)))]
 pub(crate) mod platform {
     use super::{Scope, SecretStoreError};
 
