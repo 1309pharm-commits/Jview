@@ -24115,3 +24115,15 @@ msgstr "ज़ोन का विश्लेषण"
 #: src/ui/office/mod.rs
 msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
 msgstr "स्थानीय डेटा। वेब रिपोर्ट देखने के लिए कनेक्ट करें में Cloudflare Access का रीडर टोकन डालें।"
+
+#: src/ui/office/mod.rs
+msgid "Home briefing · Local GTS"
+msgstr "होम पीसी की रिपोर्ट · स्थानीय GTS"
+
+#: src/ui/office/pilot.rs
+msgid "15m checklist"
+msgstr "15m की जाँच सूची"
+
+#: src/ui/office/pilot.rs
+msgid "Below support"
+msgstr "सपोर्ट से नीचे"

@@ -248,6 +248,7 @@ impl DegenViewApp {
             depth: self.depth.clone(),
             mcp_questions: self.mcp.questions().clone(),
             quote_book: self.quote_book.clone(),
+            quote_coordinator: self.quote_coordinator.clone(),
         }
     }
 
@@ -377,7 +378,9 @@ impl DegenViewApp {
     fn phone_office(&mut self, ui: &mut egui::Ui) {
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_secs(1));
-        let actions = self.phone_office.show(ui, &self.office);
+        let actions =
+            self.phone_office
+                .show(ui, &self.office, &self.quote_book, &self.quote_coordinator);
         let ctx = ui.ctx().clone();
         for action in actions {
             match action {

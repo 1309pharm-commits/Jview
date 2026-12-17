@@ -179,7 +179,7 @@ pub(super) fn show_tab(
             }
         }
         TabContent::Office(office) => {
-            let actions = office.ui(ui);
+            let actions = office.ui(ui, &env.quote_book, &env.quote_coordinator);
             if !actions.is_empty()
                 && let Ok(mut pending) = env.app_actions.lock()
             {

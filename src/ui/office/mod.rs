@@ -16,6 +16,7 @@ use crate::model::office::{
 };
 use crate::model::timezone::ChartTimezone;
 use crate::service::office::{self as feed, Connection, FetchError, Status};
+use crate::service::watchlist_quotes::{WatchlistQuoteBook, WatchlistQuoteCoordinator};
 use crate::ui::icons::Icon;
 use crate::ui::kit::{self, MEDIUM, REGULAR, SEMIBOLD, size};
 use crate::ui::theme;
@@ -79,7 +80,13 @@ pub struct OfficeView {
 
 impl OfficeView {
     /// Draws the page in `ui`'s rectangle and returns what was clicked.
-    pub fn show(&mut self, ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>) -> Vec<OfficeAction> {
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        host: &Arc<Mutex<OfficeHost>>,
+        book: &WatchlistQuoteBook,
+        coordinator: &WatchlistQuoteCoordinator,
+    ) -> Vec<OfficeAction> {
         let mut actions = Vec::new();
         let state = feed::feed();
         let now = now_ms();
@@ -184,7 +191,16 @@ impl OfficeView {
                         }
                         Page::Leaders=>{
                         if let Some(screen)=screen{
-                            pilot::show(ui,screen,&mut actions,pc);
+                            // The watchlist coordinator shares existing Binance subscriptions with chart tabs.
+                            let wanted=screen.rows.iter().filter(|r|r.score.is_some()&&r.zones.iter().any(|z|z.low<=r.price)).take(7)
+                                .map(|r|office::futures_instrument(&r.ticker)).collect();
+                            coordinator.set_sidebar_demand(1<<56,wanted,true);
+                            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+                            pilot::show(ui,screen,&mut actions,pc,|id|{
+                                let q=book.get(id)?;
+                                if q.freshness!=crate::model::watchlist::quote::Freshness::Live{return None}
+                                office::pilot::fresh_quote(q.last?,q.timestamp_ms?,now)
+                            });
                         }else if !startup_error{
                             #[cfg(windows)]
                             let message=if pc && bulletin.stocks_retry>now{format!("Delayed · Retry at {}",kst(bulletin.stocks_retry))}
@@ -288,7 +304,22 @@ impl OfficeView {
                 theme::text_secondary(),
             ));
         });
-        if state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() {
+        #[cfg(windows)]
+        let home = lock(host)
+            .bulletin()
+            .independent
+            .is_some_and(|s| s.reviewer == "Home" && s.fresh(now));
+        #[cfg(not(windows))]
+        let home = false;
+        if state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() && home {
+            ui.label(kit::text(
+                tr!("Home briefing · Local GTS"),
+                size::BODY,
+                SEMIBOLD,
+                kit::GREEN,
+            ));
+        }
+        if state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() && !home {
             ui.label(kit::text(tr!("Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."),size::CALLOUT,REGULAR,kit::ORANGE));
         }
         ui.add_space(6.0);
@@ -990,11 +1021,16 @@ impl OfficeTab {
         "Labor Office"
     }
 
-    pub fn ui(&mut self, ui: &mut Ui) -> Vec<OfficeAction> {
+    pub fn ui(
+        &mut self,
+        ui: &mut Ui,
+        book: &WatchlistQuoteBook,
+        coordinator: &WatchlistQuoteCoordinator,
+    ) -> Vec<OfficeAction> {
         // Repaints as the dashboard ages, so the freshness line and the hiding of stale zones
         // move without input.
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_secs(1));
-        self.view.show(ui, &self.host)
+        self.view.show(ui, &self.host, book, coordinator)
     }
 }

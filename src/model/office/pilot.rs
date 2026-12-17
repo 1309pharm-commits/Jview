@@ -293,7 +293,6 @@ pub struct CompanyContext {
     pub cash_day: String,
     pub factors: Option<Factors>,
     pub earnings: Option<String>,
-    pub story: Option<Story>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Factors {
@@ -301,12 +300,10 @@ pub struct Factors {
     pub return20: f64,
     pub ranked: [(&'static str, f64); 5],
 }
-#[derive(Clone, Debug, PartialEq)]
-pub struct Story {
-    pub title: String,
-    pub publisher: String,
-    pub at: i64,
-    pub note: Option<String>,
+// A stale tick must not move a zone or stand in for a confirmed bar.
+pub fn fresh_quote(price: f64, at: i64, now: i64) -> Option<(f64, i64)> {
+    (price.is_finite() && price > 0. && (-5000..=30000).contains(&now.saturating_sub(at)))
+        .then_some((price, at))
 }
 pub(super) fn plain(v: &Value, max: usize) -> Option<String> {
     line(v, max).filter(|s| {
@@ -350,31 +347,78 @@ impl Factors {
         })
     }
 }
-impl Story {
-    fn read(row: &Value, at: i64, reviewed: bool) -> Option<Self> {
-        let x = &row["story"];
-        let published = x["at"].as_i64()?;
-        if published <= at - 168 * H || published > at {
-            return None;
-        }
-        Some(Self {
-            title: plain(&x["title"], 760)?,
-            publisher: plain(&x["publisher"], 256)?,
-            at: published,
-            note: if reviewed {
-                plain(&row["note"], 720)
-            } else {
-                None
-            },
-        })
-    }
-}
 fn day(v: &Value) -> Option<String> {
     let text = plain(v, 10)?;
     let date = text.parse::<jiff::civil::Date>().ok()?;
     (date.to_string() == text).then_some(text)
 }
 impl Screen {
+    /// Read only the uploader's published briefing. The cash cache supplies optional ranks,
+    /// never a price, contract, GTS overlay or scenario.
+    #[cfg(any(windows, test))]
+    pub fn home(feed: &Value, daily: Option<&Value>, now: i64) -> Option<Self> {
+        let mut s = Self::read(feed)?;
+        if !s.fresh(now) {
+            return None;
+        }
+        s.reviewer = "Home";
+        if let Some(day) = day(&feed["cashDay"])
+            && let Some(d) = daily
+            && d["day"] == day
+            && d["benchmark"]["day"] == day
+            && let Some(q) = d["benchmark"]["trend"].as_f64()
+            && let Some(rows) = d["rows"].as_array().filter(|a| a.len() <= 300)
+        {
+            for r in &s.rows {
+                let factors = (|| {
+                    let mut matched = rows.iter().filter(|x| x["s"] == r.ticker);
+                    let x = matched.next()?;
+                    if matched.next().is_some() {
+                        return None;
+                    }
+                    let trend = x["trend"].as_f64()?;
+                    let mode = if q > 0. && trend > 0. {
+                        if x["dip"].as_f64()? <= -0.03 {
+                            "pull"
+                        } else {
+                            "up"
+                        }
+                    } else if q < 0. && trend < 0. {
+                        "down"
+                    } else {
+                        "mixed"
+                    };
+                    if mode != r.mode {
+                        return None;
+                    }
+                    let pct = |v: f64| (v * 1000. + 0.5).floor() / 10.;
+                    let score = |k: &str| {
+                        x["scores"][k]
+                            .as_f64()
+                            .filter(|n| (0.0..=1.).contains(n))
+                            .map(pct)
+                    };
+                    let mut ranks = serde_json::Map::new();
+                    for key in ["rs", "defense", "breadth", "compression", "flow"] {
+                        ranks.insert(key.into(), score(key)?.into());
+                    }
+                    Factors::read(
+                        &serde_json::json!({"ranks":ranks,"score":score("blend")?,"ma20":pct(trend),"return20":pct(x["ret20"].as_f64()?)}),
+                        r.score,
+                    )
+                })();
+                if factors.is_some() {
+                    s.context.push(CompanyContext {
+                        ticker: r.ticker.clone(),
+                        cash_day: day.clone(),
+                        factors,
+                        earnings: None,
+                    });
+                }
+            }
+        }
+        Some(s)
+    }
     pub(super) fn dashboard(root: &Value, built: i64) -> Option<Self> {
         let feed = &root["officePilot"];
         let mut screen = Self::read(feed)?;
@@ -397,15 +441,10 @@ impl Screen {
                 cash_day: cash_day.clone(),
                 factors,
                 earnings: None,
-                story: None,
             };
-            if let Some(at) = event_at
+            if event_at.is_some()
                 && let Some(row) = unique(batch, feed, s)
             {
-                let reviewed = feed["aiState"] == "ready"
-                    && screen.review.len() == 5
-                    && screen.bulletin.as_ref().is_some_and(|b| b.at == at);
-                context.story = Story::read(row, at, reviewed);
                 context.earnings = day(&row["date"]).filter(|d| d >= &cash_day);
             }
             screen.context.push(context);
@@ -532,11 +571,10 @@ mod tests {
         batch["cashDay"] = feed["cashDay"].clone();
         batch["rows"] = json!([row, row]);
         assert!(unique(&batch, &feed, "ABC").is_none());
-        let news =
-            json!({"story":{"at":20,"publisher":"Source","title":"Event"},"note":"Briefing"});
-        assert!(Story::read(&news, 19, true).is_none());
-        assert!(Story::read(&news, 21, false).unwrap().note.is_none());
-        assert!(Story::read(&news, 21, true).unwrap().note.is_some());
+        assert!(fresh_quote(263.56, 10000, 40000).is_some());
+        assert!(fresh_quote(263.56, 10000, 40001).is_none());
+        assert!(fresh_quote(0., 40000, 40000).is_none());
+        assert!(fresh_quote(263.56, 50000, 40000).is_none());
     }
     #[test]
     fn screen_requires_a_fresh_exact_contract_and_complete_zones() {
@@ -546,6 +584,8 @@ mod tests {
         "quote":"USDT","mode":"pull","score":89.2,"price":100.0,"rsi":38.0,"volume":1e7,"bars":500,
         "zones":[{"at":at-4*H,"lo":95.0,"hi":98.0,"grade":"A","evidence":["4h:EMA200","4h:VP:val"]}]}]});
         let screen = Screen::read(&data).unwrap();
+        assert_eq!(Screen::home(&data, None, at).unwrap().reviewer, "Home");
+        assert!(Screen::home(&data, None, at + 5 * H).is_none());
         let mut desk = data.clone();
         let notes=["QQQ","EWY","BTC","ETH"].map(|s|json!({"s":s,"source":"Rules","stance":"관망","reason":"혼조","basis":"4H","confirm":"지지 확인","cancel":"저점 이탈"}));
         desk["outlook"] = json!({"asOf":at,"rows":notes});

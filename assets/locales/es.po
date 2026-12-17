@@ -24021,3 +24021,15 @@ msgstr "Análisis de zonas"
 #: src/ui/office/mod.rs
 msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
 msgstr "Datos locales. Usa Conectar con un token de lectura de Cloudflare Access para ver el informe web."
+
+#: src/ui/office/mod.rs
+msgid "Home briefing · Local GTS"
+msgstr "Informe del PC de casa · GTS local"
+
+#: src/ui/office/pilot.rs
+msgid "15m checklist"
+msgstr "Comprobaciones de 15m"
+
+#: src/ui/office/pilot.rs
+msgid "Below support"
+msgstr "Por debajo del soporte"

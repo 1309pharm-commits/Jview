@@ -23807,3 +23807,15 @@ msgstr "区域分析"
 #: src/ui/office/mod.rs
 msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
 msgstr "当前为本地数据。点击“连接”并输入 Cloudflare Access 只读令牌，即可查看网页简报。"
+
+#: src/ui/office/mod.rs
+msgid "Home briefing · Local GTS"
+msgstr "家用电脑简报 · 本地 GTS"
+
+#: src/ui/office/pilot.rs
+msgid "15m checklist"
+msgstr "15m 检查清单"
+
+#: src/ui/office/pilot.rs
+msgid "Below support"
+msgstr "低于支撑位"

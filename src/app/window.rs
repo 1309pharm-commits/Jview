@@ -83,6 +83,7 @@ pub(super) struct WindowEnv {
     pub(super) mcp_questions: McpQuestions,
     /// The shared quotes the tab strip reads its prices from.
     pub(super) quote_book: WatchlistQuoteBook,
+    pub(super) quote_coordinator: crate::service::watchlist_quotes::WatchlistQuoteCoordinator,
 }
 
 /// One window: the tab strip, then the tab showing.

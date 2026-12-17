@@ -25740,3 +25740,15 @@ msgstr ""
 #: src/ui/office/mod.rs
 msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
 msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Home briefing · Local GTS"
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "15m checklist"
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Below support"
+msgstr ""

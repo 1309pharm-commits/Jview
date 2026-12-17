@@ -165,17 +165,26 @@ impl Monitor {
     // File IO runs in the poll job. Neither credentials nor browser data are read.
     pub(crate) fn read_briefing(&self) {
         let read = || {
-            let file = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
-                .join("JangssiBriefing")
-                .join("desk")
-                .join("feed.json");
-            let meta = file.symlink_metadata().ok()?;
-            if !meta.is_file() || meta.len() > 160_000 {
-                return None;
+            let base = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+            let home = base.join("ZoneNexusV2FreeUploader").join("web-office");
+            let json = |file: PathBuf| {
+                let meta = file.symlink_metadata().ok()?;
+                if !meta.is_file() || meta.len() > 160_000 {
+                    return None;
+                }
+                serde_json::from_slice::<serde_json::Value>(&fs::read(file).ok()?).ok()
+            };
+            let now = crate::clock::now_ms();
+            // A current uploader file supersedes the retired independent briefing.
+            if let Some(feed) = json(home.join("feed.json"))
+                && let Some(screen) =
+                    Screen::home(&feed, json(home.join("daily.json")).as_ref(), now)
+            {
+                return Some(Arc::new(screen));
             }
-            let v: serde_json::Value = serde_json::from_slice(&fs::read(file).ok()?).ok()?;
+            let v = json(base.join("JangssiBriefing").join("desk").join("feed.json"))?;
             let mut screen = Screen::read(&v)?;
-            if !screen.fresh(crate::clock::now_ms()) {
+            if !screen.fresh(now) {
                 return None;
             }
             screen.reviewer = "Independent";

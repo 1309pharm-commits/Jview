@@ -1,7 +1,13 @@
 //! Read-only desk. Quotes and signals carry the time of their source bars.
 use super::*;
 use crate::model::office::pilot::Screen;
-pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>, local: bool) {
+pub(super) fn show(
+    ui: &mut Ui,
+    screen: &Screen,
+    actions: &mut Vec<OfficeAction>,
+    local: bool,
+    quote: impl Fn(&InstrumentId) -> Option<(f64, i64)>,
+) {
     insight(ui, screen, true, local);
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -57,6 +63,7 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
         if let Some(row) = focus.iter().copied().find(|r| r.ticker == selected) {
             let inst = office::futures_instrument(&row.ticker);
             let fmt = PriceFormat::quoted(inst.source, &inst.symbol);
+            let tick=quote(&inst);
             let extra = screen.context.iter().find(|c| c.ticker == selected);
             ui.horizontal_wrapped(|ui| {
                 chart(ui, &selected, actions);
@@ -65,24 +72,28 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                 }
             });
             ui.horizontal_wrapped(|ui| {
-                let color = match row.mode.as_str() {
-                    "up" => kit::GREEN,
-                    "down" => kit::RED,
-                    _ => theme::text_secondary(),
-                };
+                if let Some((price,at))=tick{
+                    title(ui,&format!("{}  {} USDT",tr!("Last price"),fmt.format(price)));
+                    caption(ui,&kst(at));
+                }else{caption(ui,tr!("No quote"));}
+            });
+            ui.horizontal_wrapped(|ui|{
+                let color=match row.mode.as_str(){"up"=>kit::GREEN,"down"=>kit::RED,_=>theme::text_secondary()};
                 ui.label(kit::text(mode(row), 14., MEDIUM, color));
                 caption(
                     ui,
                     &format!(
-                        "Score  {}     ·     4H  {} USDT     ·     RSI 15m  {}",
+                        "Score  {}     ·     4H  {} USDT     ·     RSI 15m  {}     ·     {}",
                         metric(row.score),
                         fmt.format(row.price),
-                        metric(row.rsi)
+                        metric(row.rsi),kst(screen.as_of)
                     ),
                 );
             });
             ui.add_space(8.);
             let plan = screen.plans.iter().find(|p| p.ticker == selected);
+            let reference=plan.and_then(|x|usize::try_from(x.zone_index).ok()).and_then(|idx|row.zones.get(idx))
+                .or_else(||row.zones.iter().filter(|z|z.low<=row.price).min_by(|a,b|a.distance(row.price).total_cmp(&b.distance(row.price))));
             let scenario = |ui: &mut Ui| {
                 if let Some(plan) = plan {
                     let range = usize::try_from(plan.zone_index)
@@ -107,12 +118,7 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                     .zip(&row.notes)
                     .filter(|(z, _)| z.low <= row.price)
                 {
-                    let gap = z.distance(row.price) * 100.;
-                    let where_now = if gap == 0. {
-                        "In zone".to_owned()
-                    } else {
-                        format!("−{gap:.2}%")
-                    };
+                    let where_now=tick.map_or_else(||"—".to_owned(),|(price,_)|zone_distance(price,z));
                     body(
                         ui,
                         &format!(
@@ -124,6 +130,14 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                         ),
                     );
                     caption(ui, note);
+                }
+                if let Some(z)=reference{
+                    ui.separator();
+                    title(ui,tr!("15m checklist"));
+                    let hi=fmt.format(z.high);
+                    let lo=fmt.format(z.low);
+                    condition(ui,tr!("Confirm"),&format!("구간을 터치한 뒤 15분봉이 {hi} 위로 마감하고 다음 봉의 저가도 {hi} 이상인지 확인합니다."),kit::GREEN);
+                    condition(ui,tr!("Invalid if"),&format!("15분봉이 {lo} 아래에서 마감하면 이 반등 가설은 보류합니다. GTS 존의 확정 무효와는 별개입니다."),kit::RED);
                 }
             };
             let evidence = |ui: &mut Ui| {
@@ -166,18 +180,10 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                     if let Some(date) = &c.earnings {
                         condition(ui, tr!("Expected earnings (US)"), date, kit::ORANGE);
                     }
-                    if let Some(news) = &c.story {
-                        ui.add_space(6.);
-                        caption(ui, &format!("{}    ·    {}", news.publisher, kst(news.at)));
-                        body(ui, &news.title);
-                        if let Some(note) = &news.note {
-                            condition(ui, "GPT", note, kit::GREEN);
-                        }
-                    }
                 }
             };
             if extra
-                .is_some_and(|x| x.factors.is_some() || x.story.is_some() || x.earnings.is_some())
+                .is_some_and(|x| x.factors.is_some() || x.earnings.is_some())
             {
                 if ui.available_width() >= 810. {
                     ui.columns(2, |cols| {
@@ -200,17 +206,18 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                 ui.separator();
                 let instrument = office::futures_instrument(&row.ticker);
                 let format = PriceFormat::quoted(instrument.source, &instrument.symbol);
+                let tick=quote(&instrument);
                 ui.label(format!(
-                    "{}   {}   ·   {}   ·   RSI 15m  {}",
+                    "{}   {}   ·   {}   ·   RSI 15m  {}   ·   {}",
                     row.ticker,
-                    format.format(row.price),
+                    tick.map_or_else(||"—".to_owned(),|(p,at)|format!("{}  {}",format.format(p),kst(at))),
                     mode(row),
-                    metric(row.rsi)
+                    metric(row.rsi),kst(screen.as_of)
                 ));
                 for (zone, note) in row.zones.iter().zip(&row.notes) {
-                    let distance = (row.price.clamp(zone.low, zone.high) / row.price - 1.0) * 100.0;
+                    let distance=tick.map_or_else(||"—".to_owned(),|(p,_)|zone_distance(p,zone));
                     ui.label(format!(
-                        "{}   {} – {}   ({distance:+.2}%)   ·   {}",
+                        "{}   {} – {}   ({distance})   ·   {}",
                         zone.grade.as_deref().unwrap_or(""),
                         format.format(zone.low),
                         format.format(zone.high),
@@ -223,6 +230,19 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
     ui.add_space(GAP);
 }
 
+fn zone_distance(price: f64, z: &Zone) -> String {
+    if z.contains(price) {
+        return "In zone".to_owned();
+    }
+    if price < z.low {
+        return format!(
+            "{}  {:+.2}%",
+            tr!("Below support"),
+            (price / z.low - 1.) * 100.
+        );
+    }
+    format!("{:+.2}%", (z.high / price - 1.) * 100.)
+}
 fn caption(ui: &mut Ui, text: &str) {
     ui.label(kit::text(
         text,
@@ -272,7 +292,11 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
             .filter(|x| !x.trim().is_empty())
     };
     let independent = screen.reviewer == "Independent";
-    let bulletin = screen.bulletin.as_ref().filter(|_| independent || !local);
+    let home = screen.reviewer == "Home";
+    let bulletin = screen
+        .bulletin
+        .as_ref()
+        .filter(|_| home || independent || !local);
     let prior = bulletin
         .and_then(|b| b.prior.as_ref())
         .filter(|_| screen.review.is_empty());
@@ -285,7 +309,15 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     } else {
         "Snapshot"
     };
-    let source = if independent {
+    let source = if home {
+        if prior.is_some() {
+            "Home · GPT (previous)".to_owned()
+        } else if lead.is_some() {
+            "Home · GPT".to_owned()
+        } else {
+            format!("Home · Rules · {}", screen.status)
+        }
+    } else if independent {
         if prior.is_some() {
             "Independent · GPT (previous)".to_owned()
         } else if lead.is_some() {
