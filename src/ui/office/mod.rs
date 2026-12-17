@@ -76,6 +76,8 @@ pub struct OfficeView {
     page: Page,
     list: List,
     converter: converter::Converter,
+    #[cfg(windows)]
+    browser_error: bool,
 }
 
 impl OfficeView {
@@ -132,10 +134,11 @@ impl OfficeView {
             .id_salt(("office-body",self.page,self.list))
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                let width = (ui.available_width() - 2.0 * PADDING).max(240.0);
+                let room = ui.available_width();
+                let width = (room - 2.0 * PADDING).clamp(240.0, 1460.0);
                 ui.add_space(PADDING);
                 ui.horizontal(|ui| {
-                    ui.add_space(PADDING);
+                    ui.add_space(((room-width)*0.5).max(PADDING));
                     ui.vertical(|ui| {
                         ui.set_width(width);
                         self.header(ui, host, &state, now);
@@ -236,6 +239,8 @@ impl OfficeView {
 
     /// The title, the freshness line, and the page's controls.
     fn header(&mut self, ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, state: &feed::Feed, now: i64) {
+        #[cfg(windows)]
+        let browser = lock(host).browser_active();
         ui.horizontal_wrapped(|ui| {
             // The office's own name, a proper noun in every language.
             ui.label(kit::text(
@@ -245,16 +250,30 @@ impl OfficeView {
                 theme::text_primary(),
             ));
             ui.add_space(8.0);
+            #[cfg(windows)]
+            if browser {
+                if kit::push_button(ui, None, tr!("Stop browser sync"), true).clicked() {
+                    lock(host).use_pc();
+                }
+            } else if kit::push_button(ui, None, tr!("Browser sync"), true).clicked() {
+                let url = lock(host).start_browser(ui.ctx());
+                self.browser_error = url.is_none();
+                if let Some(url) = url {
+                    self.form = None;
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                }
+            }
             kit::open_button(
                 ui,
                 "Open web",
                 "https://zone-nexus-v2.1309pharm.workers.dev/?tab=weather",
             );
             if kit::push_button(ui, Some(Icon::Repeat), "Refresh", true).clicked() {
-                lock(host).restart();
+                lock(host).refresh();
             }
             #[cfg(windows)]
-            if feed::desktop::Monitor::available()
+            if !browser
+                && feed::desktop::Monitor::available()
                 && (self.form.is_some()
                     || state.snapshot.as_ref().is_some_and(|s| !s.local)
                     || matches!(state.status, Status::Failed(FetchError::Unauthorized)))
@@ -282,6 +301,24 @@ impl OfficeView {
             }
         });
         ui.add_space(6.0);
+        #[cfg(windows)]
+        if self.browser_error {
+            ui.label(kit::text(
+                tr!("Cannot start browser sync. Close other sessions and try again."),
+                size::BODY,
+                MEDIUM,
+                kit::RED,
+            ));
+        }
+        #[cfg(windows)]
+        if browser && state.snapshot.is_none() {
+            ui.label(kit::text(
+                tr!("Sign in and approve in the browser within 5 minutes. Keep that tab open."),
+                size::BODY,
+                MEDIUM,
+                kit::ORANGE,
+            ));
+        }
         let (colour, line) = freshness(state, now);
         ui.horizontal_wrapped(|ui| {
             let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
@@ -295,6 +332,15 @@ impl OfficeView {
                     size::BODY,
                     SEMIBOLD,
                     kit::GREEN,
+                ));
+            }
+            #[cfg(windows)]
+            if browser && state.snapshot.is_some() {
+                ui.label(kit::text(
+                    tr!("Browser sync"),
+                    size::BODY,
+                    SEMIBOLD,
+                    theme::text_primary(),
                 ));
             }
             ui.label(kit::text(
@@ -319,10 +365,22 @@ impl OfficeView {
                 kit::GREEN,
             ));
         }
+        #[cfg(not(windows))]
         if state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() && !home {
             ui.label(kit::text(tr!("Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."),size::CALLOUT,REGULAR,kit::ORANGE));
         }
         ui.add_space(6.0);
+        #[cfg(windows)]
+        if !browser && state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() {
+            ui.label(kit::text(
+                tr!(
+                    "Use Browser sync for web zones and briefings, or Connect for a service token."
+                ),
+                size::BODY,
+                REGULAR,
+                theme::text_secondary(),
+            ));
+        }
         if self.page != Page::Gts {
             return;
         }
@@ -395,7 +453,7 @@ fn connection_form(ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, form: &mut Form) 
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(kit::text(
-            if cfg!(windows) {"Web connection · Optional in local mode"}else{tr!("Connect the Labor Office")},
+            tr!("Connect the Labor Office"),
             size::HEADLINE,
             SEMIBOLD,
             theme::text_primary(),
@@ -439,7 +497,7 @@ fn connection_form(ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, form: &mut Form) 
             ui.label(kit::text(error, size::CALLOUT, REGULAR, kit::RED));
         }
         ui.add_space(12.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if kit::push_button(ui, None, tr!("Connect"), true).clicked() {
                 let connection = Connection {
                     url: form.url.clone(),
@@ -512,7 +570,7 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
         }
         return (
             if ready == 4 { kit::GREEN } else { kit::ORANGE },
-            format!("PC fallback · {ready}/4 · {last}"),
+            format!("Local GTS · {ready}/4 · {last}"),
         );
     }
     match (&state.status, snapshot.is_current(now)) {
@@ -742,14 +800,21 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
             && market.zones().next().is_some()
         {
             let current_line = |ui: &mut Ui| {
-                ui.separator();
-                ui.label(kit::text(
-                    format!("{}    {} USDT", tr!("Current price"), format.format(price)),
-                    size::TITLE2,
-                    SEMIBOLD,
-                    kit::ORANGE,
-                ));
-                ui.separator();
+                ui.add_space(3.);
+                egui::Frame::new()
+                    .fill(kit::ORANGE.gamma_multiply(0.10))
+                    .inner_margin(egui::Margin::symmetric(8, 7))
+                    .corner_radius(5.)
+                    .show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(kit::text(
+                            format!("{}    {} USDT", tr!("Current price"), format.format(price)),
+                            size::TITLE2,
+                            SEMIBOLD,
+                            kit::ORANGE,
+                        ));
+                    });
+                ui.add_space(5.);
             };
             let mut pending = true;
             for z in ladder(market) {
@@ -798,7 +863,9 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
                     ));
                 });
                 pay_row(ui, z, true);
-                ui.add_space(6.);
+                ui.add_space(3.);
+                ui.separator();
+                ui.add_space(3.);
             }
             if pending {
                 current_line(ui);

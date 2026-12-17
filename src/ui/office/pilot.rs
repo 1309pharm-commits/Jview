@@ -33,26 +33,6 @@ pub(super) fn show(
             .data(|d| d.get_temp::<String>(key))
             .filter(|s| focus.iter().any(|r| r.ticker == *s))
             .unwrap_or_else(|| focus[0].ticker.clone());
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(6., 6.);
-            ui.label(kit::text(
-                format!("US Leaders  ·  {}", focus.len()),
-                size::HEADLINE,
-                SEMIBOLD,
-                theme::text_primary(),
-            ));
-            for (i, r) in focus.iter().enumerate() {
-                if ui
-                    .selectable_label(selected == r.ticker, format!("{}   {}", i + 1, r.ticker))
-                    .clicked()
-                {
-                    selected = r.ticker.clone();
-                }
-            }
-        });
-        ui.add_space(6.);
-        ui.separator();
-        ui.add_space(4.);
         let metric = |x: Option<f64>| x.map_or_else(|| "—".to_owned(), |v| format!("{v:.1}"));
         let mode = |r: &office::pilot::Equity| match r.mode.as_str() {
             "up" => "Up",
@@ -60,6 +40,41 @@ pub(super) fn show(
             "pull" => "Pullback",
             _ => "Mixed",
         };
+        title(ui,&format!("US Leaders    ·    {}      /      {}",focus.len(),tr!("Distance to support")));
+        ui.add_space(8.);
+        // Fit seven quotes on one row at desktop widths. Preserve the same rank order on phones.
+        let cols=((ui.available_width()+6.)/135.).floor().clamp(2.,7.) as usize;
+        let cols=cols.min(focus.len());
+        for (line, group) in focus.chunks(cols).enumerate(){
+            ui.spacing_mut().item_spacing.x=6.;ui.columns(cols,|cards|{
+                for (n,(card,r)) in cards.iter_mut().zip(group).enumerate(){
+                    let id=office::futures_instrument(&r.ticker);
+                    let fmt=PriceFormat::quoted(id.source,&id.symbol);
+                    let active=selected==r.ticker;
+                    let tick=quote(&id);
+                    let z=r.zones.iter().filter(|z|z.low<=r.price).max_by(|a,b|a.high.total_cmp(&b.high));
+                    let tint=if active{kit::ORANGE}else{theme::text_secondary().gamma_multiply(0.30)};
+                    let response=egui::Frame::new().corner_radius(7.).stroke((1.,tint))
+                     .fill(if active{kit::ORANGE.gamma_multiply(0.12)}else{theme::text_secondary().gamma_multiply(0.055)})
+                     .inner_margin(egui::Margin::symmetric(8,8)).show(card,|ui|{
+                        ui.set_width((ui.available_width()-1.).floor());
+                        ui.label(kit::text(format!("{:02}   {}",line*cols+n+1,r.ticker),size::TITLE2,SEMIBOLD,if active{ink(ui,kit::ORANGE)}else{theme::text_primary()}));
+                        caption(ui,&format!("{}  ·  {}",mode(r),metric(r.score)));
+                        ui.add_space(2.);
+                        let value=tick.map_or_else(||tr!("No quote").to_string(),|(p,_)|fmt.format(p));
+                        ui.label(kit::text(value,size::HEADLINE+2.,MEDIUM,theme::text_primary()));
+                        if let (Some((price,_)),Some(z))=(tick,z){
+                            ui.label(kit::text(zone_distance(price,z),size::CALLOUT,MEDIUM,ink(ui,if price<z.low{kit::RED}else{kit::GREEN})));
+                        }else{caption(ui,"—");}
+                    }).response;
+                    let click=card.interact(response.rect,key.with(&r.ticker),egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if click.hovered()||click.has_focus(){card.painter().rect_stroke(response.rect,7.,(1.,kit::ORANGE),egui::StrokeKind::Inside);}
+                    if click.clicked(){selected=r.ticker.clone();}
+                }
+            });
+            ui.add_space(6.);
+        }
+        ui.add_space(4.);
         if let Some(row) = focus.iter().copied().find(|r| r.ticker == selected) {
             let inst = office::futures_instrument(&row.ticker);
             let fmt = PriceFormat::quoted(inst.source, &inst.symbol);
@@ -71,9 +86,10 @@ pub(super) fn show(
                     body(ui, profile);
                 }
             });
+            ui.add_space(6.);
             ui.horizontal_wrapped(|ui| {
                 if let Some((price,at))=tick{
-                    title(ui,&format!("{}  {} USDT",tr!("Last price"),fmt.format(price)));
+                    ui.label(kit::text(format!("{}   {} USDT",tr!("Last price"),fmt.format(price)),size::TITLE2+3.,SEMIBOLD,theme::text_primary()));
                     caption(ui,&kst(at));
                 }else{caption(ui,tr!("No quote"));}
             });
@@ -93,7 +109,7 @@ pub(super) fn show(
             ui.add_space(8.);
             let plan = screen.plans.iter().find(|p| p.ticker == selected);
             let reference=plan.and_then(|x|usize::try_from(x.zone_index).ok()).and_then(|idx|row.zones.get(idx))
-                .or_else(||row.zones.iter().filter(|z|z.low<=row.price).min_by(|a,b|a.distance(row.price).total_cmp(&b.distance(row.price))));
+                .or_else(||row.zones.iter().filter(|z|z.low<=row.price).max_by(|a,b|a.high.total_cmp(&b.high)));
             let scenario = |ui: &mut Ui| {
                 if let Some(plan) = plan {
                     let range = usize::try_from(plan.zone_index)
@@ -105,39 +121,12 @@ pub(super) fn show(
                         ui,
                         &format!("GPT · Scenarios    /    {}{}", plan.style, range),
                     );
+                    ui.add_space(6.);
                     body(ui, &plan.reason);
                     condition(ui, tr!("Confirm"), &plan.confirm, kit::GREEN);
                     condition(ui, tr!("Invalid if"), &plan.cancel, kit::RED);
                 } else {
                     caption(ui, tr!("No GPT scenario for this briefing."));
-                }
-                ui.add_space(6.);
-                for (z, note) in row
-                    .zones
-                    .iter()
-                    .zip(&row.notes)
-                    .filter(|(z, _)| z.low <= row.price)
-                {
-                    let where_now=tick.map_or_else(||"—".to_owned(),|(price,_)|zone_distance(price,z));
-                    body(
-                        ui,
-                        &format!(
-                            "{}   {} – {}    ·    {}",
-                            z.grade.as_deref().unwrap_or(""),
-                            fmt.format(z.low),
-                            fmt.format(z.high),
-                            where_now
-                        ),
-                    );
-                    caption(ui, note);
-                }
-                if let Some(z)=reference{
-                    ui.separator();
-                    title(ui,tr!("15m checklist"));
-                    let hi=fmt.format(z.high);
-                    let lo=fmt.format(z.low);
-                    condition(ui,tr!("Confirm"),&format!("구간을 터치한 뒤 15분봉이 {hi} 위로 마감하고 다음 봉의 저가도 {hi} 이상인지 확인합니다."),kit::GREEN);
-                    condition(ui,tr!("Invalid if"),&format!("15분봉이 {lo} 아래에서 마감하면 이 반등 가설은 보류합니다. GTS 존의 확정 무효와는 별개입니다."),kit::RED);
                 }
             };
             let evidence = |ui: &mut Ui| {
@@ -151,6 +140,9 @@ pub(super) fn show(
                                 c.cash_day, f.return20, f.ma20
                             ),
                         );
+                        ui.add_space(6.);
+                        body(ui,&format!("{} 항목이 가장 높고 {} 항목이 가장 낮습니다.",f.ranked[0].0,f.ranked[4].0));
+                        ui.add_space(6.);
                         for (name, value) in f.ranked {
                             ui.horizontal_wrapped(|ui| {
                                 let tint = if value >= 50. {
@@ -182,22 +174,33 @@ pub(super) fn show(
                     }
                 }
             };
-            if extra
-                .is_some_and(|x| x.factors.is_some() || x.earnings.is_some())
-            {
+            if let Some(z)=reference{
+                let hi=fmt.format(z.high);
+                let lo=fmt.format(z.low);
+                let gap=tick.map_or_else(||"—".to_owned(),|(price,_)|zone_distance(price,z));
+                ui.add_space(8.);
+                band(ui,kit::ORANGE,|ui|{
+                    ui.horizontal_wrapped(|ui|{
+                        title(ui,tr!("15m checklist"));
+                        ui.label(kit::text(format!("{}  {} – {}    ·    {}",z.grade.as_deref().unwrap_or(""),lo,hi,gap),size::HEADLINE+2.,SEMIBOLD,ink(ui,kit::ORANGE)));
+                    });
+                    condition(ui,tr!("Confirm"),&format!("구간 터치 후 15분봉이 {hi} 위에서 마감하고 다음 봉 저가도 {hi} 이상인지 확인합니다."),kit::GREEN);
+                    condition(ui,tr!("Invalid if"),&format!("15분봉이 {lo} 아래에서 마감하면 반등 가설을 보류합니다. GTS 존 무효 판정과는 별개입니다."),kit::RED);
+                });
+            }
+            ui.add_space(10.);
+            if extra.is_some_and(|x| x.factors.is_some() || x.earnings.is_some()){
                 if ui.available_width() >= 810. {
                     ui.columns(2, |cols| {
-                        scenario(&mut cols[0]);
-                        evidence(&mut cols[1]);
+                        band(&mut cols[0],kit::ORANGE,evidence);
+                        band(&mut cols[1],kit::GREEN,scenario);
                     });
                 } else {
-                    scenario(ui);
-                    ui.separator();
-                    evidence(ui);
+                    band(ui,kit::GREEN,scenario);
+                    ui.add_space(8.);
+                    band(ui,kit::ORANGE,evidence);
                 }
-            } else {
-                scenario(ui);
-            }
+            }else{band(ui,kit::GREEN,scenario);}
         }
         ui.data_mut(|d| d.insert_temp(key, selected));
         ui.add_space(6.);
@@ -243,6 +246,37 @@ fn zone_distance(price: f64, z: &Zone) -> String {
     }
     format!("{:+.2}%", (z.high / price - 1.) * 100.)
 }
+fn ink(ui: &Ui, tint: Color32) -> Color32 {
+    if ui.visuals().dark_mode {
+        return tint;
+    }
+    if tint == kit::ORANGE {
+        Color32::from_rgb(147, 86, 0)
+    } else if tint == kit::RED {
+        Color32::from_rgb(177, 36, 41)
+    } else if tint == kit::GREEN {
+        Color32::from_rgb(0, 111, 78)
+    } else {
+        tint
+    }
+}
+fn band(ui: &mut Ui, tint: Color32, contents: impl FnOnce(&mut Ui)) {
+    let rect = egui::Frame::new()
+        .corner_radius(6.)
+        .inner_margin(egui::Margin::symmetric(13, 12))
+        .fill(theme::text_secondary().gamma_multiply(0.075))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            contents(ui);
+        })
+        .response
+        .rect;
+    ui.painter().rect_filled(
+        egui::Rect::from_min_size(rect.min, egui::vec2(3., rect.height())),
+        2.,
+        tint,
+    );
+}
 fn caption(ui: &mut Ui, text: &str) {
     ui.label(kit::text(
         text,
@@ -268,19 +302,25 @@ fn chart(ui: &mut Ui, s: &str, actions: &mut Vec<OfficeAction>) {
     }
 }
 pub(super) fn condition(ui: &mut Ui, label: &str, text: &str, tint: Color32) {
-    ui.add_space(4.);
-    let mut job = egui::text::LayoutJob::default();
-    job.append(
-        &format!("{label}    "),
-        0.,
-        egui::TextFormat::simple(egui::FontId::proportional(13.), tint),
-    );
-    job.append(
-        text,
-        0.,
-        egui::TextFormat::simple(egui::FontId::proportional(14.), theme::text_primary()),
-    );
-    ui.label(job);
+    ui.add_space(5.);
+    ui.separator();
+    ui.add_space(3.);
+    let label = kit::text(label, size::HEADLINE, SEMIBOLD, ink(ui, tint));
+    if ui.available_width() >= 425. {
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(105.);
+                ui.label(label);
+            });
+            ui.vertical(|ui| {
+                ui.set_width(ui.available_width());
+                body(ui, text);
+            });
+        });
+    } else {
+        ui.label(label);
+        body(ui, text);
+    }
 }
 fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     let d = screen.digest.as_ref();
@@ -352,22 +392,20 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     let evidence = d
         .map(|x| if leaders { &x.leaders[1] } else { &x.market[1] })
         .unwrap_or(&screen.brief);
-    let cross = if let Some(old) = prior {
+    let cross = if leaders {
+        None
+    } else if let Some(old) = prior {
         Some(old[1].as_str())
-    } else if leaders {
-        ai(2)
     } else {
         ai(1).or_else(|| d.map(|x| x.market[2].as_str()))
     };
-    let watch = ai(4).or_else(|| prior.map(|a| a[3].as_str())).or_else(|| {
-        d.map(|x| {
-            if leaders {
-                x.leaders[2].as_str()
-            } else {
-                x.market[3].as_str()
-            }
-        })
-    });
+    let watch = if leaders {
+        d.map(|x| x.leaders[2].as_str())
+    } else {
+        ai(4)
+            .or_else(|| prior.map(|a| a[3].as_str()))
+            .or_else(|| d.map(|x| x.market[3].as_str()))
+    };
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
@@ -391,43 +429,50 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
         if let Some(b) = bulletin {
             caption(ui, &format!("{}    ·    {}", b.title, kst(b.at)));
         }
-        ui.add_space(7.);
-        let text = headline.strip_prefix("주도주 해석 · ").unwrap_or(headline);
-        if let Some(i) = text.find(". ") {
-            title(ui, &text[..=i]);
-            body(ui, &text[i + 2..]);
-        } else {
-            title(ui, text);
-        }
-        ui.add_space(4.);
-        caption(ui, evidence);
-        if !leaders && let Some(b) = bulletin {
-            for mark in &b.marks {
-                caption(ui, mark);
+        ui.add_space(10.);
+        band(ui, kit::GREEN, |ui| {
+            let text = headline.strip_prefix("주도주 해석 · ").unwrap_or(headline);
+            if let Some(i) = text.find(". ") {
+                ui.label(kit::text(
+                    &text[..=i],
+                    size::TITLE2 + 3.,
+                    SEMIBOLD,
+                    theme::text_primary(),
+                ));
+                ui.add_space(5.);
+                body(ui, &text[i + 2..]);
+            } else {
+                ui.label(kit::text(
+                    text,
+                    size::TITLE2 + 3.,
+                    SEMIBOLD,
+                    theme::text_primary(),
+                ));
             }
-        }
-        if let Some(text) = cross {
             ui.add_space(4.);
-            ui.separator();
-            condition(
-                ui,
-                if leaders && prior.is_none() {
-                    "Zone review"
-                } else {
-                    "Cross-check"
-                },
-                text.strip_prefix("거시 위험 · ").unwrap_or(text),
-                theme::text_secondary(),
-            );
-        }
-        if let Some(text) = watch {
-            condition(
-                ui,
-                "Watch",
-                text.strip_prefix("판단 전환 조건 · ").unwrap_or(text),
-                kit::ORANGE,
-            );
-        }
+            caption(ui, evidence);
+            if !leaders && let Some(b) = bulletin {
+                for mark in &b.marks {
+                    caption(ui, mark);
+                }
+            }
+            if let Some(text) = cross {
+                condition(
+                    ui,
+                    "Macro",
+                    text.strip_prefix("거시 위험 · ").unwrap_or(text),
+                    theme::text_secondary(),
+                );
+            }
+            if let Some(text) = watch {
+                condition(
+                    ui,
+                    "Watch",
+                    text.strip_prefix("판단 전환 조건 · ").unwrap_or(text),
+                    kit::ORANGE,
+                );
+            }
+        });
     });
     ui.add_space(GAP);
 }
@@ -464,7 +509,12 @@ pub(super) fn regime(ui: &mut Ui, screen: &Screen, local: bool, actions: &mut Ve
                         ui.set_width(ui.available_width());
                         ui.horizontal_wrapped(|ui| {
                             chart(ui, &row.s, actions);
-                            title(ui, &row.stance);
+                            ui.label(kit::text(
+                                &row.stance,
+                                size::TITLE2,
+                                SEMIBOLD,
+                                ink(ui, kit::ORANGE),
+                            ));
                             caption(ui, &row.source);
                         });
                         ui.add_space(4.);
@@ -493,10 +543,12 @@ pub(super) fn regime(ui: &mut Ui, screen: &Screen, local: bool, actions: &mut Ve
         }
     }
     if !screen.events.is_empty() {
-        title(ui, "Upcoming events");
-        for event in &screen.events {
-            body(ui, event);
-        }
+        band(ui, kit::ORANGE, |ui| {
+            title(ui, "Upcoming events");
+            for event in &screen.events {
+                body(ui, event);
+            }
+        });
         ui.add_space(GAP);
     }
     ui.collapsing("Macro drivers", |ui| {

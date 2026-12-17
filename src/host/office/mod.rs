@@ -31,6 +31,8 @@ pub struct OfficeHost {
     monitor: office::desktop::Monitor,
     #[cfg(windows)]
     prefer_pc: bool,
+    #[cfg(windows)]
+    browser: Option<office::browser::Link>,
 }
 
 impl OfficeHost {
@@ -46,11 +48,31 @@ impl OfficeHost {
             monitor: office::desktop::Monitor::default(),
             #[cfg(windows)]
             prefer_pc: false,
+            #[cfg(windows)]
+            browser: None,
         }
     }
 
     /// Once a frame: takes an answer, and asks again when one is due.
     pub fn tick(&mut self, ctx: &egui::Context) {
+        #[cfg(windows)]
+        if let Some(link) = &self.browser {
+            use std::sync::mpsc::TryRecvError;
+            match link.inbox.try_recv() {
+                Ok(snapshot) => office::publish(Ok(snapshot), now_ms()),
+                Err(TryRecvError::Disconnected) => {
+                    self.browser = None;
+                    self.next = Next::Idle;
+                    office::reset();
+                    office::set_status(Status::Failed(FetchError::Offline(
+                        "Browser sync stopped".into(),
+                    )));
+                }
+                Err(TryRecvError::Empty) => {}
+            }
+            ctx.request_repaint_after(Duration::from_secs(1));
+            return;
+        }
         if let Some(job) = &mut self.job
             && let Some(answer) =
                 job.poll_or(|| Err(FetchError::Offline("the request stopped".to_owned())))
@@ -143,6 +165,20 @@ impl OfficeHost {
     }
 
     #[cfg(windows)]
+    pub fn browser_active(&self) -> bool {
+        self.browser.is_some()
+    }
+    #[cfg(windows)]
+    pub fn start_browser(&mut self, ctx: &egui::Context) -> Option<String> {
+        let (link, url) = office::browser::Link::start(ctx.into())?;
+        self.restart();
+        self.job = None;
+        self.monitor = office::desktop::Monitor::default();
+        self.browser = Some(link);
+        office::set_status(Status::Connecting);
+        Some(url)
+    }
+    #[cfg(windows)]
     pub fn use_pc(&mut self) {
         self.prefer_pc = true;
         self.restart();
@@ -177,7 +213,19 @@ impl OfficeHost {
     }
 
     /// Asks again now, as after a change of connection or a "Retry".
+    pub fn refresh(&mut self) {
+        #[cfg(windows)]
+        if let Some(link) = &self.browser {
+            link.refresh();
+            return;
+        }
+        self.restart();
+    }
     pub fn restart(&mut self) {
+        #[cfg(windows)]
+        {
+            self.browser = None;
+        }
         office::reset();
         self.generation += 1;
         self.next = Next::Now;

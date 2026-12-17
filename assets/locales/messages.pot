@@ -25752,3 +25752,27 @@ msgstr ""
 #: src/ui/office/pilot.rs
 msgid "Below support"
 msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Browser sync"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Stop browser sync"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Cannot start browser sync. Close other sessions and try again."
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Distance to support"
+msgstr ""

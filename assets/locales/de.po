@@ -24096,3 +24096,27 @@ msgstr "15m-Checkliste"
 #: src/ui/office/pilot.rs
 msgid "Below support"
 msgstr "Unter der Unterstützung"
+
+#: src/ui/office/mod.rs
+msgid "Browser sync"
+msgstr "Browser-Synchronisierung"
+
+#: src/ui/office/mod.rs
+msgid "Stop browser sync"
+msgstr "Synchronisierung beenden"
+
+#: src/ui/office/mod.rs
+msgid "Cannot start browser sync. Close other sessions and try again."
+msgstr "Browsersynchronisierung nicht möglich. Schließe andere Sitzungen und versuche es erneut."
+
+#: src/ui/office/mod.rs
+msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
+msgstr "Melde dich innerhalb von 5 Minuten im Browser an und bestätige die Verbindung. Lass den Tab geöffnet."
+
+#: src/ui/office/mod.rs
+msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
+msgstr "Über die Browser-Synchronisierung erhältst du Zonen und Berichte. Mit einem Diensttoken wählst du „Verbinden“."
+
+#: src/ui/office/pilot.rs
+msgid "Distance to support"
+msgstr "Abstand zur Unterstützung"

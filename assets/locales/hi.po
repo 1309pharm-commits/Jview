@@ -24127,3 +24127,27 @@ msgstr "15m की जाँच सूची"
 #: src/ui/office/pilot.rs
 msgid "Below support"
 msgstr "सपोर्ट से नीचे"
+
+#: src/ui/office/mod.rs
+msgid "Browser sync"
+msgstr "ब्राउज़र सिंक"
+
+#: src/ui/office/mod.rs
+msgid "Stop browser sync"
+msgstr "ब्राउज़र सिंक रोकें"
+
+#: src/ui/office/mod.rs
+msgid "Cannot start browser sync. Close other sessions and try again."
+msgstr "ब्राउज़र सिंक शुरू नहीं हुआ। दूसरे सत्र बंद करके फिर प्रयास करें।"
+
+#: src/ui/office/mod.rs
+msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
+msgstr "5 मिनट के अंदर ब्राउज़र में लॉग इन करके अनुमति दें। टैब खुला रखें।"
+
+#: src/ui/office/mod.rs
+msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
+msgstr "वेब ज़ोन और रिपोर्ट के लिए ब्राउज़र सिंक चुनें। सेवा टोकन के लिए कनेक्ट चुनें।"
+
+#: src/ui/office/pilot.rs
+msgid "Distance to support"
+msgstr "सपोर्ट से दूरी"

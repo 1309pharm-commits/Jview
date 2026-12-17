@@ -25769,3 +25769,27 @@ msgstr "Проверка на 15m"
 #: src/ui/office/pilot.rs
 msgid "Below support"
 msgstr "Ниже поддержки"
+
+#: src/ui/office/mod.rs
+msgid "Browser sync"
+msgstr "Синхронизация с браузером"
+
+#: src/ui/office/mod.rs
+msgid "Stop browser sync"
+msgstr "Остановить синхронизацию"
+
+#: src/ui/office/mod.rs
+msgid "Cannot start browser sync. Close other sessions and try again."
+msgstr "Не удалось запустить синхронизацию. Закройте другие сеансы и повторите попытку."
+
+#: src/ui/office/mod.rs
+msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
+msgstr "Войдите в браузере и подтвердите подключение в течение 5 минут. Не закрывайте вкладку."
+
+#: src/ui/office/mod.rs
+msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
+msgstr "Для зон и сводок сайта включите синхронизацию с браузером. Для служебного токена нажмите «Подключить»."
+
+#: src/ui/office/pilot.rs
+msgid "Distance to support"
+msgstr "Расстояние до поддержки"
