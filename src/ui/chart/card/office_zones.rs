@@ -143,7 +143,10 @@ impl ChartCard {
             painter.add(egui::Shape::line(corners.to_vec(), border));
         }
         let format = self.price_format();
-        let label = zone_label(zone, &format.format(zone.low), &format.format(zone.high));
+        let mut label = zone_label(zone, &format.format(zone.low), &format.format(zone.high));
+        if let Some(first) = zone.pay.as_ref().and_then(|v| v.first()) {
+            label.push_str(&format!("  ·  TP1 {}", first.label()));
+        }
         let font = egui::FontId::proportional(LABEL_SIZE);
         let colour = Color32::from_rgb(r, g, b);
         let galley = painter.layout_no_wrap(label, font, colour);

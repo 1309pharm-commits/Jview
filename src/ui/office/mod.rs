@@ -44,11 +44,36 @@ struct Form {
     error: Option<String>,
 }
 
-/// The page's own state: the connection form.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+enum Page {
+    #[default]
+    Gts,
+    Leaders,
+    Weather,
+    Etf,
+}
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+enum List {
+    #[default]
+    Nearby,
+    Long,
+    Short,
+    All,
+}
+impl List {
+    fn includes(self, side: Side) -> bool {
+        match self {
+            Self::Long => side == Side::Long,
+            Self::Short => side == Side::Short,
+            _ => true,
+        }
+    }
+}
 #[derive(Default)]
 pub struct OfficeView {
     form: Option<Form>,
-    expanded: bool,
+    page: Page,
+    list: List,
     converter: converter::Converter,
 }
 
@@ -67,7 +92,33 @@ impl OfficeView {
         if !built_in && state.status == Status::NotConfigured && self.form.is_none() {
             self.form = Some(Form::from(&lock(host).connection()));
         }
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.add_space(PADDING);
+            let id = ui.scope_id().with("desk-pages");
+            let width = ui.available_width().min(560.0) - PADDING;
+            let weather = if width < 340.0 {
+                "기상대"
+            } else {
+                "현장기상대"
+            };
+            let etf = if width < 340.0 { "ETF" } else { "ETF 변환" };
+            kit::segmented_filling(
+                ui,
+                id,
+                &[
+                    (Page::Gts, "GTS 존"),
+                    (Page::Leaders, "주도주"),
+                    (Page::Weather, weather),
+                    (Page::Etf, etf),
+                ],
+                &mut self.page,
+                width,
+            );
+        });
+        ui.add_space(4.0);
         egui::ScrollArea::vertical()
+            .id_salt(("office-body",self.page,self.list))
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 let width = (ui.available_width() - 2.0 * PADDING).max(240.0);
@@ -93,23 +144,13 @@ impl OfficeView {
                         let pc=state.snapshot.as_ref().is_some_and(|x|x.local) || matches!(&state.status,Status::Failed(FetchError::Offline(msg)) if msg.starts_with("PC · "));
                         #[cfg(windows)]
                         let screen=if pc {bulletin.screen.as_deref().filter(|s|s.fresh(now)).or(screen)}else{screen};
-                        if let Some(screen)=screen{
-                            pilot::show(ui,screen,&mut actions);
-                        }else if !startup_error{
-                            #[cfg(windows)]
-                            let message=if pc && bulletin.stocks_retry>now{format!("자료 확인 지연 · {} 재시도",kst(bulletin.stocks_retry))}
-                            else if pc && !bulletin.progress.is_empty(){bulletin.progress.clone()}
-                            else if pc {"미국 주도주 확인 중".to_owned()} else {"웹 주도주 자료 대기 중".to_owned()};
-                            #[cfg(not(windows))]
-                            let message="웹 주도주 자료 대기 중".to_owned();
-                            ui.label(message);
-                            ui.add_space(GAP);
-                        }
+                        match self.page {
+                        Page::Gts=>{
                         if let Some(snapshot) = &state.snapshot {
                             let current = snapshot.is_current(now);
-                            ui.label(kit::text(if self.expanded {"GTS 전체 존   ·   클릭하면 선물 차트가 열립니다"} else {"가까운 GTS 지지·저항   ·   클릭하면 선물 차트가 열립니다"},size::CALLOUT,REGULAR,theme::text_secondary()));
+                            ui.label(kit::text("일당은 첫 번째 TP 후보입니다. 종목을 누르면 선물 차트가 열립니다.",size::CALLOUT,REGULAR,theme::text_secondary()));
                             ui.add_space(6.0);
-                            markets(ui,snapshot,current,width,self.expanded,&mut actions);
+                            markets(ui,snapshot,current,width,self.list,&mut actions);
                         } else if built_in && self.form.is_none() {
                             ui.horizontal_wrapped(|ui|{
                               for symbol in office::SYMBOLS{
@@ -128,14 +169,35 @@ impl OfficeView {
                             ));
                         }
                         ui.add_space(GAP);
-                        #[cfg(windows)]
-                        if pc {
-                            ui.collapsing("현장기상대 · 주간 상세",|ui|pilot::weather(ui,&bulletin,now,startup_error));
                         }
+                        Page::Leaders=>{
+                        if let Some(screen)=screen{
+                            pilot::show(ui,screen,&mut actions);
+                        }else if !startup_error{
+                            #[cfg(windows)]
+                            let message=if pc && bulletin.stocks_retry>now{format!("자료 확인 지연 · {} 재시도",kst(bulletin.stocks_retry))}
+                            else if pc && !bulletin.progress.is_empty(){bulletin.progress.clone()}
+                            else if pc {"미국 주도주 확인 중".to_owned()} else {"웹 주도주 자료 대기 중".to_owned()};
+                            #[cfg(not(windows))]
+                            let message="웹 주도주 자료 대기 중".to_owned();
+                            ui.label(message);
+                            ui.add_space(GAP);
+                        }
+                        }
+                        Page::Weather=>{
+                            if let Some(screen)=screen {
+                                pilot::regime(ui,screen);
+                            }else{ui.label("장세 해석에 필요한 최신 시장 자료를 기다리고 있습니다.");}
+                            #[cfg(windows)]
+                            if pc {pilot::weather(ui,&bulletin,now,startup_error);}
+                        }
+                        Page::Etf=>{
                         let quotes=screen.and_then(|s|s.etf.as_ref());
                         #[cfg(windows)]
                         let quotes=if pc {bulletin.etf.as_ref()} else {quotes};
-                        ui.collapsing("ETF 가격 변환   ·   QQQ ↔ TQQQ   /   SOXX ↔ SOXL",|ui|self.converter.show(ui,quotes,now));
+                        self.converter.show(ui,quotes,now);
+                        }
+                        }
 
                     });
                 });
@@ -204,7 +266,24 @@ impl OfficeView {
             ));
         });
         ui.add_space(6.0);
+        if self.page != Page::Gts {
+            return;
+        }
         ui.horizontal_wrapped(|ui| {
+            let id = ui.scope_id().with("office-zones");
+            kit::segmented(
+                ui,
+                id,
+                &[
+                    (List::Nearby, "요약"),
+                    (List::Long, "롱 존"),
+                    (List::Short, "숏 존"),
+                    (List::All, "전체"),
+                ],
+                &mut self.list,
+            );
+            ui.add_space(8.0);
+            ui.label("차트 표시");
             for engine in Engine::ALL {
                 let mut shown = feed::shows(engine);
                 let label = match engine {
@@ -230,8 +309,6 @@ impl OfficeView {
                 ));
                 ui.add_space(16.0);
             }
-            let _ = kit::switch(ui, &mut self.expanded, "전체 존 보기");
-            ui.label("전체 존 보기");
         });
     }
 }
@@ -444,7 +521,7 @@ fn markets(
     snapshot: &OfficeSnapshot,
     current: bool,
     width: f32,
-    expanded: bool,
+    list: List,
     actions: &mut Vec<OfficeAction>,
 ) {
     let columns = if width >= 1380.0 {
@@ -457,16 +534,16 @@ fn markets(
     let card_width = (width - GAP * (columns - 1) as f32) / columns as f32;
     for row in snapshot.markets.chunks(columns) {
         ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = GAP;
             for market in row {
                 ui.vertical(|ui| {
                     ui.set_width(card_width);
-                    if market_card(ui, market, current, expanded) {
+                    if market_card(ui, market, current, list) {
                         actions.push(OfficeAction::Open(office::futures_instrument(
                             market.symbol,
                         )));
                     }
                 });
-                ui.add_space(GAP);
             }
         });
         ui.add_space(GAP);
@@ -474,7 +551,7 @@ fn markets(
 }
 
 /// One market's card. Returns whether it was clicked.
-fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, expanded: bool) -> bool {
+fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) -> bool {
     let instrument = office::futures_instrument(market.symbol);
     let format = PriceFormat::quoted(instrument.source, &instrument.symbol);
     let id = ui.scope_id().with(("office-market", market.symbol));
@@ -515,7 +592,11 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, expanded: bool
             ));
             return;
         }
-        if market.has_overlap() {
+        if market.has_overlap()
+            && market
+                .zones()
+                .any(|z| list.includes(z.side) && z.agreement.is_some())
+        {
             ui.label(kit::text(
                 "v1 · v2 중첩",
                 size::CALLOUT,
@@ -524,7 +605,7 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, expanded: bool
             ))
             .on_hover_text(tr!("v1 and v2 zones overlap"));
         }
-        if !expanded
+        if list == List::Nearby
             && let Some(price) = market.price
             && market.zones().next().is_some()
         {
@@ -564,18 +645,20 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, expanded: bool
                             theme::text_secondary(),
                         ));
                     });
+                    pay_row(ui, z, true);
+                    ui.add_space(6.0);
                 }
             }
             for engine in Engine::ALL {
                 if matches!(market.engine(engine), EngineZones::Withheld(_)) {
-                    engine_rows(ui, market, engine, format);
+                    engine_rows(ui, market, engine, format, list);
                 }
             }
             return;
         }
         for engine in Engine::ALL {
             ui.add_space(6.0);
-            engine_rows(ui, market, engine, format);
+            engine_rows(ui, market, engine, format, list);
         }
     });
     let response = ui
@@ -594,9 +677,28 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, expanded: bool
 }
 
 /// One engine's line and its zones.
-fn engine_rows(ui: &mut Ui, market: &OfficeMarket, engine: Engine, format: PriceFormat) {
+fn engine_rows(
+    ui: &mut Ui,
+    market: &OfficeMarket,
+    engine: Engine,
+    format: PriceFormat,
+    list: List,
+) {
     let zones = market.engine(engine);
     let title = match zones {
+        EngineZones::Ready(_) if list == List::Long || list == List::Short => {
+            let side = if list == List::Long {
+                Side::Long
+            } else {
+                Side::Short
+            };
+            format!(
+                "{}    ·    {}   {}",
+                engine.label(),
+                side.label(),
+                zones.count(side)
+            )
+        }
         EngineZones::Ready(_) => tr!(
             "{engine} · LONG {long} · SHORT {short}",
             engine = engine.label(),
@@ -615,8 +717,11 @@ fn engine_rows(ui: &mut Ui, market: &OfficeMarket, engine: Engine, format: Price
         SEMIBOLD,
         theme::text_primary(),
     ));
-    for zone in zones.zones() {
+    for zone in zones.zones().iter().filter(|z| list.includes(z.side)) {
+        ui.add_space(5.0);
         zone_row(ui, zone, market.price, format);
+        pay_row(ui, zone, false);
+        ui.add_space(4.0);
     }
 }
 
@@ -635,6 +740,51 @@ fn withheld_text(withheld: &Withheld) -> String {
             product = product
         ),
         Withheld::Malformed => tr!("answer out of contract: not shown").to_owned(),
+    }
+}
+
+fn pay_row(ui: &mut Ui, zone: &Zone, compact: bool) {
+    let Some(plan) = zone.pay.as_ref() else {
+        ui.label(kit::text(
+            "일당   ·   자료 없음",
+            size::CALLOUT,
+            REGULAR,
+            theme::text_secondary(),
+        ));
+        return;
+    };
+    if plan.is_empty() {
+        ui.label(kit::text(
+            "일당   ·   후보 없음",
+            size::CALLOUT,
+            REGULAR,
+            theme::text_secondary(),
+        ));
+    }
+    for (i, target) in plan.iter().take(if compact { 1 } else { 3 }).enumerate() {
+        let title = ["일당   TP1", "추가   TP2", "추가   TP3"][i];
+        let color = if i == 0 {
+            kit::ORANGE
+        } else {
+            theme::text_secondary()
+        };
+        ui.horizontal_wrapped(|ui| {
+            ui.label(kit::text(
+                format!("{title}   {}", target.label()),
+                size::BODY,
+                MEDIUM,
+                color,
+            ))
+            .on_hover_text(&target.basis);
+            if !compact {
+                ui.label(kit::text(
+                    &target.basis,
+                    size::CALLOUT,
+                    REGULAR,
+                    theme::text_secondary(),
+                ));
+            }
+        });
     }
 }
 

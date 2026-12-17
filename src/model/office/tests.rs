@@ -209,6 +209,7 @@ fn distance_is_zero_inside_and_a_share_of_the_price_outside() {
         grade: None,
         confirmed_at: None,
         agreement: None,
+        pay: None,
     };
     assert_eq!(zone.distance(115.0), 0.0);
     assert!((zone.distance(100.0) - 0.1).abs() < 1e-12);

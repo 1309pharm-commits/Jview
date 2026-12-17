@@ -6,7 +6,9 @@
 //! Nothing here fetches or draws (`service::office`, `ui::office`, the chart card's zone layer).
 
 pub mod etf;
+mod pay;
 pub mod pilot;
+pub use pay::Target;
 #[cfg(test)]
 mod tests;
 
@@ -126,6 +128,8 @@ pub struct Zone {
     pub confirmed_at: Option<i64>,
     /// The strongest agreement with a zone of the other engine.
     pub agreement: Option<Agreement>,
+    /// Missing pay record and a confirmed empty plan are different.
+    pub pay: Option<Vec<Target>>,
 }
 
 impl Zone {
@@ -316,6 +320,8 @@ fn read_market(root: &Value, symbol: &'static str) -> OfficeMarket {
     let mut v2 = v2_zones(v2_entry, symbol);
     let mut v1 = v1_zones(v1_entry, symbol);
     mark_agreements(root, symbol, &mut v1, &mut v2);
+    pay::attach(root, symbol, &mut v1);
+    pay::attach(root, symbol, &mut v2);
     // The price is the futures contract's: the v2 entry's quote when its zones are the
     // contract's, else the v1 engine's (always the contract), never an ETF's close.
     let (price, price_at) = match (&v2, v2_entry) {
@@ -513,6 +519,7 @@ fn read_zone(zone: &Value, engine: Engine, side: Side) -> Option<Zone> {
         grade,
         confirmed_at,
         agreement: None,
+        pay: None,
     })
 }
 

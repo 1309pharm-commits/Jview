@@ -10,6 +10,8 @@ pub struct Screen {
     pub headline: String,
     pub brief: String,
     pub review: Vec<String>,
+    pub reviewer: &'static str,
+    pub weekly: Vec<String>,
     pub etf: Option<super::etf::Closes>,
     pub facts: Vec<String>,
     pub events: Vec<String>,
@@ -110,6 +112,7 @@ fn read_equity(row: &Value, at: i64) -> Option<Equity> {
             grade: Some(grade.to_owned()),
             confirmed_at: Some(when),
             agreement: None,
+            pay: None,
         });
     }
     Some(Equity {
@@ -153,6 +156,16 @@ impl Screen {
         Some(Self {
             as_of,
             rows,
+            reviewer: if value["review"]["provider"] == "openai" {
+                "GPT"
+            } else {
+                "Claude"
+            },
+            weekly: value["weekly"]
+                .as_array()
+                .filter(|xs| xs.len() == 8)
+                .and_then(|xs| xs.iter().map(|x| line(x, 1500)).collect::<Option<Vec<_>>>())
+                .unwrap_or_default(),
             review: (value["review"]["asOf"].as_i64() == Some(as_of)
                 && matches!(
                     value["review"]["provider"].as_str(),
@@ -160,7 +173,7 @@ impl Screen {
                 ))
             .then(|| value["review"]["lines"].as_array())
             .flatten()
-            .filter(|lines| lines.len() == 3)
+            .filter(|lines| matches!(lines.len(), 3 | 5))
             .and_then(|lines| {
                 lines
                     .iter()

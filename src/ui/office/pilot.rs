@@ -2,7 +2,7 @@
 use super::*;
 use crate::model::office::pilot::Screen;
 pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>) {
-    ui.add_space(GAP);
+    insight(ui, screen, true);
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         let mut focus: Vec<_> = screen
@@ -103,23 +103,102 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                 }
             }
         });
-        if !screen.review.is_empty() {
-            ui.collapsing("AI 브리핑", |ui| {
-                for line in &screen.review {
-                    ui.label(line);
-                }
-            });
+    });
+    ui.add_space(GAP);
+}
+
+fn insight(ui: &mut Ui, screen: &Screen, leaders: bool) {
+    let header = if leaders {
+        "주도주가 보여주는 장세"
+    } else {
+        "시장 판단"
+    };
+    kit::card_frame(false).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.horizontal_wrapped(|ui| {
+            ui.label(kit::text(
+                header,
+                size::HEADLINE,
+                SEMIBOLD,
+                theme::text_primary(),
+            ));
+            let badge = if screen.review.is_empty() {
+                "지표 요약"
+            } else {
+                screen.reviewer
+            };
+            ui.label(kit::text(
+                format!("{badge}   ·   {}", kst(screen.as_of)),
+                size::CALLOUT,
+                MEDIUM,
+                theme::text_secondary(),
+            ));
+        });
+        ui.add_space(5.0);
+        if !screen.brief.is_empty() {
+            ui.label(&screen.brief);
         }
-        ui.collapsing("시장 요약 · 매크로 · 일정", |ui| {
-            ui.label(&screen.headline);
-            if !screen.brief.is_empty() {
-                ui.label(&screen.brief);
+        if screen.review.is_empty() {
+            ui.label(kit::text(
+                "AI 해석이 없습니다. 웹에 발행된 분석이 있을 때 여기에 표시됩니다.",
+                size::CALLOUT,
+                REGULAR,
+                theme::text_secondary(),
+            ));
+        } else {
+            let order = if leaders { [3, 0, 2, 4] } else { [0, 1, 3, 4] };
+            for index in order {
+                if let Some(line) = screen.review.get(index) {
+                    ui.add_space(4.0);
+                    ui.label(kit::text(
+                        line,
+                        size::BODY,
+                        if index == 0 { SEMIBOLD } else { REGULAR },
+                        theme::text_primary(),
+                    ));
+                }
             }
-            for line in screen.events.iter().chain(&screen.facts) {
+        }
+    });
+    ui.add_space(GAP);
+}
+
+pub(super) fn regime(ui: &mut Ui, screen: &Screen) {
+    insight(ui, screen, false);
+    if !screen.weekly.is_empty() {
+        kit::card_frame(false).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            for line in &screen.weekly {
                 ui.label(line);
             }
         });
-    });
+        ui.add_space(GAP);
+    }
+    if !screen.events.is_empty() {
+        ui.label(kit::text(
+            "주요 일정",
+            size::HEADLINE,
+            SEMIBOLD,
+            theme::text_primary(),
+        ));
+        for event in &screen.events {
+            ui.label(event);
+        }
+        ui.add_space(GAP);
+    }
+    ui.label(kit::text(
+        "매크로 지표   ·   관측일 기준",
+        size::HEADLINE,
+        SEMIBOLD,
+        theme::text_primary(),
+    ));
+    ui.label(&screen.headline);
+    if screen.facts.is_empty() {
+        ui.label("이번 주기에 수집된 지표가 없습니다.");
+    }
+    for fact in &screen.facts {
+        ui.label(fact);
+    }
     ui.add_space(GAP);
 }
 
