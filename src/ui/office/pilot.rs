@@ -368,6 +368,70 @@ pub(super) fn regime(ui: &mut Ui, screen: &Screen, local: bool) {
         ui.label("WX-2 · No weekly issue in this feed");
     }
     insight(ui, screen, false, local);
+    if let Some(desk) = &screen.outlook {
+        ui.label(kit::text(
+            "Four markets  ·  Binance USDⓈ-M  ·  4H close",
+            size::HEADLINE,
+            SEMIBOLD,
+            theme::text_primary(),
+        ));
+        let columns = if ui.available_width() >= 760. { 2 } else { 1 };
+        for pair in desk.rows.chunks(columns) {
+            ui.columns(columns, |cols| {
+                for (card, row) in cols.iter_mut().zip(pair) {
+                    kit::card_frame(false).show(card, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.label(kit::text(
+                            format!("{}   ·   {}   /   {}", row.s, row.stance, row.source),
+                            size::HEADLINE,
+                            SEMIBOLD,
+                            theme::text_primary(),
+                        ));
+                        ui.label(kit::text(
+                            row.basis.as_str(),
+                            size::CALLOUT,
+                            MEDIUM,
+                            theme::text_secondary(),
+                        ));
+                        if let Some(week) = screen
+                            .weekly
+                            .iter()
+                            .find(|line| line.starts_with(&format!("{} ", row.s)))
+                        {
+                            let badge = week.split(" · ").next().unwrap_or(week);
+                            ui.label(kit::text(
+                                format!("WX-2  ·  {badge}"),
+                                size::CALLOUT,
+                                MEDIUM,
+                                theme::text_secondary(),
+                            ));
+                        }
+                        ui.label(kit::text(
+                            row.reason.as_str(),
+                            size::BODY,
+                            REGULAR,
+                            theme::text_primary(),
+                        ));
+                        if row.source != "Missing" {
+                            ui.label(kit::text(
+                                format!("Watch   {}", row.confirm),
+                                size::BODY,
+                                REGULAR,
+                                theme::text_primary(),
+                            ));
+                            ui.label(kit::text(
+                                format!("Invalidation   {}", row.cancel),
+                                size::BODY,
+                                REGULAR,
+                                theme::text_secondary(),
+                            ));
+                        }
+                    });
+                }
+            });
+            ui.add_space(GAP);
+        }
+    }
     ui.label(kit::text(
         "Macro drivers",
         size::HEADLINE,

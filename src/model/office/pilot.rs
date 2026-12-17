@@ -7,6 +7,7 @@ const H: i64 = 3_600_000;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Screen {
     pub digest: Option<Digest>,
+    pub outlook: Option<Outlook>,
     pub as_of: i64,
     pub headline: String,
     pub brief: String,
@@ -20,6 +21,54 @@ pub struct Screen {
     pub facts: Vec<String>,
     pub events: Vec<String>,
     pub rows: Vec<Equity>,
+}
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outlook {
+    #[serde(rename = "asOf")]
+    pub as_of: i64,
+    pub rows: [MarketNote; 4],
+}
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MarketNote {
+    pub s: String,
+    pub source: String,
+    pub stance: String,
+    pub basis: String,
+    pub reason: String,
+    pub confirm: String,
+    pub cancel: String,
+}
+impl Outlook {
+    fn read(v: &Value, at: i64, reviewed: bool) -> Option<Self> {
+        let note = serde_json::from_value::<Self>(v.clone()).ok()?;
+        if note.as_of != at {
+            return None;
+        }
+        let valid = note
+            .rows
+            .iter()
+            .zip(["QQQ", "EWY", "BTC", "ETH"])
+            .all(|(r, s)| {
+                r.s == s
+                    && matches!(r.source.as_str(), "Rules" | "GPT" | "Missing")
+                    && (r.source != "GPT" || reviewed)
+                    && matches!(
+                        r.stance.as_str(),
+                        "눌림 대기" | "당일 반등 관찰" | "관망" | "자료 대기"
+                    )
+                    && (r.source == "Missing") == (r.stance == "자료 대기")
+                    && [&r.basis, &r.reason, &r.confirm, &r.cancel]
+                        .iter()
+                        .all(|x| {
+                            !x.trim().is_empty()
+                                && x.chars().count() <= 180
+                                && !x.chars().any(|c| c.is_control() || c == '<' || c == '>')
+                        })
+            });
+        valid.then_some(note)
+    }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Equity {
@@ -285,6 +334,7 @@ impl Screen {
             Vec::new()
         };
         Some(Self {
+            outlook: Outlook::read(&value["outlook"], as_of, review.len() == 5),
             bulletin: Bulletin::read(&value["bulletin"], as_of),
             review,
             plans,
@@ -346,6 +396,21 @@ mod tests {
         "quote":"USDT","mode":"pull","score":89.2,"price":100.0,"rsi":38.0,"volume":1e7,"bars":500,
         "zones":[{"at":at-4*H,"lo":95.0,"hi":98.0,"grade":"A","evidence":["4h:EMA200","4h:VP:val"]}]}]});
         let screen = Screen::read(&data).unwrap();
+        let mut desk = data.clone();
+        let notes=["QQQ","EWY","BTC","ETH"].map(|s|json!({"s":s,"source":"Rules","stance":"관망","reason":"혼조","basis":"4H","confirm":"지지 확인","cancel":"저점 이탈"}));
+        desk["outlook"] = json!({"asOf":at,"rows":notes});
+        assert_eq!(
+            Screen::read(&desk).unwrap().outlook.unwrap().rows[1].s,
+            "EWY"
+        );
+        desk["outlook"]["rows"][1]["source"] = json!("GPT");
+        assert!(Screen::read(&desk).unwrap().outlook.is_none());
+        desk["outlook"]["rows"][1]["source"] = json!("Rules");
+        desk["outlook"]["asOf"] = json!(at - 4 * H);
+        assert!(Screen::read(&desk).unwrap().outlook.is_none());
+        desk["outlook"]["asOf"] = json!(at);
+        desk["outlook"]["rows"][1]["s"] = json!("QQQ");
+        assert!(Screen::read(&desk).unwrap().outlook.is_none());
         let mut timed = data.clone();
         timed["bulletin"] = json!({"at":at-H,"title":"US Close","marks":["QQQ"],"prior":["Market","Macro","Leaders","Watch"]});
         let timed_screen = Screen::read(&timed).unwrap();
