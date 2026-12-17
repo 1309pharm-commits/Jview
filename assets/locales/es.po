@@ -23989,3 +23989,35 @@ msgstr "Una dirección o un ID de cliente nuevos requieren volver a introducir e
 
 msgid "The office connection is not available on Android yet"
 msgstr "La conexión con la oficina aún no está disponible en Android"
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr "Confirmación"
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr "Se invalida si"
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr "Motivos de la clasificación"
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr "No hay un escenario de GPT para este informe."
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr "Fecha prevista de resultados (EE. UU.)"
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr "Conexión web activa"
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr "Análisis de zonas"
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr "Datos locales. Usa Conectar con un token de lectura de Cloudflare Access para ver el informe web."

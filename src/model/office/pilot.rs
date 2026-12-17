@@ -7,6 +7,7 @@ const H: i64 = 3_600_000;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Screen {
     pub digest: Option<Digest>,
+    pub context: Vec<CompanyContext>,
     pub outlook: Option<Outlook>,
     pub as_of: i64,
     pub headline: String,
@@ -284,7 +285,134 @@ impl Bulletin {
         })
     }
 }
+// Optional web details are keyed by the US cash session and the confirmed futures bar.
+// Do not let a partial or stale company record invalidate prices, scenarios or other tickers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CompanyContext {
+    pub ticker: String,
+    pub cash_day: String,
+    pub factors: Option<Factors>,
+    pub earnings: Option<String>,
+    pub story: Option<Story>,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Factors {
+    pub ma20: f64,
+    pub return20: f64,
+    pub ranked: [(&'static str, f64); 5],
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct Story {
+    pub title: String,
+    pub publisher: String,
+    pub at: i64,
+    pub note: Option<String>,
+}
+pub(super) fn plain(v: &Value, max: usize) -> Option<String> {
+    line(v, max).filter(|s| {
+        !s.trim().is_empty()
+            && !s.contains(['<', '>'])
+            && !s
+                .chars()
+                .any(|c| matches!(c as u32,0x202a..=0x202e|0x2066..=0x2069))
+    })
+}
+fn unique<'a>(batch: &'a Value, feed: &Value, ticker: &str) -> Option<&'a Value> {
+    if batch["cashDay"] != feed["cashDay"] || batch["asOf"] != feed["asOf"] {
+        return None;
+    }
+    let rows = batch["rows"].as_array().filter(|xs| xs.len() <= 7)?;
+    let mut matches = rows.iter().filter(|x| x["s"] == ticker);
+    let row = matches.next()?;
+    matches.next().is_none().then_some(row)
+}
+impl Factors {
+    fn read(x: &Value, score: Option<f64>) -> Option<Self> {
+        if x["score"].as_f64()? != score? {
+            return None;
+        }
+        let mut ranked = [
+            ("중장기 수익률", "rs"),
+            ("하락일 방어력", "defense"),
+            ("동종 기업 참여도", "breadth"),
+            ("변동성 수축", "compression"),
+            ("거래대금 흐름", "flow"),
+        ]
+        .map(|(name, key)| (name, x["ranks"][key].as_f64().unwrap_or(-1.)));
+        if ranked.iter().any(|(_, v)| !(0.0..=100.).contains(v)) {
+            return None;
+        }
+        ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+        Some(Self {
+            ma20: x["ma20"].as_f64()?,
+            return20: x["return20"].as_f64()?,
+            ranked,
+        })
+    }
+}
+impl Story {
+    fn read(row: &Value, at: i64, reviewed: bool) -> Option<Self> {
+        let x = &row["story"];
+        let published = x["at"].as_i64()?;
+        if published <= at - 168 * H || published > at {
+            return None;
+        }
+        Some(Self {
+            title: plain(&x["title"], 760)?,
+            publisher: plain(&x["publisher"], 256)?,
+            at: published,
+            note: if reviewed {
+                plain(&row["note"], 720)
+            } else {
+                None
+            },
+        })
+    }
+}
+fn day(v: &Value) -> Option<String> {
+    let text = plain(v, 10)?;
+    let date = text.parse::<jiff::civil::Date>().ok()?;
+    (date.to_string() == text).then_some(text)
+}
 impl Screen {
+    pub(super) fn dashboard(root: &Value, built: i64) -> Option<Self> {
+        let feed = &root["officePilot"];
+        let mut screen = Self::read(feed)?;
+        if root["localReplay"] == true || !screen.fresh(built) {
+            return Some(screen);
+        }
+        let Some(cash_day) = day(&feed["cashDay"]) else {
+            return Some(screen);
+        };
+        let batch = &root["officeEvents"];
+        let event_at = batch["at"]
+            .as_i64()
+            .filter(|at| (screen.as_of..=built).contains(at));
+        for equity in screen.rows.iter().take(7) {
+            let s = &equity.ticker;
+            let factors = unique(&root["officeSelection"], feed, s)
+                .and_then(|x| Factors::read(x, equity.score));
+            let mut context = CompanyContext {
+                ticker: s.clone(),
+                cash_day: cash_day.clone(),
+                factors,
+                earnings: None,
+                story: None,
+            };
+            if let Some(at) = event_at
+                && let Some(row) = unique(batch, feed, s)
+            {
+                let reviewed = feed["aiState"] == "ready"
+                    && screen.review.len() == 5
+                    && screen.bulletin.as_ref().is_some_and(|b| b.at == at);
+                context.story = Story::read(row, at, reviewed);
+                context.earnings = day(&row["date"]).filter(|d| d >= &cash_day);
+            }
+            screen.context.push(context);
+        }
+        Some(screen)
+    }
+
     pub fn read(value: &Value) -> Option<Self> {
         let as_of = value["asOf"].as_i64()?;
         let cutoff = value["cutoff"].as_i64()?;
@@ -313,16 +441,17 @@ impl Screen {
             return None;
         }
         let review: Vec<String> = (value["review"]["asOf"].as_i64() == Some(as_of)
-            && value["review"]["provider"] == "openai")
-            .then(|| value["review"]["lines"].as_array())
-            .flatten()
-            .filter(|v| matches!(v.len(), 3 | 5))
-            .and_then(|v| {
-                v.iter()
-                    .map(|x| line(x, 900).filter(|x| !x.trim().is_empty()))
-                    .collect::<Option<Vec<_>>>()
-            })
-            .unwrap_or_default();
+            && value["review"]["provider"] == "openai"
+            && value.get("aiState").is_none_or(|v| v == "ready"))
+        .then(|| value["review"]["lines"].as_array())
+        .flatten()
+        .filter(|v| matches!(v.len(), 3 | 5))
+        .and_then(|v| {
+            v.iter()
+                .map(|x| line(x, 900).filter(|x| !x.trim().is_empty()))
+                .collect::<Option<Vec<_>>>()
+        })
+        .unwrap_or_default();
         let plans = if review.len() == 5 && rows.len() <= 7 {
             serde_json::from_value::<Vec<Scenario>>(value["review"]["plans"].clone())
                 .ok()
@@ -334,6 +463,7 @@ impl Screen {
             Vec::new()
         };
         Some(Self {
+            context: Vec::new(),
             outlook: Outlook::read(&value["outlook"], as_of, review.len() == 5),
             bulletin: Bulletin::read(&value["bulletin"], as_of),
             review,
@@ -388,6 +518,26 @@ impl Screen {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn extra_details_are_session_and_symbol_bound() {
+        let feed = json!({"asOf":42,"cashDay":"2026-12-16"});
+        let row = json!({"s":"ABC","score":90,"ma20":-1,"return20":8,"ranks":{"rs":70,"flow":42,"defense":92,"breadth":55,"compression":80}});
+        let mut batch = json!({"asOf":42,"cashDay":"2026-12-16","rows":[row]});
+        let matched = unique(&batch, &feed, "ABC").unwrap();
+        assert_eq!(Factors::read(matched, Some(90.)).unwrap().ranked[0].1, 92.);
+        assert!(Factors::read(matched, Some(91.)).is_none());
+        assert!(unique(&batch, &feed, "XYZ").is_none());
+        batch["cashDay"] = json!("2026-12-15");
+        assert!(unique(&batch, &feed, "ABC").is_none());
+        batch["cashDay"] = feed["cashDay"].clone();
+        batch["rows"] = json!([row, row]);
+        assert!(unique(&batch, &feed, "ABC").is_none());
+        let news =
+            json!({"story":{"at":20,"publisher":"Source","title":"Event"},"note":"Briefing"});
+        assert!(Story::read(&news, 19, true).is_none());
+        assert!(Story::read(&news, 21, false).unwrap().note.is_none());
+        assert!(Story::read(&news, 21, true).unwrap().note.is_some());
+    }
     #[test]
     fn screen_requires_a_fresh_exact_contract_and_complete_zones() {
         let at = 1_800_000_000_000i64 / (24 * H) * (24 * H);

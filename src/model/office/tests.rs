@@ -458,3 +458,41 @@ fn a_v1_product_of_the_wrong_kind_or_without_its_fields_is_withheld() {
     });
     assert_eq!(no_product, MALFORMED);
 }
+
+#[test]
+fn commentary_cannot_reassign_a_zone_or_extend_a_quote() {
+    let unedited = fixture();
+    let btc = unedited.market("BTC").unwrap();
+    let zone = &btc.v2.zones()[0];
+    let at = btc.price_at.unwrap();
+    let expires = at + STALE_AFTER_MS;
+    let desk = serde_json::json!([{"s":"BTC","at":at,"expires":expires,"price":btc.price,
+        "notes":[{"id":zone.id,"v":2,"side":"long","focus":"Support","test":"Recover",
+        "invalid":"Below","gpt":{"reading":"Invalid source","test":"Watch","at":at}}]}]);
+    let with_desk = edited(|root| root["officeDesk"] = desk.clone());
+    let notes = &with_desk.market("BTC").unwrap().notes;
+    assert_eq!(notes.len(), 1);
+    assert!(notes[0].gpt.is_none());
+    assert!(notes[0].matches(zone, expires - 1));
+    assert!(!notes[0].matches(zone, expires));
+    assert!(!notes[0].matches(&btc.v1.zones()[0], at));
+    for (path, wrong) in [
+        ("/0/at", (at - 1).into()),
+        ("/0/expires", (expires + 1).into()),
+        ("/0/price", 1.into()),
+        ("/0/notes/0/side", "short".into()),
+        ("/0/notes/0/id", "OTHER".into()),
+        ("/0/notes/0/v", 1.into()),
+    ] {
+        let bad = edited(|root| {
+            root["officeDesk"] = desk.clone();
+            *root["officeDesk"].pointer_mut(path).unwrap() = wrong;
+        });
+        assert_eq!(bad.market("BTC").unwrap(), btc);
+    }
+    let stale = edited(|root| {
+        root["officeDesk"] = desk;
+        root["upload"] = serde_json::json!({"state":"STALE"});
+    });
+    assert!(stale.market("BTC").unwrap().notes.is_empty());
+}

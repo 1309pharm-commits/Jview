@@ -25725,3 +25725,35 @@ msgstr "Для нового адреса или ID клиента секрет �
 
 msgid "The office connection is not available on Android yet"
 msgstr "Подключение к бюро пока недоступно на Android"
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr "Подтверждение"
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr "Условие отмены"
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr "Причины отбора"
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr "Для этой сводки нет сценария GPT."
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr "Ожидаемая дата отчёта (США)"
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr "Подключено к веб-сервису"
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr "Анализ зон"
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr "Локальные данные. Нажмите «Подключить» и введите токен чтения Cloudflare Access, чтобы увидеть веб-сводку."

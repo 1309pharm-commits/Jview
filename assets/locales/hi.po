@@ -24083,3 +24083,35 @@ msgstr "नए पते या क्लाइंट ID के लिए सी
 
 msgid "The office connection is not available on Android yet"
 msgstr "कार्यालय कनेक्शन अभी Android पर उपलब्ध नहीं है"
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr "पुष्टि"
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr "अमान्य होने की शर्त"
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr "रैंक के कारण"
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr "इस रिपोर्ट के लिए कोई GPT परिदृश्य नहीं है।"
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr "आय रिपोर्ट की अनुमानित तारीख (अमेरिका)"
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr "वेब कनेक्ट है"
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr "ज़ोन का विश्लेषण"
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr "स्थानीय डेटा। वेब रिपोर्ट देखने के लिए कनेक्ट करें में Cloudflare Access का रीडर टोकन डालें।"

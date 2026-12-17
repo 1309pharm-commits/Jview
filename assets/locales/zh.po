@@ -23775,3 +23775,35 @@ msgstr "新的地址或客户端 ID 需要重新输入密钥"
 
 msgid "The office connection is not available on Android yet"
 msgstr "事务所连接暂不支持 Android"
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr "确认条件"
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr "失效条件"
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr "入选原因"
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr "本次简报没有 GPT 情景分析。"
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr "预计财报日期（美国）"
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr "已连接网页端"
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr "区域分析"
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr "当前为本地数据。点击“连接”并输入 Cloudflare Access 只读令牌，即可查看网页简报。"

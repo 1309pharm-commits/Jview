@@ -24052,3 +24052,35 @@ msgstr "Für eine neue Adresse oder Client-ID muss das Secret erneut eingegeben 
 
 msgid "The office connection is not available on Android yet"
 msgstr "Die Büroverbindung ist unter Android noch nicht verfügbar"
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr "Bestätigung"
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr "Ungültig, wenn"
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr "Gründe für die Platzierung"
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr "Für diesen Bericht gibt es kein GPT-Szenario."
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr "Erwarteter Berichtstermin (USA)"
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr "Mit Web verbunden"
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr "Zonenanalyse"
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr "Lokale Daten. Zum Anzeigen des Webberichts über „Verbinden“ ein Cloudflare Access-Lesetoken eingeben."

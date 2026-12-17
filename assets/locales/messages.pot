@@ -25708,3 +25708,35 @@ msgstr ""
 #: src/service/office/mod.rs
 msgid "The office connection is not available on Android yet"
 msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Confirm"
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Invalid if"
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Why it ranked"
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "No GPT scenario for this briefing."
+msgstr ""
+
+#: src/ui/office/pilot.rs
+msgid "Expected earnings (US)"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Web connected"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Zone analysis"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."
+msgstr ""

@@ -154,7 +154,7 @@ impl OfficeView {
                         let etf_screen = screen;
                         #[cfg(windows)]
                         let screen = bulletin.independent.as_deref()
-                            .filter(|b| b.fresh(now) && screen.is_none_or(|s| b.as_of >= s.as_of && (pc || s.review.is_empty())))
+                            .filter(|b| pc && b.fresh(now) && screen.is_none_or(|s| b.as_of >= s.as_of))
                             .or(screen);
                         match self.page {
                         Page::Gts=>{
@@ -198,9 +198,9 @@ impl OfficeView {
                         }
                         Page::Weather=>{
                             #[cfg(windows)]
-                            if pc {pilot::weather(ui,&bulletin,now,startup_error);ui.add_space(GAP);}
+                            if pc && screen.is_none_or(|s|s.weekly.is_empty()) {pilot::weather(ui,&bulletin,now,startup_error);ui.add_space(GAP);}
                             if let Some(screen)=screen {
-                                pilot::regime(ui,screen,pc);
+                                pilot::regime(ui,screen,pc,&mut actions);
                             }else{ui.label("Waiting for fresh market data.");}
                         }
                         Page::Etf=>{
@@ -270,6 +270,17 @@ impl OfficeView {
         ui.horizontal_wrapped(|ui| {
             let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
             ui.painter().circle_filled(dot.center(), 4.0, colour);
+            if let Some(s) = state.current(now)
+                && !s.local
+                && !matches!(state.status, Status::Failed(_))
+            {
+                ui.label(kit::text(
+                    tr!("Web connected"),
+                    size::BODY,
+                    SEMIBOLD,
+                    kit::GREEN,
+                ));
+            }
             ui.label(kit::text(
                 line,
                 size::CALLOUT,
@@ -277,6 +288,9 @@ impl OfficeView {
                 theme::text_secondary(),
             ));
         });
+        if state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() {
+            ui.label(kit::text(tr!("Local data. Use Connect with a Cloudflare Access reader token to see the web briefing."),size::CALLOUT,REGULAR,kit::ORANGE));
+        }
         ui.add_space(6.0);
         if self.page != Page::Gts {
             return;
@@ -550,16 +564,85 @@ fn markets(
             for market in row {
                 ui.vertical(|ui| {
                     ui.set_width(card_width);
-                    if market_card(ui, market, current, list) {
+                    let opened = market_card(ui, market, current, list);
+                    if opened {
                         actions.push(OfficeAction::Open(office::futures_instrument(
                             market.symbol,
                         )));
+                    }
+                    if current && list == List::Nearby {
+                        let now = now_ms();
+                        if market.notes.iter().any(|n| n.expires > now) {
+                            ui.push_id(market.symbol, |ui| {
+                                ui.collapsing(tr!("Zone analysis"), |ui| {
+                                    for z in ladder(market) {
+                                        let Some(n) =
+                                            market.notes.iter().find(|n| n.matches(z, now))
+                                        else {
+                                            continue;
+                                        };
+                                        ui.separator();
+                                        ui.label(kit::text(
+                                            format!(
+                                                "{}   {}   ·   {}",
+                                                z.engine.label(),
+                                                z.side.label(),
+                                                n.focus
+                                            ),
+                                            size::BODY,
+                                            SEMIBOLD,
+                                            theme::text_primary(),
+                                        ));
+                                        if let Some((reading, test)) = &n.gpt {
+                                            pilot::condition(ui, "GPT", reading, kit::GREEN);
+                                            pilot::condition(ui, tr!("Confirm"), test, kit::GREEN);
+                                        } else {
+                                            pilot::condition(
+                                                ui,
+                                                tr!("Confirm"),
+                                                &n.test,
+                                                kit::GREEN,
+                                            );
+                                        }
+                                        pilot::condition(
+                                            ui,
+                                            tr!("Invalid if"),
+                                            &n.invalid,
+                                            kit::RED,
+                                        );
+                                    }
+                                });
+                            });
+                        }
                     }
                 });
             }
         });
         ui.add_space(GAP);
     }
+}
+
+// One nearest zone per engine and side, in descending price order.
+fn ladder(market: &OfficeMarket) -> Vec<&Zone> {
+    let Some(price) = market.price else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(4);
+    for engine in Engine::ALL {
+        for side in [Side::Short, Side::Long] {
+            if let Some(z) = market
+                .engine(engine)
+                .zones()
+                .iter()
+                .filter(|z| z.side == side)
+                .min_by(|a, b| a.distance(price).total_cmp(&b.distance(price)))
+            {
+                out.push(z);
+            }
+        }
+    }
+    out.sort_by(|a, b| b.low.midpoint(b.high).total_cmp(&a.low.midpoint(a.high)));
+    out
 }
 
 /// One market's card. Returns whether it was clicked.
@@ -576,15 +659,21 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
                 SEMIBOLD,
                 theme::text_primary(),
             ));
-            let price = market
-                .price
-                .map_or_else(|| "—".to_owned(), |x| format.format(x));
-            ui.label(kit::text(
-                price,
-                size::TITLE2,
-                MEDIUM,
-                theme::text_primary(),
-            ));
+            if list != List::Nearby
+                || !current
+                || market.zones().next().is_none()
+                || market.price.is_none()
+            {
+                let price = market
+                    .price
+                    .map_or_else(|| "—".to_owned(), |x| format.format(x));
+                ui.label(kit::text(
+                    price,
+                    size::TITLE2,
+                    MEDIUM,
+                    theme::text_primary(),
+                ));
+            }
         });
         if let Some(at) = market.price_at {
             ui.label(kit::text(
@@ -621,45 +710,67 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
             && let Some(price) = market.price
             && market.zones().next().is_some()
         {
-            for side in [Side::Long, Side::Short] {
-                if let Some(z) = market
-                    .zones()
-                    .filter(|z| z.side == side)
-                    .min_by(|a, b| a.distance(price).total_cmp(&b.distance(price)))
-                {
-                    ui.horizontal_wrapped(|ui| {
-                        let (name, color) = if side == Side::Long {
-                            ("Support", kit::GREEN)
-                        } else {
-                            ("Resistance", kit::RED)
-                        };
-                        ui.label(kit::text(
-                            format!("{} {name}", z.engine.label()),
-                            size::CALLOUT,
-                            SEMIBOLD,
-                            color,
-                        ));
-                        ui.label(kit::text(
-                            format!("{} – {}", format.format(z.low), format.format(z.high)),
-                            size::BODY,
-                            MEDIUM,
-                            theme::text_primary(),
-                        ));
-                        let dist = if z.contains(price) {
-                            "In zone".to_owned()
-                        } else {
-                            format!("{:.2}%", z.distance(price) * 100.0)
-                        };
-                        ui.label(kit::text(
-                            dist,
-                            size::CALLOUT,
-                            REGULAR,
-                            theme::text_secondary(),
-                        ));
-                    });
-                    pay_row(ui, z, true);
-                    ui.add_space(6.0);
+            let current_line = |ui: &mut Ui| {
+                ui.separator();
+                ui.label(kit::text(
+                    format!("{}    {} USDT", tr!("Current price"), format.format(price)),
+                    size::TITLE2,
+                    SEMIBOLD,
+                    kit::ORANGE,
+                ));
+                ui.separator();
+            };
+            let mut pending = true;
+            for z in ladder(market) {
+                if pending && z.low.midpoint(z.high) <= price {
+                    current_line(ui);
+                    pending = false;
                 }
+                ui.horizontal_wrapped(|ui| {
+                    let color = if z.side == Side::Long {
+                        kit::GREEN
+                    } else {
+                        kit::RED
+                    };
+                    ui.label(kit::text(
+                        format!(
+                            "{}  {}  {}",
+                            z.engine.label(),
+                            z.side.label(),
+                            z.grade.as_deref().unwrap_or("")
+                        ),
+                        size::BODY,
+                        SEMIBOLD,
+                        color,
+                    ));
+                    ui.label(kit::text(
+                        format!("{} – {}", format.format(z.low), format.format(z.high)),
+                        14.,
+                        MEDIUM,
+                        theme::text_primary(),
+                    ));
+                    let gap = (price.clamp(z.low, z.high) / price - 1.) * 100.;
+                    let distance = if z.contains(price) {
+                        "In zone".to_owned()
+                    } else {
+                        format!("{gap:+.2}%")
+                    };
+                    ui.label(kit::text(
+                        distance,
+                        size::CALLOUT,
+                        MEDIUM,
+                        if z.contains(price) {
+                            kit::ORANGE
+                        } else {
+                            theme::text_secondary()
+                        },
+                    ));
+                });
+                pay_row(ui, z, true);
+                ui.add_space(6.);
+            }
+            if pending {
+                current_line(ui);
             }
             for engine in Engine::ALL {
                 if matches!(market.engine(engine), EngineZones::Withheld(_)) {

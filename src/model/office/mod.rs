@@ -5,6 +5,8 @@
 //!
 //! Nothing here fetches or draws (`service::office`, `ui::office`, the chart card's zone layer).
 
+mod desk;
+pub use desk::ZoneNote;
 pub mod etf;
 mod pay;
 pub mod pilot;
@@ -194,6 +196,7 @@ pub struct OfficeMarket {
     pub price: Option<f64>,
     /// When that price traded, Unix milliseconds.
     pub price_at: Option<i64>,
+    pub notes: Vec<ZoneNote>,
     pub v1: EngineZones,
     pub v2: EngineZones,
 }
@@ -295,15 +298,22 @@ pub fn parse(body: &str) -> Result<OfficeSnapshot, ParseError> {
             .unwrap_or(built_at),
         Upload::Current | Upload::Missing => built_at,
     };
+    let screen = pilot::Screen::dashboard(&root, built_at);
     let markets = SYMBOLS
         .into_iter()
-        .map(|symbol| read_market(&root, symbol))
+        .map(|symbol| {
+            let mut market = read_market(&root, symbol);
+            if upload == Upload::Current && root["localReplay"] != true {
+                market.notes = desk::read(&root, &market, built_at, screen.as_ref());
+            }
+            market
+        })
         .collect();
     Ok(OfficeSnapshot {
         built_at,
         upload,
         markets,
-        screen: pilot::Screen::read(&root["officePilot"]),
+        screen,
         local: false,
     })
 }
@@ -341,6 +351,7 @@ fn read_market(root: &Value, symbol: &'static str) -> OfficeMarket {
         },
     };
     OfficeMarket {
+        notes: Vec::new(),
         symbol,
         price: price.filter(|price| price.is_finite() && *price > 0.0),
         price_at,
