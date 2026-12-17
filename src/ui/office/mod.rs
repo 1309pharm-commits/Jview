@@ -148,6 +148,8 @@ impl OfficeView {
                         let pc=state.snapshot.as_ref().is_some_and(|x|x.local) || matches!(&state.status,Status::Failed(FetchError::Offline(msg)) if msg.starts_with("PC · "));
                         #[cfg(windows)]
                         let screen=if pc {bulletin.screen.as_deref().filter(|s|s.fresh(now)).or(screen)}else{screen};
+                        #[cfg(not(windows))]
+                        let pc=false;
                         match self.page {
                         Page::Gts=>{
                         if let Some(snapshot) = &state.snapshot {
@@ -176,7 +178,7 @@ impl OfficeView {
                         }
                         Page::Leaders=>{
                         if let Some(screen)=screen{
-                            pilot::show(ui,screen,&mut actions);
+                            pilot::show(ui,screen,&mut actions,pc);
                         }else if !startup_error{
                             #[cfg(windows)]
                             let message=if pc && bulletin.stocks_retry>now{format!("Delayed · Retry at {}",kst(bulletin.stocks_retry))}
@@ -189,11 +191,11 @@ impl OfficeView {
                         }
                         }
                         Page::Weather=>{
-                            if let Some(screen)=screen {
-                                pilot::regime(ui,screen);
-                            }else{ui.label("Waiting for fresh market data.");}
                             #[cfg(windows)]
-                            if pc {pilot::weather(ui,&bulletin,now,startup_error);}
+                            if pc {pilot::weather(ui,&bulletin,now,startup_error);ui.add_space(GAP);}
+                            if let Some(screen)=screen {
+                                pilot::regime(ui,screen,pc);
+                            }else{ui.label("Waiting for fresh market data.");}
                         }
                         Page::Etf=>{
                         let quotes=screen.and_then(|s|s.etf.as_ref());

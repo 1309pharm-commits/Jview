@@ -11,6 +11,8 @@ pub struct Screen {
     pub headline: String,
     pub brief: String,
     pub review: Vec<String>,
+    pub plans: Vec<Scenario>,
+    pub status: &'static str,
     pub reviewer: &'static str,
     pub weekly: Vec<String>,
     pub etf: Option<super::etf::Closes>,
@@ -157,6 +159,40 @@ fn read_equity(row: &Value, at: i64) -> Option<Equity> {
         notes,
     })
 }
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Scenario {
+    pub ticker: String,
+    pub style: String,
+    pub zone_index: i64,
+    pub reason: String,
+    pub confirm: String,
+    pub cancel: String,
+}
+impl Scenario {
+    fn valid(&self, row: &Equity) -> bool {
+        if row.ticker != self.ticker
+            || ![&self.reason, &self.confirm, &self.cancel].iter().all(|s| {
+                (3..=100).contains(&s.trim().chars().count())
+                    && !s
+                        .chars()
+                        .any(|c| c.is_control() || c.is_ascii_digit() || matches!(c, '<' | '>'))
+            })
+        {
+            return false;
+        }
+        match self.style.as_str() {
+            "Wait" => return self.zone_index == -1,
+            "Pullback" if matches!(row.mode.as_str(), "pull" | "up") => {}
+            "Day rebound" => {}
+            _ => return false,
+        }
+        usize::try_from(self.zone_index)
+            .ok()
+            .and_then(|i| row.zones.get(i))
+            .is_some_and(|z| z.low <= row.price)
+    }
+}
 impl Screen {
     pub fn read(value: &Value) -> Option<Self> {
         let as_of = value["asOf"].as_i64()?;
@@ -185,37 +221,48 @@ impl Screen {
         if events.len() > 4 {
             return None;
         }
+        let review: Vec<String> = (value["review"]["asOf"].as_i64() == Some(as_of)
+            && value["review"]["provider"] == "openai")
+            .then(|| value["review"]["lines"].as_array())
+            .flatten()
+            .filter(|v| matches!(v.len(), 3 | 5))
+            .and_then(|v| {
+                v.iter()
+                    .map(|x| line(x, 900).filter(|x| !x.trim().is_empty()))
+                    .collect::<Option<Vec<_>>>()
+            })
+            .unwrap_or_default();
+        let plans = if review.len() == 5 && rows.len() <= 7 {
+            serde_json::from_value::<Vec<Scenario>>(value["review"]["plans"].clone())
+                .ok()
+                .filter(|p| {
+                    p.len() == rows.len() && p.iter().zip(&rows).all(|(plan, row)| plan.valid(row))
+                })
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
         Some(Self {
+            review,
+            plans,
+            reviewer: "GPT",
+            status: match value["aiState"].as_str() {
+                Some("off") => "GPT off",
+                Some("pending") => "GPT pending",
+                Some("failed") => "GPT unavailable",
+                Some("limited") => "GPT skipped · Insufficient data",
+                _ => "No GPT report",
+            },
             as_of,
             rows,
             digest: serde_json::from_value::<Digest>(value["digest"].clone())
                 .ok()
                 .filter(|d| d.as_of == as_of && d.valid()),
-            reviewer: if value["review"]["provider"] == "openai" {
-                "GPT"
-            } else {
-                "Claude"
-            },
             weekly: value["weekly"]
                 .as_array()
                 .filter(|xs| xs.len() == 8)
                 .and_then(|xs| xs.iter().map(|x| line(x, 1500)).collect::<Option<Vec<_>>>())
                 .unwrap_or_default(),
-            review: (value["review"]["asOf"].as_i64() == Some(as_of)
-                && matches!(
-                    value["review"]["provider"].as_str(),
-                    Some("openai" | "anthropic")
-                ))
-            .then(|| value["review"]["lines"].as_array())
-            .flatten()
-            .filter(|lines| matches!(lines.len(), 3 | 5))
-            .and_then(|lines| {
-                lines
-                    .iter()
-                    .map(|x| line(x, 900))
-                    .collect::<Option<Vec<_>>>()
-            })
-            .unwrap_or_default(),
             etf: serde_json::from_value(value["etf"].clone()).ok(),
             facts: value["facts"]
                 .as_array()
@@ -274,7 +321,19 @@ mod tests {
         let clean = Screen::read(&enriched).unwrap();
         assert!(clean.digest.is_none());
         assert_eq!(clean.rows, screen.rows);
+        enriched["review"] = json!({"asOf":at,"provider":"openai","lines":["market","macro","zone","leaders","watch"],"plans":[{"ticker":"ABC","style":"Pullback","zoneIndex":0,"reason":"추세 유지","confirm":"지지 구간 회복","cancel":"구간 하단 이탈"}]});
+        assert_eq!(Screen::read(&enriched).unwrap().plans.len(), 1);
+        enriched["review"]["plans"][0]["ticker"] = json!("OTHER");
+        assert!(Screen::read(&enriched).unwrap().plans.is_empty());
+        enriched["review"]["plans"][0]["ticker"] = json!("ABC");
+        enriched["review"]["plans"][0]["zoneIndex"] = json!(1);
+        assert!(Screen::read(&enriched).unwrap().plans.is_empty());
+        enriched["review"]["plans"][0]["zoneIndex"] = json!(0);
+        enriched["review"]["provider"] = json!("anthropic");
+        assert!(Screen::read(&enriched).unwrap().review.is_empty());
+        enriched["review"]["provider"] = json!("openai");
         enriched["review"]["asOf"] = json!(at - 4 * H);
+        assert!(Screen::read(&enriched).unwrap().plans.is_empty());
         assert!(Screen::read(&enriched).unwrap().review.is_empty());
         assert!(screen.fresh(at));
         assert!(!screen.fresh(at - 1));

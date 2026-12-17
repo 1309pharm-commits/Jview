@@ -1,8 +1,8 @@
 //! Read-only desk. Quotes and signals carry the time of their source bars.
 use super::*;
 use crate::model::office::pilot::Screen;
-pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>) {
-    insight(ui, screen, true);
+pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>, local: bool) {
+    insight(ui, screen, true, local);
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         let mut focus: Vec<_> = screen
@@ -113,6 +113,62 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
                 }
             });
         ui.add_space(6.);
+        if !screen.plans.is_empty() {
+            ui.separator();
+            ui.label(kit::text(
+                "GPT · Scenarios",
+                size::HEADLINE,
+                SEMIBOLD,
+                theme::text_primary(),
+            ));
+            let key = ui.scope_id().with("office-scenario");
+            let mut ticker = ui
+                .data(|d| d.get_temp::<String>(key))
+                .filter(|t| screen.plans.iter().any(|p| p.ticker == *t))
+                .unwrap_or_else(|| screen.plans[0].ticker.clone());
+            ui.horizontal_wrapped(|ui| {
+                for row in &focus {
+                    if ui
+                        .selectable_label(ticker == row.ticker, &row.ticker)
+                        .clicked()
+                    {
+                        ticker = row.ticker.clone();
+                    }
+                }
+            });
+            if let Some((plan, row)) = screen
+                .plans
+                .iter()
+                .zip(&screen.rows)
+                .find(|(p, _)| p.ticker == ticker)
+            {
+                let title = if let Ok(i) = usize::try_from(plan.zone_index) {
+                    let z = &row.zones[i];
+                    let inst = office::futures_instrument(&row.ticker);
+                    let fmt = PriceFormat::quoted(inst.source, &inst.symbol);
+                    format!(
+                        "{}   ·   {}   ·   {} – {}",
+                        row.ticker,
+                        plan.style,
+                        fmt.format(z.low),
+                        fmt.format(z.high)
+                    )
+                } else {
+                    format!("{}   ·   Wait", row.ticker)
+                };
+                ui.label(kit::text(
+                    title,
+                    size::BODY,
+                    SEMIBOLD,
+                    theme::text_primary(),
+                ));
+                ui.label(&plan.reason);
+                ui.label(format!("Confirm   ·   {}", plan.confirm));
+                ui.label(format!("Invalid if   ·   {}", plan.cancel));
+            }
+            ui.data_mut(|d| d.insert_temp(key, ticker));
+            ui.add_space(6.);
+        }
         ui.collapsing("All zones & signals", |ui| {
             for row in &focus {
                 ui.separator();
@@ -141,7 +197,7 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
     ui.add_space(GAP);
 }
 
-fn insight(ui: &mut Ui, screen: &Screen, leaders: bool) {
+fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     let d = screen.digest.as_ref();
     let ai = |index: usize| {
         screen
@@ -157,6 +213,13 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool) {
         "Rules"
     } else {
         "Snapshot"
+    };
+    let source = if lead.is_some() {
+        format!("Web · {source}")
+    } else if local {
+        format!("PC · {source} · GPT requires web feed")
+    } else {
+        format!("Web · {source} · {}", screen.status)
     };
     let headline = lead
         .or_else(|| {
@@ -253,20 +316,22 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool) {
     });
     ui.add_space(GAP);
 }
-pub(super) fn regime(ui: &mut Ui, screen: &Screen) {
-    insight(ui, screen, false);
-    if !screen.events.is_empty() {
-        ui.label(kit::text(
-            "Upcoming events",
-            size::HEADLINE,
-            SEMIBOLD,
-            theme::text_primary(),
-        ));
-        for event in &screen.events {
-            ui.label(event);
+pub(super) fn regime(ui: &mut Ui, screen: &Screen, local: bool) {
+    if let Some((heading, details)) = screen.weekly.split_first() {
+        ui.label(heading);
+        if let Some((summary, rows)) = details.split_first() {
+            ui.label(summary);
+            ui.collapsing("Weekly outlook", |ui| {
+                for line in rows {
+                    ui.label(line);
+                }
+            });
         }
         ui.add_space(GAP);
+    } else if !local {
+        ui.label("WX-2 · No weekly issue in this feed");
     }
+    insight(ui, screen, false, local);
     ui.label(kit::text(
         "Macro drivers",
         size::HEADLINE,
@@ -334,15 +399,16 @@ pub(super) fn regime(ui: &mut Ui, screen: &Screen) {
         ui.label("Waiting for observations.");
     }
     ui.add_space(GAP);
-    if let Some((heading, details)) = screen.weekly.split_first() {
-        ui.label(heading);
-        if let Some((summary, rows)) = details.split_first() {
-            ui.label(summary);
-            ui.collapsing("Weekly outlook", |ui| {
-                for line in rows {
-                    ui.label(line);
-                }
-            });
+
+    if !screen.events.is_empty() {
+        ui.label(kit::text(
+            "Upcoming events",
+            size::HEADLINE,
+            SEMIBOLD,
+            theme::text_primary(),
+        ));
+        for event in &screen.events {
+            ui.label(event);
         }
         ui.add_space(GAP);
     }
