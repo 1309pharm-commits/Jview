@@ -183,11 +183,11 @@ impl Monitor {
         let status = json(&s.dir, "stock-status.json", 512);
         let field = |k: &str| status.as_ref()?.get(k)?.as_u64();
         let progress = if let Some(done) = field("cash") {
-            format!("미국 일봉 비교  {done} / 144")
+            format!("US daily bars  {done} / 144")
         } else if let (Some(done), Some(total)) = (field("checked"), field("total")) {
-            format!("선물 지지 존 확인 중  ·  {done}종목 확인  /  최대 {total}종목")
+            format!("Checking futures support  ·  {done} / {total}")
         } else if status.as_ref().is_some_and(|x| x["empty"] == true) {
-            "상위 후보에서 유효한 지지 존을 찾지 못했습니다.".to_owned()
+            "No eligible support zones for the top candidates.".to_owned()
         } else {
             String::new()
         };

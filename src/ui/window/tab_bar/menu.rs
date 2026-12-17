@@ -16,7 +16,7 @@ impl TabBar<'_> {
         (index, tab): (usize, &TabView),
         events: &mut Vec<TabBarEvent>,
     ) {
-        if kit::menu_item(ui, Icon::Target, "장씨인력사무소", true, false) {
+        if kit::menu_item(ui, Icon::Target, "Labor Office", true, false) {
             events.push(TabBarEvent::OpenOffice);
             ui.close();
         }
@@ -139,7 +139,7 @@ impl TabBar<'_> {
 /// Every row the tab menu can show, for sizing it.
 pub(super) fn menu_rows() -> [&'static str; 10] {
     [
-        "장씨인력사무소",
+        "Labor Office",
         tr!("New Tab"),
         tr!("Close Tab"),
         tr!("Close Other Tabs"),

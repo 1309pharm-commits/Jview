@@ -6,6 +6,7 @@ use std::collections::HashSet;
 const H: i64 = 3_600_000;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Screen {
+    pub digest: Option<Digest>,
     pub as_of: i64,
     pub headline: String,
     pub brief: String,
@@ -26,6 +27,37 @@ pub struct Equity {
     pub price: f64,
     pub zones: Vec<Zone>,
     pub notes: Vec<String>,
+}
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Digest {
+    #[serde(rename = "asOf")]
+    pub as_of: i64,
+    pub market: [String; 4],
+    pub leaders: [String; 3],
+    pub groups: Vec<MacroGroup>,
+}
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MacroGroup {
+    pub title: String,
+    pub summary: String,
+    pub rows: Vec<[String; 5]>,
+}
+impl Digest {
+    fn valid(&self) -> bool {
+        let ok = |s: &str, n| {
+            !s.trim().is_empty() && s.chars().count() <= n && !s.chars().any(char::is_control)
+        };
+        self.market.iter().chain(&self.leaders).all(|s| ok(s, 400))
+            && self.groups.len() <= 5
+            && self.groups.iter().all(|g| {
+                ok(&g.title, 40)
+                    && ok(&g.summary, 260)
+                    && g.rows.len() <= 5
+                    && g.rows.iter().flatten().all(|x| ok(x, 60))
+            })
+    }
 }
 fn line(value: &Value, max: usize) -> Option<String> {
     let s = value.as_str()?;
@@ -156,6 +188,9 @@ impl Screen {
         Some(Self {
             as_of,
             rows,
+            digest: serde_json::from_value::<Digest>(value["digest"].clone())
+                .ok()
+                .filter(|d| d.as_of == as_of && d.valid()),
             reviewer: if value["review"]["provider"] == "openai" {
                 "GPT"
             } else {
@@ -229,6 +264,16 @@ mod tests {
         assert_eq!(reviewed.review.len(), 3);
         assert_eq!(reviewed.rows, screen.rows);
         assert_eq!(reviewed.etf.unwrap().pair(false, at), Some([500., 45.]));
+        enriched["digest"] =
+            json!({"asOf":at,"market":["a","b","c","d"],"leaders":["a","b","c"],"groups":[]});
+        assert!(Screen::read(&enriched).unwrap().digest.is_some());
+        enriched["digest"]["asOf"] = json!(at - 4 * H);
+        assert!(Screen::read(&enriched).unwrap().digest.is_none());
+        enriched["digest"]["asOf"] = json!(at);
+        enriched["digest"]["leaders"][1] = json!("bad\nline");
+        let clean = Screen::read(&enriched).unwrap();
+        assert!(clean.digest.is_none());
+        assert_eq!(clean.rows, screen.rows);
         enriched["review"]["asOf"] = json!(at - 4 * H);
         assert!(Screen::read(&enriched).unwrap().review.is_empty());
         assert!(screen.fresh(at));

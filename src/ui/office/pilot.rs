@@ -19,78 +19,112 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
         focus.truncate(7);
         ui.horizontal_wrapped(|ui| {
             ui.label(kit::text(
-                format!("미국 주도주  ·  {}종목", focus.len()),
+                format!("US Leaders  ·  {}", focus.len()),
                 size::HEADLINE,
                 SEMIBOLD,
                 theme::text_primary(),
             ));
             ui.label(kit::text(
-                format!("4H  ·  {}   /   지지 존까지 거리", kst(screen.as_of)),
+                "4H  /  Select a ticker to open its chart",
                 size::CALLOUT,
                 REGULAR,
                 theme::text_secondary(),
             ));
         });
+        if focus.is_empty() {
+            ui.label("No qualifying support zones.");
+            return;
+        }
         ui.add_space(6.0);
+        let wide = ui.available_width() >= 760.;
+        let medium = ui.available_width() >= 490.;
         let metric = |x: Option<f64>| x.map_or_else(|| "—".to_owned(), |v| format!("{v:.1}"));
-        let description = |row: &office::pilot::Equity| {
-            let mode = match row.mode.as_str() {
-                "up" => "상승",
-                "down" => "하락",
-                "pull" => "눌림",
-                _ => "혼조",
-            };
-            format!(
-                "{mode}   ·   강도 {}   ·   15분 RSI {}",
-                metric(row.score),
-                metric(row.rsi)
-            )
+        let mode = |r: &office::pilot::Equity| match r.mode.as_str() {
+            "up" => "Up",
+            "down" => "Down",
+            "pull" => "Pullback",
+            _ => "Mixed",
         };
-        // Keep all tickers one click away. The parent page owns scrolling.
-        let wide = ui.available_width() >= 1140.0;
-        ui.horizontal_wrapped(|ui| {
-            for (idx, row) in focus.iter().enumerate() {
-                let gap = row
-                    .zones
-                    .iter()
-                    .filter(|z| z.low <= row.price)
-                    .map(|z| z.distance(row.price) * 100.0)
-                    .min_by(f64::total_cmp)
-                    .unwrap_or_default();
-                let proximity = if gap == 0.0 {
-                    "존 안".to_owned()
-                } else {
-                    format!("−{gap:.1}%")
-                };
-                let title = if wide {
-                    format!("{}   {}   {proximity}", idx + 1, row.ticker)
-                } else {
-                    format!("{}   {}", idx + 1, row.ticker)
-                };
-                if kit::push_button(ui, None, &title, true)
-                    .on_hover_text(format!("{}   ·   지지 {proximity}", description(row)))
-                    .clicked()
-                {
-                    actions.push(OfficeAction::Open(office::futures_instrument(&row.ticker)));
+        egui::Grid::new("office_ranked")
+            .spacing([if wide { 22. } else { 9. }, 7.])
+            .min_col_width(10.)
+            .striped(true)
+            .show(ui, |ui| {
+                for (text, visible) in [
+                    ("#", true),
+                    ("Ticker", true),
+                    ("Trend", true),
+                    ("Score", true),
+                    ("Price", medium),
+                    ("RSI 15m", medium),
+                    ("Support", wide),
+                    ("Gap", true),
+                ] {
+                    if visible {
+                        ui.label(kit::text(
+                            text,
+                            size::CALLOUT,
+                            MEDIUM,
+                            theme::text_secondary(),
+                        ));
+                    }
                 }
-            }
-        });
-        ui.add_space(6.0);
-        ui.collapsing("강도 · RSI · 지지 존", |ui| {
+                ui.end_row();
+                for (idx, row) in focus.iter().enumerate() {
+                    let Some(zone) = row
+                        .zones
+                        .iter()
+                        .filter(|z| z.low <= row.price)
+                        .min_by(|a, b| a.distance(row.price).total_cmp(&b.distance(row.price)))
+                    else {
+                        continue;
+                    };
+                    let instrument = office::futures_instrument(&row.ticker);
+                    let fmt = PriceFormat::quoted(instrument.source, &instrument.symbol);
+                    let support = format!("{} – {}", fmt.format(zone.low), fmt.format(zone.high));
+                    let gap = zone.distance(row.price) * 100.;
+                    ui.label((idx + 1).to_string());
+                    if kit::push_button(ui, None, &row.ticker, true)
+                        .on_hover_text(&support)
+                        .clicked()
+                    {
+                        actions.push(OfficeAction::Open(instrument));
+                    }
+                    let color = match row.mode.as_str() {
+                        "up" => kit::GREEN,
+                        "down" => kit::RED,
+                        _ => theme::text_secondary(),
+                    };
+                    ui.label(kit::text(mode(row), size::CALLOUT, MEDIUM, color));
+                    ui.label(metric(row.score));
+                    if medium {
+                        ui.label(fmt.format(row.price));
+                        ui.label(metric(row.rsi));
+                    }
+                    if wide {
+                        ui.label(support);
+                    }
+                    if gap == 0. {
+                        ui.label(kit::text("In zone", size::CALLOUT, SEMIBOLD, kit::GREEN));
+                    } else {
+                        ui.label(format!("−{gap:.1}%"));
+                    }
+                    ui.end_row();
+                }
+            });
+        ui.add_space(6.);
+        ui.collapsing("All zones & signals", |ui| {
             for row in &focus {
                 ui.separator();
                 let instrument = office::futures_instrument(&row.ticker);
                 let format = PriceFormat::quoted(instrument.source, &instrument.symbol);
-                ui.horizontal_wrapped(|ui| {
-                    if kit::push_button(ui, None, &row.ticker, true).clicked() {
-                        actions.push(OfficeAction::Open(instrument));
-                    }
-                    ui.label(format!(
-                        "{}   ·   {}",
-                        format.format(row.price),
-                        description(row)
-                    ));
-                });
+                ui.label(format!(
+                    "{}   {}   ·   {}   ·   RSI 15m  {}",
+                    row.ticker,
+                    format.format(row.price),
+                    mode(row),
+                    metric(row.rsi)
+                ));
                 for (zone, note) in row.zones.iter().zip(&row.notes) {
                     let distance = (row.price.clamp(zone.low, zone.high) / row.price - 1.0) * 100.0;
                     ui.label(format!(
@@ -108,75 +142,122 @@ pub(super) fn show(ui: &mut Ui, screen: &Screen, actions: &mut Vec<OfficeAction>
 }
 
 fn insight(ui: &mut Ui, screen: &Screen, leaders: bool) {
-    let header = if leaders {
-        "주도주가 보여주는 장세"
-    } else {
-        "시장 판단"
+    let d = screen.digest.as_ref();
+    let ai = |index: usize| {
+        screen
+            .review
+            .get(index)
+            .map(String::as_str)
+            .filter(|x| !x.trim().is_empty())
     };
+    let lead = ai(if leaders { 3 } else { 0 });
+    let source = if lead.is_some() {
+        screen.reviewer
+    } else if d.is_some() {
+        "Rules"
+    } else {
+        "Snapshot"
+    };
+    let headline = lead
+        .or_else(|| {
+            d.map(|x| {
+                if leaders {
+                    x.leaders[0].as_str()
+                } else {
+                    x.market[0].as_str()
+                }
+            })
+        })
+        .unwrap_or(if leaders {
+            "종목별 강도와 추세를 함께 확인하세요."
+        } else {
+            &screen.headline
+        });
+    let evidence = d
+        .map(|x| if leaders { &x.leaders[1] } else { &x.market[1] })
+        .unwrap_or(&screen.brief);
+    let cross = if leaders {
+        ai(2)
+    } else {
+        ai(1).or_else(|| d.map(|x| x.market[2].as_str()))
+    };
+    let watch = ai(4).or_else(|| {
+        d.map(|x| {
+            if leaders {
+                x.leaders[2].as_str()
+            } else {
+                x.market[3].as_str()
+            }
+        })
+    });
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.label(kit::text(
-                header,
+                if leaders {
+                    "Leadership"
+                } else {
+                    "Market Weather"
+                },
                 size::HEADLINE,
                 SEMIBOLD,
                 theme::text_primary(),
             ));
-            let badge = if screen.review.is_empty() {
-                "지표 요약"
-            } else {
-                screen.reviewer
-            };
             ui.label(kit::text(
-                format!("{badge}   ·   {}", kst(screen.as_of)),
+                format!("{source}   ·   {}", kst(screen.as_of)),
                 size::CALLOUT,
                 MEDIUM,
                 theme::text_secondary(),
             ));
         });
-        ui.add_space(5.0);
-        if !screen.brief.is_empty() {
-            ui.label(&screen.brief);
-        }
-        if screen.review.is_empty() {
-            ui.label(kit::text(
-                "AI 해석이 없습니다. 웹에 발행된 분석이 있을 때 여기에 표시됩니다.",
-                size::CALLOUT,
-                REGULAR,
-                theme::text_secondary(),
-            ));
-        } else {
-            let order = if leaders { [3, 0, 2, 4] } else { [0, 1, 3, 4] };
-            for index in order {
-                if let Some(line) = screen.review.get(index) {
-                    ui.add_space(4.0);
-                    ui.label(kit::text(
-                        line,
-                        size::BODY,
-                        if index == 0 { SEMIBOLD } else { REGULAR },
-                        theme::text_primary(),
-                    ));
-                }
+        ui.add_space(7.);
+        ui.label(kit::text(
+            headline,
+            size::TITLE2,
+            SEMIBOLD,
+            theme::text_primary(),
+        ));
+        ui.add_space(4.);
+        ui.label(kit::text(
+            evidence,
+            size::BODY,
+            REGULAR,
+            theme::text_secondary(),
+        ));
+        for (label, line) in [
+            (
+                if leaders {
+                    "Zone review"
+                } else {
+                    "Cross-check"
+                },
+                cross,
+            ),
+            ("Watch", watch),
+        ] {
+            if let Some(text) = line {
+                ui.add_space(7.);
+                ui.label(kit::text(
+                    label,
+                    size::CALLOUT,
+                    SEMIBOLD,
+                    if label == "Watch" {
+                        kit::ORANGE
+                    } else {
+                        theme::text_secondary()
+                    },
+                ));
+                ui.label(kit::text(text, size::BODY, REGULAR, theme::text_primary()));
             }
         }
     });
     ui.add_space(GAP);
 }
-
 pub(super) fn regime(ui: &mut Ui, screen: &Screen) {
     insight(ui, screen, false);
-    if !screen.weekly.is_empty() {
-        kit::card_frame(false).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            for line in &screen.weekly {
-                ui.label(line);
-            }
-        });
-        ui.add_space(GAP);
-    }
     if !screen.events.is_empty() {
         ui.label(kit::text(
-            "주요 일정",
+            "Upcoming events",
             size::HEADLINE,
             SEMIBOLD,
             theme::text_primary(),
@@ -187,19 +268,84 @@ pub(super) fn regime(ui: &mut Ui, screen: &Screen) {
         ui.add_space(GAP);
     }
     ui.label(kit::text(
-        "매크로 지표   ·   관측일 기준",
+        "Macro drivers",
         size::HEADLINE,
         SEMIBOLD,
         theme::text_primary(),
     ));
-    ui.label(&screen.headline);
-    if screen.facts.is_empty() {
-        ui.label("이번 주기에 수집된 지표가 없습니다.");
-    }
-    for fact in &screen.facts {
-        ui.label(fact);
+    ui.label(kit::text(
+        "Change vs. previous observation  ·  Dates vary by series",
+        size::CALLOUT,
+        REGULAR,
+        theme::text_secondary(),
+    ));
+    if let Some(d) = screen.digest.as_ref().filter(|d| !d.groups.is_empty()) {
+        for g in &d.groups {
+            ui.add_space(5.);
+            kit::card_frame(false).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(kit::text(
+                    &g.title,
+                    size::BODY,
+                    SEMIBOLD,
+                    theme::text_primary(),
+                ));
+                ui.label(&g.summary);
+                ui.push_id(&g.title, |ui| {
+                    ui.collapsing("Data & sources", |ui| {
+                        let wide = ui.available_width() > 520.;
+                        egui::Grid::new("macro")
+                            .min_col_width(10.)
+                            .striped(true)
+                            .spacing([12., 5.])
+                            .show(ui, |ui| {
+                                for [label, level, change, day, source] in &g.rows {
+                                    ui.label(label);
+                                    ui.label(level);
+                                    ui.label(change);
+                                    if wide {
+                                        ui.label(day);
+                                        ui.label(source);
+                                    }
+                                    ui.end_row();
+                                    if !wide {
+                                        ui.label(kit::text(
+                                            day,
+                                            size::CALLOUT,
+                                            REGULAR,
+                                            theme::text_secondary(),
+                                        ));
+                                        ui.label(source);
+                                        ui.end_row();
+                                    }
+                                }
+                            });
+                    });
+                });
+            });
+        }
+    } else if !screen.facts.is_empty() {
+        ui.collapsing("Observations & sources", |ui| {
+            for fact in &screen.facts {
+                ui.label(fact);
+            }
+        });
+    } else {
+        ui.label("Waiting for observations.");
     }
     ui.add_space(GAP);
+    if let Some((heading, details)) = screen.weekly.split_first() {
+        ui.label(heading);
+        if let Some((summary, rows)) = details.split_first() {
+            ui.label(summary);
+            ui.collapsing("Weekly outlook", |ui| {
+                for line in rows {
+                    ui.label(line);
+                }
+            });
+        }
+        ui.add_space(GAP);
+    }
 }
 
 #[cfg(windows)]
@@ -208,17 +354,17 @@ pub(super) fn weather(ui: &mut Ui, bulletin: &feed::desktop::Bulletin, now: i64,
         ui.set_width(ui.available_width());
         let current=bulletin.weekly.as_deref().filter(|w| w.at<=now && w.at>now-604_800_000);
         ui.horizontal_wrapped(|ui|{
-            ui.label(kit::text("현장기상대",size::HEADLINE,SEMIBOLD,theme::text_primary()));
+            ui.label(kit::text("Weekly outlook",size::HEADLINE,SEMIBOLD,theme::text_primary()));
             let caption=if let Some(w)=current {
-                format!("WX-2  ·  {} 기준 주  ·  {}", w.week, if w.issued {"PC 발행본"}else{"PC 재계산"})
-            }else{"WX-2  ·  주간  ·  SPY / QQQ / EWY / BTC / ETH".to_owned()};
+                format!("WX-2  ·  Week of {}  ·  {}", w.week, if w.issued {"Published"}else{"Recalculated"})
+            }else{"WX-2  ·  Weekly  ·  SPY / QQQ / EWY / BTC / ETH".to_owned()};
             ui.label(kit::text(caption,size::CALLOUT,REGULAR,theme::text_secondary()));
         });
         ui.add_space(4.0);
         if let Some(w)=current {
             ui.label(&w.summary);
             ui.label(kit::text(&w.situation,size::CALLOUT,REGULAR,theme::text_secondary()));
-            ui.collapsing("종목별 주간 판정",|ui|{
+            ui.collapsing("By asset",|ui|{
                 for line in &w.assets {ui.label(line);}
                 if !w.issued {ui.label("현재 공개 자료로 다시 계산한 결과입니다. 당시 발행본과 차이가 있을 수 있습니다.");}
             });

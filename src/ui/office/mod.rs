@@ -97,18 +97,22 @@ impl OfficeView {
             ui.add_space(PADDING);
             let id = ui.scope_id().with("desk-pages");
             let width = ui.available_width().min(560.0) - PADDING;
-            let weather = if width < 340.0 {
-                "기상대"
+            let weather = if width < 465.0 {
+                "Weather"
             } else {
-                "현장기상대"
+                "Market Weather"
             };
-            let etf = if width < 340.0 { "ETF" } else { "ETF 변환" };
+            let etf = if width < 465.0 {
+                "ETF"
+            } else {
+                "ETF Converter"
+            };
             kit::segmented_filling(
                 ui,
                 id,
                 &[
-                    (Page::Gts, "GTS 존"),
-                    (Page::Leaders, "주도주"),
+                    (Page::Gts, "GTS Zones"),
+                    (Page::Leaders, "Leaders"),
                     (Page::Weather, weather),
                     (Page::Etf, etf),
                 ],
@@ -148,7 +152,7 @@ impl OfficeView {
                         Page::Gts=>{
                         if let Some(snapshot) = &state.snapshot {
                             let current = snapshot.is_current(now);
-                            ui.label(kit::text("일당은 첫 번째 TP 후보입니다. 종목을 누르면 선물 차트가 열립니다.",size::CALLOUT,REGULAR,theme::text_secondary()));
+                            ui.label(kit::text("TP1 is the first target candidate. Select a ticker to open its futures chart.",size::CALLOUT,REGULAR,theme::text_secondary()));
                             ui.add_space(6.0);
                             markets(ui,snapshot,current,width,self.list,&mut actions);
                         } else if built_in && self.form.is_none() {
@@ -159,7 +163,7 @@ impl OfficeView {
                                 }
                               }
                             });
-                            ui.label("종목을 누르면 선물 차트가 열립니다. 시세를 확인한 후 존이 표시됩니다.");
+                            ui.label("Select a ticker to open its futures chart. Zones appear once prices are verified.");
                         } else if self.form.is_none() {
                             ui.label(kit::text(
                                 tr!("Waiting for the office's first answer"),
@@ -175,11 +179,11 @@ impl OfficeView {
                             pilot::show(ui,screen,&mut actions);
                         }else if !startup_error{
                             #[cfg(windows)]
-                            let message=if pc && bulletin.stocks_retry>now{format!("자료 확인 지연 · {} 재시도",kst(bulletin.stocks_retry))}
+                            let message=if pc && bulletin.stocks_retry>now{format!("Delayed · Retry at {}",kst(bulletin.stocks_retry))}
                             else if pc && !bulletin.progress.is_empty(){bulletin.progress.clone()}
-                            else if pc {"미국 주도주 확인 중".to_owned()} else {"웹 주도주 자료 대기 중".to_owned()};
+                            else if pc {"Scanning US stocks".to_owned()} else {"Waiting for the web shortlist".to_owned()};
                             #[cfg(not(windows))]
-                            let message="웹 주도주 자료 대기 중".to_owned();
+                            let message="Waiting for the web shortlist".to_owned();
                             ui.label(message);
                             ui.add_space(GAP);
                         }
@@ -187,7 +191,7 @@ impl OfficeView {
                         Page::Weather=>{
                             if let Some(screen)=screen {
                                 pilot::regime(ui,screen);
-                            }else{ui.label("장세 해석에 필요한 최신 시장 자료를 기다리고 있습니다.");}
+                            }else{ui.label("Waiting for fresh market data.");}
                             #[cfg(windows)]
                             if pc {pilot::weather(ui,&bulletin,now,startup_error);}
                         }
@@ -211,7 +215,7 @@ impl OfficeView {
         ui.horizontal_wrapped(|ui| {
             // The office's own name, a proper noun in every language.
             ui.label(kit::text(
-                "장씨인력사무소",
+                "Labor Office",
                 size::TITLE2,
                 SEMIBOLD,
                 theme::text_primary(),
@@ -219,10 +223,10 @@ impl OfficeView {
             ui.add_space(8.0);
             kit::open_button(
                 ui,
-                "현장기상대 열기",
+                "Open web",
                 "https://zone-nexus-v2.1309pharm.workers.dev/?tab=weather",
             );
-            if kit::push_button(ui, Some(Icon::Repeat), "새로고침", true).clicked() {
+            if kit::push_button(ui, Some(Icon::Repeat), "Refresh", true).clicked() {
                 lock(host).restart();
             }
             #[cfg(windows)]
@@ -230,7 +234,7 @@ impl OfficeView {
                 && (self.form.is_some()
                     || state.snapshot.as_ref().is_some_and(|s| !s.local)
                     || matches!(state.status, Status::Failed(FetchError::Unauthorized)))
-                && kit::push_button(ui, None, "PC 자동 계산", true).clicked()
+                && kit::push_button(ui, None, "Local mode", true).clicked()
             {
                 lock(host).use_pc();
                 self.form = None;
@@ -239,7 +243,7 @@ impl OfficeView {
                 ui,
                 Some(Icon::Key),
                 if cfg!(windows) {
-                    "웹 연결"
+                    "Connect"
                 } else {
                     tr!("Connection")
                 },
@@ -275,20 +279,20 @@ impl OfficeView {
                 ui,
                 id,
                 &[
-                    (List::Nearby, "요약"),
-                    (List::Long, "롱 존"),
-                    (List::Short, "숏 존"),
-                    (List::All, "전체"),
+                    (List::Nearby, "Overview"),
+                    (List::Long, "Long"),
+                    (List::Short, "Short"),
+                    (List::All, "All"),
                 ],
                 &mut self.list,
             );
             ui.add_space(8.0);
-            ui.label("차트 표시");
+            ui.label("On chart");
             for engine in Engine::ALL {
                 let mut shown = feed::shows(engine);
                 let label = match engine {
-                    Engine::V1 => "v1 존",
-                    Engine::V2 => "v2 존",
+                    Engine::V1 => "v1",
+                    Engine::V2 => "v2",
                 };
                 let tooltip = match engine {
                     Engine::V1 => tr!("v1 zones on charts"),
@@ -338,7 +342,7 @@ fn connection_form(ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, form: &mut Form) 
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(kit::text(
-            if cfg!(windows) {"운영 서버 연결 · PC 자동 계산에는 필요하지 않습니다"}else{tr!("Connect the Labor Office")},
+            if cfg!(windows) {"Web connection · Optional in local mode"}else{tr!("Connect the Labor Office")},
             size::HEADLINE,
             SEMIBOLD,
             theme::text_primary(),
@@ -437,7 +441,7 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
         return match &state.status {
             Status::Failed(FetchError::Offline(s)) if s == "PC · Binance" => (
                 theme::text_secondary(),
-                "바이낸스 시세 확인 중 · BTC / ETH / QQQ / EWY".to_owned(),
+                "Checking Binance quotes · BTC / ETH / QQQ / EWY".to_owned(),
             ),
             Status::Failed(error) => (kit::RED, error_text(error)),
             _ => (theme::text_tertiary(), tr!("Connecting…").to_owned()),
@@ -455,7 +459,7 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
         }
         return (
             if ready == 4 { kit::GREEN } else { kit::ORANGE },
-            format!("PC 임시 모드 · {ready}/4 · {last}"),
+            format!("PC fallback · {ready}/4 · {last}"),
         );
     }
     match (&state.status, snapshot.is_current(now)) {
@@ -494,7 +498,7 @@ fn error_text(error: &FetchError) -> String {
     match error {
         FetchError::NotConfigured => tr!("Not connected").to_owned(),
         FetchError::Offline(reason) if reason == "PC · Binance" => {
-            "바이낸스 시세 확인 중 · BTC / ETH / QQQ / EWY".to_owned()
+            "Checking Binance quotes · BTC / ETH / QQQ / EWY".to_owned()
         }
         FetchError::Offline(reason) if reason.starts_with("PC · ") => reason.clone(),
         FetchError::Offline(reason) => tr!("Offline ({reason})", reason = reason),
@@ -598,7 +602,7 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
                 .any(|z| list.includes(z.side) && z.agreement.is_some())
         {
             ui.label(kit::text(
-                "v1 · v2 중첩",
+                "v1 + v2 overlap",
                 size::CALLOUT,
                 MEDIUM,
                 theme::text_secondary(),
@@ -617,9 +621,9 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
                 {
                     ui.horizontal_wrapped(|ui| {
                         let (name, color) = if side == Side::Long {
-                            ("지지", kit::GREEN)
+                            ("Support", kit::GREEN)
                         } else {
-                            ("저항", kit::RED)
+                            ("Resistance", kit::RED)
                         };
                         ui.label(kit::text(
                             format!("{} {name}", z.engine.label()),
@@ -634,7 +638,7 @@ fn market_card(ui: &mut Ui, market: &OfficeMarket, current: bool, list: List) ->
                             theme::text_primary(),
                         ));
                         let dist = if z.contains(price) {
-                            "존 안".to_owned()
+                            "In zone".to_owned()
                         } else {
                             format!("{:.2}%", z.distance(price) * 100.0)
                         };
@@ -728,10 +732,10 @@ fn engine_rows(
 fn withheld_text(withheld: &Withheld) -> String {
     match withheld {
         Withheld::Unavailable(code) if code.contains("CLOCK_") => {
-            "거래소 시간 확인 지연 · 자동 재시도 중".to_owned()
+            "Exchange clock delayed · Retrying".to_owned()
         }
         Withheld::Unavailable(code) if code.contains("NETWORK") || code.contains("HTTP_") => {
-            format!("시세 수신 실패 · {code}")
+            format!("Quote unavailable · {code}")
         }
         Withheld::Waiting => tr!("waiting for the office").to_owned(),
         Withheld::Unavailable(code) => tr!("unavailable ({code})", code = code),
@@ -746,7 +750,7 @@ fn withheld_text(withheld: &Withheld) -> String {
 fn pay_row(ui: &mut Ui, zone: &Zone, compact: bool) {
     let Some(plan) = zone.pay.as_ref() else {
         ui.label(kit::text(
-            "일당   ·   자료 없음",
+            "TP1 · No data",
             size::CALLOUT,
             REGULAR,
             theme::text_secondary(),
@@ -755,14 +759,14 @@ fn pay_row(ui: &mut Ui, zone: &Zone, compact: bool) {
     };
     if plan.is_empty() {
         ui.label(kit::text(
-            "일당   ·   후보 없음",
+            "TP1 · No target",
             size::CALLOUT,
             REGULAR,
             theme::text_secondary(),
         ));
     }
     for (i, target) in plan.iter().take(if compact { 1 } else { 3 }).enumerate() {
-        let title = ["일당   TP1", "추가   TP2", "추가   TP3"][i];
+        let title = ["TP1", "TP2", "TP3"][i];
         let color = if i == 0 {
             kit::ORANGE
         } else {
@@ -864,7 +868,7 @@ impl OfficeTab {
     }
 
     pub fn title(&self) -> &'static str {
-        "장씨인력사무소"
+        "Labor Office"
     }
 
     pub fn ui(&mut self, ui: &mut Ui) -> Vec<OfficeAction> {
