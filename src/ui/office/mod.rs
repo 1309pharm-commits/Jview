@@ -150,6 +150,12 @@ impl OfficeView {
                         let screen=if pc {bulletin.screen.as_deref().filter(|s|s.fresh(now)).or(screen)}else{screen};
                         #[cfg(not(windows))]
                         let pc=false;
+                        // Keep exchange quotes, ETF conversion and zones tied to the original data source.
+                        let etf_screen = screen;
+                        #[cfg(windows)]
+                        let screen = bulletin.independent.as_deref()
+                            .filter(|b| b.fresh(now) && screen.is_none_or(|s| b.as_of >= s.as_of && (pc || s.review.is_empty())))
+                            .or(screen);
                         match self.page {
                         Page::Gts=>{
                         if let Some(snapshot) = &state.snapshot {
@@ -198,7 +204,7 @@ impl OfficeView {
                             }else{ui.label("Waiting for fresh market data.");}
                         }
                         Page::Etf=>{
-                        let quotes=screen.and_then(|s|s.etf.as_ref());
+                        let quotes=etf_screen.and_then(|s|s.etf.as_ref());
                         #[cfg(windows)]
                         let quotes=if pc {bulletin.etf.as_ref()} else {quotes};
                         self.converter.show(ui,quotes,now);

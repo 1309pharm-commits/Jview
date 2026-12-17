@@ -206,7 +206,8 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
             .map(String::as_str)
             .filter(|x| !x.trim().is_empty())
     };
-    let bulletin = screen.bulletin.as_ref().filter(|_| !local);
+    let independent = screen.reviewer == "Independent";
+    let bulletin = screen.bulletin.as_ref().filter(|_| independent || !local);
     let prior = bulletin
         .and_then(|b| b.prior.as_ref())
         .filter(|_| screen.review.is_empty());
@@ -219,7 +220,15 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     } else {
         "Snapshot"
     };
-    let source = if prior.is_some() {
+    let source = if independent {
+        if prior.is_some() {
+            "Independent · GPT (previous)".to_owned()
+        } else if lead.is_some() {
+            "Independent · GPT".to_owned()
+        } else {
+            format!("Independent · {source} · {}", screen.status)
+        }
+    } else if prior.is_some() {
         format!("Web · GPT (previous) · {}", screen.status)
     } else if lead.is_some() {
         format!("Web · {source}")

@@ -111,6 +111,8 @@ impl OfficeHost {
                 return answer;
             }
             #[cfg(windows)]
+            monitor.read_briefing();
+            #[cfg(windows)]
             if prefer_pc {
                 return monitor.poll();
             }

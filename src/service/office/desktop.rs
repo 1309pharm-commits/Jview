@@ -121,6 +121,7 @@ fn read(dir: &Path, name: &str, max: u64) -> Option<String> {
 }
 #[derive(Default, Clone)]
 pub(crate) struct Bulletin {
+    pub independent: Option<Arc<Screen>>,
     pub weekly: Option<Arc<Weekly>>,
     pub retry: i64,
     pub stocks_retry: i64,
@@ -146,13 +147,41 @@ fn retry(data: &Option<serde_json::Value>) -> i64 {
         .unwrap_or_default()
 }
 #[derive(Clone, Default)]
-pub(crate) struct Monitor(Arc<Mutex<Option<Session>>>, Arc<Mutex<Bulletin>>);
+pub(crate) struct Monitor(
+    Arc<Mutex<Option<Session>>>,
+    Arc<Mutex<Bulletin>>,
+    Arc<Mutex<Option<Arc<Screen>>>>,
+);
 impl Monitor {
     pub(crate) fn available() -> bool {
         !MANIFEST.is_empty() && !cfg!(test)
     }
     pub(crate) fn bulletin(&self) -> Bulletin {
-        lock(&self.1).clone()
+        let mut bulletin = lock(&self.1).clone();
+        bulletin.independent = lock(&self.2).clone();
+        bulletin
+    }
+    // This is a distinct input, never an OfficeSnapshot or a source of chart zones.
+    // File IO runs in the poll job. Neither credentials nor browser data are read.
+    pub(crate) fn read_briefing(&self) {
+        let read = || {
+            let file = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+                .join("JangssiBriefing")
+                .join("desk")
+                .join("feed.json");
+            let meta = file.symlink_metadata().ok()?;
+            if !meta.is_file() || meta.len() > 160_000 {
+                return None;
+            }
+            let v: serde_json::Value = serde_json::from_slice(&fs::read(file).ok()?).ok()?;
+            let mut screen = Screen::read(&v)?;
+            if !screen.fresh(crate::clock::now_ms()) {
+                return None;
+            }
+            screen.reviewer = "Independent";
+            Some(Arc::new(screen))
+        };
+        *lock(&self.2) = read();
     }
     pub(crate) fn poll(&self) -> Result<OfficeSnapshot, FetchError> {
         if !Self::available() {
@@ -192,6 +221,7 @@ impl Monitor {
             String::new()
         };
         *lock(&self.1) = Bulletin {
+            independent: None,
             progress,
             etf: json(&s.dir, "etf.json", 1024).and_then(|v| serde_json::from_value(v).ok()),
             retry: retry(&w),
