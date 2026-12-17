@@ -121,23 +121,11 @@ impl OfficeHost {
             #[cfg(not(target_os = "android"))]
             let credentials = office::credentials(&lock(&store));
             match credentials {
-                Some(credentials) => {
-                    #[cfg(windows)]
-                    let local = monitor.poll();
-                    let dashboard = office::fetch(&credentials)?;
-                    #[cfg(windows)]
-                    let dashboard = {
-                        let mut d = dashboard;
-                        if d.screen.is_none()
-                            && d.is_current(now_ms())
-                            && let Ok(local) = local
-                            && local.is_current(now_ms())
-                        {
-                            d.screen = local.screen;
-                        }
-                        d
-                    };
-                    Ok(dashboard)
+                // A connected office owns the entire snapshot, including missing fields.
+                Some(credentials) => office::fetch(&credentials),
+                #[cfg(windows)]
+                None if Connection::load(&lock(&store)).is_complete() => {
+                    Err(FetchError::Unauthorized)
                 }
                 #[cfg(windows)]
                 None => monitor.poll(),
@@ -164,6 +152,7 @@ impl OfficeHost {
         #[cfg(windows)]
         if result.is_ok() {
             self.prefer_pc = false;
+            self.monitor = office::desktop::Monitor::default();
         }
         self.settle(&before, result)
     }

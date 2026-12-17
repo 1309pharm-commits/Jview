@@ -1,5 +1,5 @@
 //! Approximation over one US regular session. Both ETFs need the same base close.
-#[derive(Clone, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 pub struct Closes {
     pub day: String,
     pub end: i64,

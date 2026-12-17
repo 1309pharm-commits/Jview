@@ -9,6 +9,8 @@ pub struct Screen {
     pub as_of: i64,
     pub headline: String,
     pub brief: String,
+    pub review: Vec<String>,
+    pub etf: Option<super::etf::Closes>,
     pub facts: Vec<String>,
     pub events: Vec<String>,
     pub rows: Vec<Equity>,
@@ -151,6 +153,22 @@ impl Screen {
         Some(Self {
             as_of,
             rows,
+            review: (value["review"]["asOf"].as_i64() == Some(as_of)
+                && matches!(
+                    value["review"]["provider"].as_str(),
+                    Some("openai" | "anthropic")
+                ))
+            .then(|| value["review"]["lines"].as_array())
+            .flatten()
+            .filter(|lines| lines.len() == 3)
+            .and_then(|lines| {
+                lines
+                    .iter()
+                    .map(|x| line(x, 900))
+                    .collect::<Option<Vec<_>>>()
+            })
+            .unwrap_or_default(),
+            etf: serde_json::from_value(value["etf"].clone()).ok(),
             facts: value["facts"]
                 .as_array()
                 .into_iter()
@@ -189,6 +207,17 @@ mod tests {
         "quote":"USDT","mode":"pull","score":89.2,"price":100.0,"rsi":38.0,"volume":1e7,"bars":500,
         "zones":[{"at":at-4*H,"lo":95.0,"hi":98.0,"grade":"A","evidence":["4h:EMA200","4h:VP:val"]}]}]});
         let screen = Screen::read(&data).unwrap();
+        let mut enriched = data.clone();
+        enriched["review"] =
+            json!({"asOf":at,"provider":"openai","lines":["market","macro","support"]});
+        enriched["etf"] =
+            json!({"day":"2026-12-16","prices":[500,45,null,null],"end":at,"next":at+24*H});
+        let reviewed = Screen::read(&enriched).unwrap();
+        assert_eq!(reviewed.review.len(), 3);
+        assert_eq!(reviewed.rows, screen.rows);
+        assert_eq!(reviewed.etf.unwrap().pair(false, at), Some([500., 45.]));
+        enriched["review"]["asOf"] = json!(at - 4 * H);
+        assert!(Screen::read(&enriched).unwrap().review.is_empty());
         assert!(screen.fresh(at));
         assert!(!screen.fresh(at - 1));
         assert!(!screen.fresh(at + 4 * H + H / 2));
