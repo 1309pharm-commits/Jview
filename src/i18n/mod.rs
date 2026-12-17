@@ -59,15 +59,35 @@ pub fn in_sentence(name: &str) -> String {
     }
 }
 
+// Retain upstream gettext keys and stable identifiers. Brand only the final UI copy.
+// Input is limited to static messages from built-in translation catalogs.
+fn display_name(message: &'static str) -> &'static str {
+    if !message.contains("DegenView") {
+        return message;
+    }
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+    static BRANDED: LazyLock<Mutex<HashMap<&'static str, &'static str>>> =
+        LazyLock::new(Default::default);
+    let mut names = BRANDED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    names
+        .entry(message)
+        .or_insert_with(|| message.replace("DegenView", "DejaView").leak())
+}
+
 /// The text of a message in the language in use, `context` being `""` when it has none.
 pub fn translate(context: &'static str, key: &'static str) -> &'static str {
     let locale = current();
     if locale.is_pseudo() {
         return pseudo::text(key);
     }
-    catalog::of(locale)
-        .and_then(|catalog| catalog.text(context, key))
-        .unwrap_or(key)
+    display_name(
+        catalog::of(locale)
+            .and_then(|catalog| catalog.text(context, key))
+            .unwrap_or(key),
+    )
 }
 
 /// English text written where a macro cannot run (a `static` table) and translated where it is
@@ -113,9 +133,11 @@ pub fn translate_counted(count: u64, one: &'static str, other: &'static str) -> 
     if locale.is_pseudo() {
         return pseudo::text(english);
     }
-    catalog::of(locale)
-        .and_then(|catalog| catalog.counted(one, count))
-        .unwrap_or(english)
+    display_name(
+        catalog::of(locale)
+            .and_then(|catalog| catalog.counted(one, count))
+            .unwrap_or(english),
+    )
 }
 
 // The macros' arguments are `key`, `context`, `one` and `other` string literals, a `count` and a

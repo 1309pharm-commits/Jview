@@ -5,6 +5,7 @@
 //!
 //! Everything shown comes from `service::office`'s last answer; `host::office` keeps it coming.
 
+mod fills;
 mod pilot;
 use crate::clock::now_ms;
 use crate::host::office::OfficeHost;
@@ -48,6 +49,7 @@ struct Form {
 pub struct OfficeView {
     form: Option<Form>,
     query: String,
+    fills: fills::Fills,
 }
 
 impl OfficeView {
@@ -58,7 +60,11 @@ impl OfficeView {
         let now = now_ms();
         ui.painter()
             .rect_filled(ui.max_rect(), 0.0, theme::background());
-        if state.status == Status::NotConfigured && self.form.is_none() {
+        #[cfg(windows)]
+        let built_in = feed::desktop::Monitor::available();
+        #[cfg(not(windows))]
+        let built_in = false;
+        if !built_in && state.status == Status::NotConfigured && self.form.is_none() {
             self.form = Some(Form::from(&lock(host).connection()));
         }
         egui::ScrollArea::vertical()
@@ -81,6 +87,12 @@ impl OfficeView {
                         }
                         if let Some(snapshot) = &state.snapshot {
                             let current = snapshot.is_current(now);
+                            ui.label(kit::text("GTS  ·  종목을 누르면 선물 차트가 열립니다",size::CALLOUT,REGULAR,theme::text_secondary()));
+                            ui.add_space(6.0);
+                            markets(ui,snapshot,current,width,&mut actions);
+                            self.fills.show(ui);
+                            ui.add_space(GAP);
+                            ui.label(kit::text("미국 주식 주도주  ·  현장 기상대",size::HEADLINE,SEMIBOLD,theme::text_primary()));
                             if current && let Some(screen) = &snapshot.screen {
                                 if screen.fresh(now) {
                                     pilot::show(ui, screen, &mut self.query, &mut actions)
@@ -91,7 +103,18 @@ impl OfficeView {
                                     ));
                                 }
                             }
-                            markets(ui, snapshot, current, width, &mut actions);
+                            if current && snapshot.screen.is_none() {
+                                ui.label(if snapshot.local || built_in {"주도주 자료를 수집 중입니다. 첫 수집에는 수 분 걸릴 수 있습니다."}else{"서버에 주도주 자료가 없습니다."});
+                            }
+                        } else if built_in && self.form.is_none() {
+                            ui.horizontal_wrapped(|ui|{
+                              for symbol in office::SYMBOLS{
+                                if kit::push_button(ui,None,symbol,true).clicked(){
+                                  actions.push(OfficeAction::Open(office::futures_instrument(symbol)));
+                                }
+                              }
+                            });
+                            ui.label("PC 자동 계산은 별도 가입이나 인증이 필요 없습니다. 존은 시세 확인 후 표시됩니다.");
                         } else if self.form.is_none() {
                             ui.label(kit::text(
                                 tr!("Waiting for the office's first answer"),
@@ -121,7 +144,28 @@ impl OfficeView {
             if kit::push_button(ui, Some(Icon::Repeat), tr!("Retry"), true).clicked() {
                 lock(host).restart();
             }
-            if kit::push_button(ui, Some(Icon::Key), tr!("Connection"), true).clicked() {
+            #[cfg(windows)]
+            if feed::desktop::Monitor::available()
+                && (self.form.is_some()
+                    || state.snapshot.as_ref().is_some_and(|s| !s.local)
+                    || matches!(state.status, Status::Failed(FetchError::Unauthorized)))
+                && kit::push_button(ui, None, "PC 자동 계산", true).clicked()
+            {
+                lock(host).use_pc();
+                self.form = None;
+            }
+            if kit::push_button(
+                ui,
+                Some(Icon::Key),
+                if cfg!(windows) {
+                    "서버 연결 (선택)"
+                } else {
+                    tr!("Connection")
+                },
+                true,
+            )
+            .clicked()
+            {
                 self.form = match self.form {
                     Some(_) => None,
                     None => Some(Form::from(&lock(host).connection())),
@@ -185,7 +229,7 @@ fn connection_form(ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, form: &mut Form) 
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.label(kit::text(
-            tr!("Connect the Labor Office"),
+            if cfg!(windows) {"운영 서버 연결 · PC 자동 계산에는 필요하지 않습니다"}else{tr!("Connect the Labor Office")},
             size::HEADLINE,
             SEMIBOLD,
             theme::text_primary(),
@@ -288,7 +332,18 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
     };
     let last = kst(snapshot.built_at);
     if snapshot.local && snapshot.is_current(now) {
-        return (theme::text_secondary(), format!("PC · GTS 4H · {last}"));
+        let ready = snapshot
+            .markets
+            .iter()
+            .filter(|m| m.price.is_some())
+            .count();
+        if let Status::Failed(e) = &state.status {
+            return (kit::ORANGE, error_text(e));
+        }
+        return (
+            if ready == 4 { kit::GREEN } else { kit::ORANGE },
+            format!("PC 자동 계산 · {ready}/4 · {last}"),
+        );
     }
     match (&state.status, snapshot.is_current(now)) {
         (Status::Failed(error), true) => (
@@ -325,6 +380,12 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
 fn error_text(error: &FetchError) -> String {
     match error {
         FetchError::NotConfigured => tr!("Not connected").to_owned(),
+        FetchError::Offline(reason) if reason == "PC · Binance" => {
+            "바이낸스 시세 확인 중 · BTC / ETH / QQQ / EWY".to_owned()
+        }
+        FetchError::Offline(reason) if reason == "PC · engine startup failed" => {
+            "PC 계산기를 열 수 없습니다. 저장 공간과 실행 권한을 확인하세요.".to_owned()
+        }
         FetchError::Offline(reason) => tr!("Offline ({reason})", reason = reason),
         FetchError::Unauthorized => tr!("Access refused: check the service token").to_owned(),
         FetchError::Server(status) => tr!("The office answered HTTP {status}", status = status),
@@ -351,7 +412,13 @@ fn markets(
     width: f32,
     actions: &mut Vec<OfficeAction>,
 ) {
-    let columns = if width >= WIDE { 2 } else { 1 };
+    let columns = if width >= 1540.0 {
+        4
+    } else if width >= WIDE {
+        2
+    } else {
+        1
+    };
     let card_width = (width - GAP * (columns - 1) as f32) / columns as f32;
     for row in snapshot.markets.chunks(columns) {
         ui.horizontal_top(|ui| {
@@ -465,6 +532,12 @@ fn engine_rows(ui: &mut Ui, market: &OfficeMarket, engine: Engine, format: Price
 
 fn withheld_text(withheld: &Withheld) -> String {
     match withheld {
+        Withheld::Unavailable(code) if code.contains("CLOCK_") => {
+            "거래소 시간 확인 지연 · 자동 재시도 중".to_owned()
+        }
+        Withheld::Unavailable(code) if code.contains("NETWORK") || code.contains("HTTP_") => {
+            format!("시세 수신 실패 · {code}")
+        }
         Withheld::Waiting => tr!("waiting for the office").to_owned(),
         Withheld::Unavailable(code) => tr!("unavailable ({code})", code = code),
         Withheld::OtherProduct(product) => tr!(
@@ -551,7 +624,7 @@ impl OfficeTab {
     }
 
     pub fn title(&self) -> &'static str {
-        tr!("Labor Office")
+        "장씨인력사무소"
     }
 
     pub fn ui(&mut self, ui: &mut Ui) -> Vec<OfficeAction> {

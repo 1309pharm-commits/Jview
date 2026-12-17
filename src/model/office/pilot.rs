@@ -9,6 +9,7 @@ pub struct Screen {
     pub as_of: i64,
     pub headline: String,
     pub brief: String,
+    pub facts: Vec<String>,
     pub events: Vec<String>,
     pub rows: Vec<Equity>,
 }
@@ -150,6 +151,13 @@ impl Screen {
         Some(Self {
             as_of,
             rows,
+            facts: value["facts"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .take(32)
+                .filter_map(|x| line(x, 180))
+                .collect(),
             headline: line(&value["headline"], 180)?,
             brief: line(&value["brief"], 1600)?,
             events: events.iter().map(|v| line(v, 160)).collect::<Option<_>>()?,

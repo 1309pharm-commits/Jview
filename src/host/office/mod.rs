@@ -27,6 +27,10 @@ pub struct OfficeHost {
     /// Counts connections: an answer for one replaced since is dropped.
     generation: u64,
     job_generation: u64,
+    #[cfg(windows)]
+    monitor: office::desktop::Monitor,
+    #[cfg(windows)]
+    prefer_pc: bool,
 }
 
 impl OfficeHost {
@@ -38,6 +42,10 @@ impl OfficeHost {
             next: Next::Now,
             generation: 0,
             job_generation: 0,
+            #[cfg(windows)]
+            monitor: office::desktop::Monitor::default(),
+            #[cfg(windows)]
+            prefer_pc: false,
         }
     }
 
@@ -49,10 +57,19 @@ impl OfficeHost {
         {
             self.job = None;
             if self.job_generation == self.generation {
+                let delay = REFRESH_MS as u64;
+                #[cfg(windows)]
+                let delay = if answer.as_ref().is_ok_and(|x| x.local)
+                    || matches!(&answer,Err(FetchError::Offline(r)) if r.starts_with("PC ·"))
+                {
+                    5000
+                } else {
+                    delay
+                };
                 self.next = if answer == Err(FetchError::NotConfigured) {
                     Next::Idle
                 } else {
-                    Next::At(Instant::now() + Duration::from_millis(REFRESH_MS as u64))
+                    Next::At(Instant::now() + Duration::from_millis(delay))
                 };
                 office::publish(answer, now_ms());
                 ctx.request_repaint();
@@ -82,10 +99,16 @@ impl OfficeHost {
         // read only, never to the network operation or another job in the pool.
         #[cfg(target_os = "android")]
         let android = crate::paths::android_app();
+        #[cfg(windows)]
+        let (monitor, prefer_pc) = (self.monitor.clone(), self.prefer_pc);
         self.job = Some(work_queue::start(Some(ctx.into()), move || {
             #[cfg(debug_assertions)]
             if let Some(answer) = fixture_answer() {
                 return answer;
+            }
+            #[cfg(windows)]
+            if prefer_pc {
+                return monitor.poll();
             }
             // Reading the secret may block on the system's store: here, not on a frame.
             #[cfg(target_os = "android")]
@@ -94,16 +117,43 @@ impl OfficeHost {
             #[cfg(not(target_os = "android"))]
             let credentials = office::credentials(&lock(&store));
             match credentials {
-                Some(credentials) => office::fetch(&credentials),
-                None => office::local_screen(),
+                Some(credentials) => {
+                    let dashboard = office::fetch(&credentials)?;
+                    #[cfg(windows)]
+                    let dashboard = {
+                        let mut d = dashboard;
+                        if d.screen.is_none()
+                            && d.is_current(now_ms())
+                            && let Ok(local) = monitor.poll()
+                            && local.is_current(now_ms())
+                        {
+                            d.screen = local.screen;
+                        }
+                        d
+                    };
+                    Ok(dashboard)
+                }
+                #[cfg(windows)]
+                None => monitor.poll(),
+                #[cfg(not(windows))]
+                None => Err(FetchError::NotConfigured),
             }
         }));
     }
 
+    #[cfg(windows)]
+    pub fn use_pc(&mut self) {
+        self.prefer_pc = true;
+        self.restart();
+    }
     /// Saves a connection (an empty secret keeps the saved one) and connects again at once.
     pub fn connect(&mut self, connection: &Connection, secret: &str) -> Result<(), String> {
         let before = self.connection();
         let result = office::save(&lock(&self.store), connection, secret);
+        #[cfg(windows)]
+        if result.is_ok() {
+            self.prefer_pc = false;
+        }
         self.settle(&before, result)
     }
 

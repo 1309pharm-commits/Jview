@@ -256,6 +256,7 @@ impl DegenViewApp {
                     self.add_tab(Some(window));
                 }
                 TabRequest::Close(tab) => self.close_tab(ctx, tab),
+                TabRequest::OpenOffice => self.open_office(ctx),
                 TabRequest::OpenSettings => self.open_settings(ctx),
                 TabRequest::CloseWindow(window) => match self.tabs.windows().close_window(window) {
                     WindowClose::Quit if self.keeps_running_in_tray() => {

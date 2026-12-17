@@ -50,13 +50,13 @@ pub type AndroidAppHandle = std::convert::Infallible;
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: android_activity::AndroidApp) {
-    install_panic_hook(|message| eprintln!("DegenView stopped unexpectedly: {message}"));
+    install_panic_hook(|message| eprintln!("DejaView stopped unexpectedly: {message}"));
     // Before the database opens: `paths::data_dir` asks the activity for the app's files folder.
     paths::set_android_app(app.clone());
     let sync: std::sync::Arc<dyn TransportFactory> = std::sync::Arc::new(HttpFactory);
     if let Err(error) = run_gui_inner(Some(sync), Some(app)) {
         note_startup(&format!("failed: {error}"));
-        eprintln!("DegenView failed to start: {error}");
+        eprintln!("DejaView failed to start: {error}");
     }
 }
 
@@ -174,7 +174,7 @@ fn run_gui_inner(
         let refused = no_gpu.clone();
         let (store, sync) = (store.clone(), sync.clone());
         let result = eframe::run_native(
-            "DegenView",
+            "DejaView",
             options,
             Box::new(move |creation| {
                 // Which adapter and backend was chosen is the first thing to ask about a start that

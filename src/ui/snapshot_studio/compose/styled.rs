@@ -214,7 +214,7 @@ fn paint_mark(painter: &Painter, rect: Rect, from: f32, style: &CanvasStyle) {
     let diameter = rect.height();
     let name = kit::galley_on(
         painter,
-        "DegenView",
+        "DejaView",
         diameter * WORDMARK_SHARE,
         SEMIBOLD,
         ink_on(style.fill).gamma_multiply(MARK_OPACITY),

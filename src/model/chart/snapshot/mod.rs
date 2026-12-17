@@ -227,7 +227,7 @@ pub fn unused_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
 
 /// What the post says before the link.
 pub fn share_text(title: &str, timeframe: &str) -> String {
-    format!("{title} {timeframe} chart — DegenView")
+    format!("{title} {timeframe} chart — DejaView")
 }
 
 /// X's composer, filled in with `text` and the snapshot's `link`. The link is passed as the

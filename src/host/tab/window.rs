@@ -106,6 +106,8 @@ pub enum TabRequest {
     CloseWindow(WindowId),
     /// The settings button or its shortcut (Windows and Linux): show the Settings window.
     OpenSettings,
+    /// Open or focus the office from any desktop tab.
+    OpenOffice,
 }
 
 /// What a strip shows of a drag, in the host's terms; the app adds the tab titles.
@@ -528,6 +530,7 @@ impl TabWindowHost {
                         .extend(right.into_iter().map(TabRequest::Close));
                 }
                 TabBarEvent::New => state.requests.push(TabRequest::New(window)),
+                TabBarEvent::OpenOffice => state.requests.push(TabRequest::OpenOffice),
                 TabBarEvent::OpenSettings => state.requests.push(TabRequest::OpenSettings),
                 TabBarEvent::MoveToNewWindow(tab) => {
                     Self::detach(&mut state, tab, None);

@@ -323,39 +323,9 @@ pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
     read_body(&answer.body)
 }
 
-/// Explicit Windows-only local equity monitor. Never loads a dashboard fixture.
-/// A configured remote connection always wins. The sidecar must keep its pulse fresh.
-pub(crate) fn local_screen() -> Result<OfficeSnapshot, FetchError> {
-    #[cfg(windows)]
-    if std::env::var_os("JVIEW_EQUITY_MONITOR").as_deref() == Some(std::ffi::OsStr::new("1")) {
-        let offline = || FetchError::Offline("local screen".to_owned());
-        let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(offline)?)
-            .join("ZoneNexusV2FreeUploader")
-            .join("pilot");
-        let path = dir.join("pulse.json");
-        if std::fs::metadata(&path).map_err(|_| offline())?.len() > 160000 {
-            return Err(offline());
-        }
-        let body = std::fs::read(path).map_err(|_| offline())?;
-        let value: serde_json::Value = serde_json::from_slice(&body).map_err(|_| offline())?;
-        let built_at = value["pulse"]
-            .as_i64()
-            .filter(|v| *v > 0)
-            .ok_or_else(offline)?;
-        let screen = office::pilot::Screen::read(&value).ok_or_else(offline)?;
-        if !screen.fresh(built_at) {
-            return Err(offline());
-        }
-        return Ok(OfficeSnapshot {
-            built_at,
-            upload: office::Upload::Current,
-            markets: vec![],
-            screen: Some(screen),
-            local: true,
-        });
-    }
-    Err(FetchError::NotConfigured)
-}
+#[cfg(windows)]
+pub(crate) mod desktop;
+
 fn classify_status(status: u16) -> FetchError {
     match status {
         // A redirect is Access sending the request to its sign-in page, or something moving it

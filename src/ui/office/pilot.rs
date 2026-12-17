@@ -25,6 +25,13 @@ pub(super) fn show(
         if !screen.brief.is_empty() {
             ui.label(&screen.brief);
         }
+        if !screen.facts.is_empty() {
+            ui.collapsing("매크로 지표와 기준일", |ui| {
+                for fact in &screen.facts {
+                    ui.label(fact);
+                }
+            });
+        }
         for event in &screen.events {
             ui.label(kit::text(
                 event,
