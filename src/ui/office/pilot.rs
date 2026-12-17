@@ -10,8 +10,24 @@ pub(super) fn show(
     ui.add_space(GAP);
     kit::card_frame(false).show(ui, |ui| {
         ui.set_width(ui.available_width());
+        let mut focus: Vec<_> = screen
+            .rows
+            .iter()
+            .filter(|r| r.score.is_some() && r.zones.iter().any(|z| z.low <= r.price))
+            .collect();
+        focus.sort_by(|a, b| {
+            b.score
+                .unwrap_or_default()
+                .total_cmp(&a.score.unwrap_or_default())
+                .then_with(|| a.ticker.cmp(&b.ticker))
+        });
+        focus.truncate(7);
         ui.label(kit::text(
-            &screen.headline,
+            format!(
+                "{}  ·  관찰 {}종목",
+                screen.headline.split(" · ").next().unwrap_or_default(),
+                focus.len()
+            ),
             size::BODY,
             SEMIBOLD,
             theme::text_primary(),
@@ -55,7 +71,7 @@ pub(super) fn show(
             .id_salt("office-equity-list")
             .max_height(315.0)
             .show(ui, |ui| {
-                for row in screen.rows.iter().filter(|x| x.ticker.contains(&filter)) {
+                for row in focus.iter().filter(|x| x.ticker.contains(&filter)) {
                     count += 1;
                     ui.separator();
                     let instrument = office::futures_instrument(&row.ticker);
@@ -65,14 +81,14 @@ pub(super) fn show(
                             actions.push(OfficeAction::Open(instrument));
                         }
                         let sign = match row.mode.as_str() {
-                            "up" => "↗",
-                            "down" => "↘",
-                            "pull" => "↗ ↙",
-                            _ => "↔",
+                            "up" => "상승",
+                            "down" => "하락",
+                            "pull" => "눌림",
+                            _ => "혼조",
                         };
                         ui.label(kit::text(
                             format!(
-                                "{}  {}  ·  {}  ·  RSI 15m {}",
+                                "{}  ·  강도 {}  ·  {}  ·  RSI 15m {}",
                                 sign,
                                 metric(row.score),
                                 format.format(row.price),
@@ -101,7 +117,10 @@ pub(super) fn show(
                     }
                 }
                 if count == 0 {
-                    ui.label(format!("0 / {}", screen.rows.len()));
+                    ui.label(format!(
+                        "표시할 종목 없음  ·  검색 대상 {}종목",
+                        focus.len()
+                    ));
                 }
             });
     });

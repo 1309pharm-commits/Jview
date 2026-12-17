@@ -5,7 +5,7 @@
 //!
 //! Everything shown comes from `service::office`'s last answer; `host::office` keeps it coming.
 
-mod fills;
+mod converter;
 mod pilot;
 use crate::clock::now_ms;
 use crate::host::office::OfficeHost;
@@ -49,7 +49,7 @@ struct Form {
 pub struct OfficeView {
     form: Option<Form>,
     query: String,
-    fills: fills::Fills,
+    converter: converter::Converter,
 }
 
 impl OfficeView {
@@ -116,10 +116,20 @@ impl OfficeView {
                             ));
                         }
                         ui.add_space(GAP);
-                        ui.label(kit::text("미국 주식 주도주  ·  매크로 일정",size::HEADLINE,SEMIBOLD,theme::text_primary()));
+                        #[cfg(windows)]
+                        let quotes=bulletin.etf.as_ref();
+                        #[cfg(not(windows))]
+                        let quotes=None;
+                        self.converter.show(ui,quotes,now);
+                        ui.add_space(GAP);
+                        ui.label(kit::text("미국 주식 주도주  ·  최대 7종목",size::HEADLINE,SEMIBOLD,theme::text_primary()));
                         let screen=state.current(now).and_then(|x| x.screen.as_ref());
                         #[cfg(windows)]
-                        let (screen,retry)= (screen.or(bulletin.screen.as_deref()),bulletin.stocks_retry);
+                        let (screen,retry)= (bulletin.screen.as_deref().filter(|s|s.fresh(now)).or(screen),bulletin.stocks_retry);
+                        #[cfg(windows)]
+                        if !bulletin.progress.is_empty(){
+                            ui.label(kit::text(&bulletin.progress,size::CALLOUT,REGULAR,theme::text_secondary()));
+                        }
                         #[cfg(not(windows))]
                         let retry=0_i64;
                         if let Some(screen)=screen.filter(|s|s.fresh(now)){
@@ -129,12 +139,12 @@ impl OfficeView {
                         }else if retry>now{
                             ui.label(format!("자료 수집 지연 · {} 재시도",kst(retry)));
                         }else if built_in{
-                            ui.label("미국 주식과 선물 자료를 수집 중입니다. 첫 수집에는 수 분이 걸릴 수 있습니다.");
+                            ui.label("강도 점수와 유효한 선물 지지 존을 확인한 순서대로 표시합니다.");
                         }else{
                             ui.label("서버에 최신 주도주 자료가 없습니다.");
                         }
                         ui.add_space(GAP);
-                        self.fills.show(ui);
+
                     });
                 });
                 ui.add_space(PADDING);

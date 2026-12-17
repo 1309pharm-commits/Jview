@@ -5,6 +5,7 @@
 //!
 //! Nothing here fetches or draws (`service::office`, `ui::office`, the chart card's zone layer).
 
+pub mod etf;
 pub mod pilot;
 #[cfg(test)]
 mod tests;

@@ -62,7 +62,11 @@ impl OfficeHost {
                 let delay = if answer.as_ref().is_ok_and(|x| x.local)
                     || matches!(&answer,Err(FetchError::Offline(r)) if r.starts_with("PC ·"))
                 {
-                    5000
+                    if matches!(&answer,Err(FetchError::Offline(r)) if r=="PC · Binance") {
+                        1000
+                    } else {
+                        5000
+                    }
                 } else {
                     delay
                 };

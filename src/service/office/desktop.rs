@@ -124,6 +124,8 @@ pub(crate) struct Bulletin {
     pub weekly: Option<Arc<Weekly>>,
     pub retry: i64,
     pub stocks_retry: i64,
+    pub progress: String,
+    pub etf: Option<crate::model::office::etf::Closes>,
     pub screen: Option<Arc<Screen>>,
 }
 #[derive(serde::Deserialize)]
@@ -178,9 +180,22 @@ impl Monitor {
         let s = guard.as_ref().ok_or(FetchError::NotConfigured)?;
         let w = json(&s.dir, "weather.json", 16384);
         let screen = json(&s.dir, "leaders.json", 200000).and_then(|v| Screen::read(&v));
+        let status = json(&s.dir, "stock-status.json", 512);
+        let field = |k: &str| status.as_ref()?.get(k)?.as_u64();
+        let progress = if let Some(done) = field("cash") {
+            format!("미국 일봉 비교  {done} / 144")
+        } else if let (Some(done), Some(total)) = (field("checked"), field("total")) {
+            format!("선물 지지 존 확인 중  ·  {done}종목 확인  /  최대 {total}종목")
+        } else if status.as_ref().is_some_and(|x| x["empty"] == true) {
+            "상위 후보에서 유효한 지지 존을 찾지 못했습니다.".to_owned()
+        } else {
+            String::new()
+        };
         *lock(&self.1) = Bulletin {
+            progress,
+            etf: json(&s.dir, "etf.json", 1024).and_then(|v| serde_json::from_value(v).ok()),
             retry: retry(&w),
-            stocks_retry: retry(&json(&s.dir, "stock-status.json", 256)),
+            stocks_retry: retry(&status),
             weekly: w.and_then(|v| serde_json::from_value(v).ok()).map(Arc::new),
             screen: screen.clone().map(Arc::new),
         };
