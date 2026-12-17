@@ -11,6 +11,7 @@ pub struct Screen {
     pub headline: String,
     pub brief: String,
     pub review: Vec<String>,
+    pub bulletin: Option<Bulletin>,
     pub plans: Vec<Scenario>,
     pub status: &'static str,
     pub reviewer: &'static str,
@@ -193,6 +194,47 @@ impl Scenario {
             .is_some_and(|z| z.low <= row.price)
     }
 }
+// The briefing clock is independent of the last confirmed 4h candle.
+// Historical market notes never supply a zone index to a new set of rows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bulletin {
+    pub at: i64,
+    pub title: String,
+    pub marks: Vec<String>,
+    pub prior: Option<[String; 4]>,
+}
+impl Bulletin {
+    fn read(value: &Value, anchor: i64) -> Option<Self> {
+        let at = value["at"].as_i64()?;
+        if !(anchor - 8 * H..anchor + 4 * H).contains(&at) {
+            return None;
+        }
+        let title = line(&value["title"], 160)?;
+        let rows = value["marks"].as_array()?;
+        if rows.len() > 8 || title.is_empty() {
+            return None;
+        }
+        let marks = rows
+            .iter()
+            .map(|v| line(v, 480))
+            .collect::<Option<Vec<_>>>()?;
+        let prior = if at < anchor {
+            value["prior"]
+                .as_array()
+                .filter(|a| a.len() == 4)
+                .and_then(|a| a.iter().map(|v| line(v, 900)).collect::<Option<Vec<_>>>())
+                .and_then(|a| a.try_into().ok())
+        } else {
+            None
+        };
+        Some(Self {
+            at,
+            title,
+            marks,
+            prior,
+        })
+    }
+}
 impl Screen {
     pub fn read(value: &Value) -> Option<Self> {
         let as_of = value["asOf"].as_i64()?;
@@ -243,10 +285,12 @@ impl Screen {
             Vec::new()
         };
         Some(Self {
+            bulletin: Bulletin::read(&value["bulletin"], as_of),
             review,
             plans,
             reviewer: "GPT",
             status: match value["aiState"].as_str() {
+                Some("scheduled") => "Between briefings",
                 Some("off") => "GPT off",
                 Some("pending") => "GPT pending",
                 Some("failed") => "GPT unavailable",
@@ -302,6 +346,13 @@ mod tests {
         "quote":"USDT","mode":"pull","score":89.2,"price":100.0,"rsi":38.0,"volume":1e7,"bars":500,
         "zones":[{"at":at-4*H,"lo":95.0,"hi":98.0,"grade":"A","evidence":["4h:EMA200","4h:VP:val"]}]}]});
         let screen = Screen::read(&data).unwrap();
+        let mut timed = data.clone();
+        timed["bulletin"] = json!({"at":at-H,"title":"US Close","marks":["QQQ"],"prior":["Market","Macro","Leaders","Watch"]});
+        let timed_screen = Screen::read(&timed).unwrap();
+        assert!(timed_screen.plans.is_empty());
+        assert!(timed_screen.bulletin.unwrap().prior.is_some());
+        timed["bulletin"]["at"] = json!(at + 4 * H);
+        assert!(Screen::read(&timed).unwrap().bulletin.is_none());
         let mut enriched = data.clone();
         enriched["review"] =
             json!({"asOf":at,"provider":"openai","lines":["market","macro","support"]});

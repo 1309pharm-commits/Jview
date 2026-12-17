@@ -206,7 +206,12 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
             .map(String::as_str)
             .filter(|x| !x.trim().is_empty())
     };
-    let lead = ai(if leaders { 3 } else { 0 });
+    let bulletin = screen.bulletin.as_ref().filter(|_| !local);
+    let prior = bulletin
+        .and_then(|b| b.prior.as_ref())
+        .filter(|_| screen.review.is_empty());
+    let lead = ai(if leaders { 3 } else { 0 })
+        .or_else(|| prior.map(|a| a[if leaders { 2 } else { 0 }].as_str()));
     let source = if lead.is_some() {
         screen.reviewer
     } else if d.is_some() {
@@ -214,7 +219,9 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     } else {
         "Snapshot"
     };
-    let source = if lead.is_some() {
+    let source = if prior.is_some() {
+        format!("Web · GPT (previous) · {}", screen.status)
+    } else if lead.is_some() {
         format!("Web · {source}")
     } else if local {
         format!("PC · {source} · GPT requires web feed")
@@ -239,12 +246,14 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
     let evidence = d
         .map(|x| if leaders { &x.leaders[1] } else { &x.market[1] })
         .unwrap_or(&screen.brief);
-    let cross = if leaders {
+    let cross = if let Some(old) = prior {
+        Some(old[1].as_str())
+    } else if leaders {
         ai(2)
     } else {
         ai(1).or_else(|| d.map(|x| x.market[2].as_str()))
     };
-    let watch = ai(4).or_else(|| {
+    let watch = ai(4).or_else(|| prior.map(|a| a[3].as_str())).or_else(|| {
         d.map(|x| {
             if leaders {
                 x.leaders[2].as_str()
@@ -267,12 +276,20 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
                 theme::text_primary(),
             ));
             ui.label(kit::text(
-                format!("{source}   ·   {}", kst(screen.as_of)),
+                format!("{source}   ·   4H {}", kst(screen.as_of)),
                 size::CALLOUT,
                 MEDIUM,
                 theme::text_secondary(),
             ));
         });
+        if let Some(b) = bulletin {
+            ui.label(kit::text(
+                format!("{}   ·   {}", b.title, kst(b.at)),
+                size::CALLOUT,
+                MEDIUM,
+                theme::text_secondary(),
+            ));
+        }
         ui.add_space(7.);
         ui.label(kit::text(
             headline,
@@ -287,9 +304,19 @@ fn insight(ui: &mut Ui, screen: &Screen, leaders: bool, local: bool) {
             REGULAR,
             theme::text_secondary(),
         ));
+        if let Some(b) = bulletin {
+            for mark in &b.marks {
+                ui.label(kit::text(
+                    mark.as_str(),
+                    size::CALLOUT,
+                    REGULAR,
+                    theme::text_secondary(),
+                ));
+            }
+        }
         for (label, line) in [
             (
-                if leaders {
+                if leaders && prior.is_none() {
                     "Zone review"
                 } else {
                     "Cross-check"
