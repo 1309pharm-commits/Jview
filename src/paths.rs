@@ -62,6 +62,22 @@ pub fn android_app() -> Option<android_activity::AndroidApp> {
     APP.with(|slot| slot.borrow().clone())
 }
 
+/// Scope a worker's access to the active Android shell, even on unwinding.
+#[cfg(target_os = "android")]
+pub(crate) fn with_android_app<T>(
+    app: Option<android_activity::AndroidApp>,
+    run: impl FnOnce() -> T,
+) -> T {
+    struct Restore(Option<android_activity::AndroidApp>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            APP.with(|slot| *slot.borrow_mut() = self.0.take());
+        }
+    }
+    let _restore = Restore(APP.with(|slot| slot.replace(app)));
+    run()
+}
+
 /// Overrides `cache_dir` (dev runs and manual verification against a scratch directory).
 pub const CACHE_DIR_ENV: &str = "DEGENVIEW_CACHE_DIR";
 

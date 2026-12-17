@@ -78,12 +78,20 @@ impl OfficeHost {
         let store = self.store.clone();
         self.job_generation = self.generation;
         self.next = Next::Idle;
+        // Android's application handle is thread-local. Lend it to the credentials
+        // read only, never to the network operation or another job in the pool.
+        #[cfg(target_os = "android")]
+        let android = crate::paths::android_app();
         self.job = Some(work_queue::start(Some(ctx.into()), move || {
             #[cfg(debug_assertions)]
             if let Some(answer) = fixture_answer() {
                 return answer;
             }
             // Reading the secret may block on the system's store: here, not on a frame.
+            #[cfg(target_os = "android")]
+            let credentials =
+                crate::paths::with_android_app(android, || office::credentials(&lock(&store)));
+            #[cfg(not(target_os = "android"))]
             let credentials = office::credentials(&lock(&store));
             match credentials {
                 Some(credentials) => office::fetch(&credentials),

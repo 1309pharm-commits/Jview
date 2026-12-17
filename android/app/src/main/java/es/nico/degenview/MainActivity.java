@@ -21,7 +21,7 @@ import com.google.androidgamesdk.GameActivity;
 // to date through GameActivity's own `InputConnection`, and the library reads it directly
 // (`src/app/input.rs`).
 public class MainActivity extends GameActivity {
-    // Called by the office worker via JNI, never on the render thread.
+    // JNI entry point for connection changes and background credential reads.
     public String officeSecret(String op, String value) {
         return OfficeVault.call(this, op, value);
     }
