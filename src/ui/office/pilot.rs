@@ -107,3 +107,33 @@ pub(super) fn show(
     });
     ui.add_space(GAP);
 }
+
+#[cfg(windows)]
+pub(super) fn weather(ui: &mut Ui, bulletin: &feed::desktop::Bulletin, now: i64, failed: bool) {
+    kit::card_frame(false).show(ui,|ui|{
+        ui.set_width(ui.available_width());
+        let current=bulletin.weekly.as_deref().filter(|w| w.at<=now && w.at>now-604_800_000);
+        ui.horizontal_wrapped(|ui|{
+            ui.label(kit::text("현장기상대",size::HEADLINE,SEMIBOLD,theme::text_primary()));
+            let caption=if let Some(w)=current {
+                format!("WX-2  ·  {} 기준 주  ·  {}", w.week, if w.issued {"PC 발행본"}else{"PC 재계산"})
+            }else{"WX-2  ·  주간  ·  SPY / QQQ / EWY / BTC / ETH".to_owned()};
+            ui.label(kit::text(caption,size::CALLOUT,REGULAR,theme::text_secondary()));
+        });
+        ui.add_space(4.0);
+        if let Some(w)=current {
+            ui.label(&w.summary);
+            ui.label(kit::text(&w.situation,size::CALLOUT,REGULAR,theme::text_secondary()));
+            ui.collapsing("종목별 주간 판정",|ui|{
+                for line in &w.assets {ui.label(line);}
+                if !w.issued {ui.label("현재 공개 자료로 다시 계산한 결과입니다. 당시 발행본과 차이가 있을 수 있습니다.");}
+            });
+        }else if failed{
+            ui.label("계산기가 시작되지 않았습니다. 상단 오류를 확인한 뒤 Retry를 눌러 주세요.");
+        }else if bulletin.retry>now{
+            ui.label(format!("이번 주 자료 확인 지연 · {} 재시도",kst(bulletin.retry)));
+        }else{
+            ui.label("이번 주 발행본을 확인하고 있습니다. 발행본이 없으면 공개 자료로 계산합니다.");
+        }
+    });
+}

@@ -141,7 +141,6 @@ pub enum TabBarEvent {
     New,
     /// The settings button was clicked (Windows and Linux; macOS has Settings in its menu).
     OpenSettings,
-    /// Open or focus the office from any desktop tab.
     OpenOffice,
     /// The update mark was clicked: the app decides what that means for the update's phase.
     UpdateClicked,
@@ -237,12 +236,10 @@ impl TabBar<'_> {
         let controls_left = full.right() - chrome::trailing_inset();
         let links_left = controls_left - LINKS_WIDTH;
         let settings_left = links_left - settings_button_width();
-        let office_width = if full.width() >= 570.0 { 110.0 } else { 32.0 };
-        let office_left = settings_left - office_width;
         let strip = Rect::from_min_max(
             pos2(full.left() + chrome::leading_inset(fullscreen), full.top()),
             pos2(
-                office_left
+                settings_left
                     - update
                         .as_ref()
                         .map_or(0.0, update_indicator::Layout::reserved),
@@ -379,35 +376,6 @@ impl TabBar<'_> {
             );
         }
 
-        {
-            let rect = Rect::from_min_size(
-                pos2(office_left + 1.0, full.top() + 5.0),
-                vec2(office_width - 2.0, full.height() - 9.0),
-            );
-            let hit = ui.interact(rect, self.id("office"), chrome::title_bar_button());
-            let hit = crate::ui::accessibility::label(hit, "장씨인력사무소")
-                .on_hover_text("장씨인력사무소");
-            painter.rect_filled(rect, 6.0, theme::ink(if hit.hovered() { 30 } else { 12 }));
-            let centre = pos2(rect.left() + 15.0, rect.center().y);
-            icons::paint(
-                &painter,
-                Rect::from_center_size(centre, Vec2::splat(14.0)),
-                Icon::Target,
-                theme::text_primary(),
-            );
-            if office_width > 40.0 {
-                painter.text(
-                    pos2(rect.left() + 29.0, centre.y),
-                    egui::Align2::LEFT_CENTER,
-                    "인력사무소",
-                    egui::FontId::proportional(13.0),
-                    theme::text_primary(),
-                );
-            }
-            if hit.clicked() {
-                events.push(TabBarEvent::OpenOffice)
-            }
-        }
         if settings_button_width() > 0.0 {
             let rect = Rect::from_min_size(
                 pos2(settings_left + 2.0, full.top() + 5.0),
@@ -473,7 +441,7 @@ impl TabBar<'_> {
         }
 
         if let Some(update) = &update
-            && update_indicator::show(ui, update, office_left, full.top(), full.height())
+            && update_indicator::show(ui, update, settings_left, full.top(), full.height())
         {
             events.push(TabBarEvent::UpdateClicked);
         }

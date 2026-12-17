@@ -1,19 +1,19 @@
 fn main() {
     build_id();
     build_time();
-    // Release distributors can embed the private read-only Windows companion.
-    println!("cargo:rerun-if-env-changed=DEJAVIEW_OFFICE_BUNDLE");
+    // Release distributors can pin the bundled read-only Windows companion.
+    println!("cargo:rerun-if-env-changed=DEJAVIEW_OFFICE_MANIFEST");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let dest =
-            std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("office.zip");
-        if let Some(file) = std::env::var_os("DEJAVIEW_OFFICE_BUNDLE") {
+            std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("office.sha256");
+        if let Some(file) = std::env::var_os("DEJAVIEW_OFFICE_MANIFEST") {
             println!(
                 "cargo:rerun-if-changed={}",
                 std::path::Path::new(&file).display()
             );
-            std::fs::copy(file, dest).expect("embed office bundle");
+            std::fs::copy(file, dest).expect("embed office manifest");
         } else {
-            std::fs::write(dest, []).expect("empty office bundle");
+            std::fs::write(dest, []).expect("empty office manifest");
         }
     }
     // Embed the app icon in the Windows executable (Explorer, taskbar, shortcuts).

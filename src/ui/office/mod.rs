@@ -85,27 +85,19 @@ impl OfficeView {
                             }
                             ui.add_space(GAP);
                         }
+                        let startup_error=matches!(&state.status, Status::Failed(FetchError::Offline(msg)) if msg.starts_with("PC · ") && msg!="PC · Binance");
+                        #[cfg(windows)]
+                        let bulletin=lock(host).bulletin();
+                        #[cfg(windows)]
+                        if built_in {
+                            pilot::weather(ui, &bulletin, now, startup_error);
+                            ui.add_space(GAP);
+                        }
                         if let Some(snapshot) = &state.snapshot {
                             let current = snapshot.is_current(now);
                             ui.label(kit::text("GTS  ·  종목을 누르면 선물 차트가 열립니다",size::CALLOUT,REGULAR,theme::text_secondary()));
                             ui.add_space(6.0);
                             markets(ui,snapshot,current,width,&mut actions);
-                            self.fills.show(ui);
-                            ui.add_space(GAP);
-                            ui.label(kit::text("미국 주식 주도주  ·  현장 기상대",size::HEADLINE,SEMIBOLD,theme::text_primary()));
-                            if current && let Some(screen) = &snapshot.screen {
-                                if screen.fresh(now) {
-                                    pilot::show(ui, screen, &mut self.query, &mut actions)
-                                } else {
-                                    ui.label(tr!(
-                                        "Delayed: zones hidden · last built {time}",
-                                        time = kst(screen.as_of)
-                                    ));
-                                }
-                            }
-                            if current && snapshot.screen.is_none() {
-                                ui.label(if snapshot.local || built_in {"주도주 자료를 수집 중입니다. 첫 수집에는 수 분 걸릴 수 있습니다."}else{"서버에 주도주 자료가 없습니다."});
-                            }
                         } else if built_in && self.form.is_none() {
                             ui.horizontal_wrapped(|ui|{
                               for symbol in office::SYMBOLS{
@@ -114,7 +106,7 @@ impl OfficeView {
                                 }
                               }
                             });
-                            ui.label("PC 자동 계산은 별도 가입이나 인증이 필요 없습니다. 존은 시세 확인 후 표시됩니다.");
+                            ui.label("종목을 누르면 선물 차트가 열립니다. 시세를 확인한 후 존이 표시됩니다.");
                         } else if self.form.is_none() {
                             ui.label(kit::text(
                                 tr!("Waiting for the office's first answer"),
@@ -123,6 +115,26 @@ impl OfficeView {
                                 theme::text_secondary(),
                             ));
                         }
+                        ui.add_space(GAP);
+                        ui.label(kit::text("미국 주식 주도주  ·  매크로 일정",size::HEADLINE,SEMIBOLD,theme::text_primary()));
+                        let screen=state.current(now).and_then(|x| x.screen.as_ref());
+                        #[cfg(windows)]
+                        let (screen,retry)= (screen.or(bulletin.screen.as_deref()),bulletin.stocks_retry);
+                        #[cfg(not(windows))]
+                        let retry=0_i64;
+                        if let Some(screen)=screen.filter(|s|s.fresh(now)){
+                            pilot::show(ui,screen,&mut self.query,&mut actions);
+                        }else if startup_error{
+                            ui.label("계산기를 시작하지 못해 주도주를 불러올 수 없습니다.");
+                        }else if retry>now{
+                            ui.label(format!("자료 수집 지연 · {} 재시도",kst(retry)));
+                        }else if built_in{
+                            ui.label("미국 주식과 선물 자료를 수집 중입니다. 첫 수집에는 수 분이 걸릴 수 있습니다.");
+                        }else{
+                            ui.label("서버에 최신 주도주 자료가 없습니다.");
+                        }
+                        ui.add_space(GAP);
+                        self.fills.show(ui);
                     });
                 });
                 ui.add_space(PADDING);
@@ -326,6 +338,10 @@ fn freshness(state: &feed::Feed, now: i64) -> (Color32, String) {
     }
     let Some(snapshot) = &state.snapshot else {
         return match &state.status {
+            Status::Failed(FetchError::Offline(s)) if s == "PC · Binance" => (
+                theme::text_secondary(),
+                "바이낸스 시세 확인 중 · BTC / ETH / QQQ / EWY".to_owned(),
+            ),
             Status::Failed(error) => (kit::RED, error_text(error)),
             _ => (theme::text_tertiary(), tr!("Connecting…").to_owned()),
         };
@@ -383,9 +399,7 @@ fn error_text(error: &FetchError) -> String {
         FetchError::Offline(reason) if reason == "PC · Binance" => {
             "바이낸스 시세 확인 중 · BTC / ETH / QQQ / EWY".to_owned()
         }
-        FetchError::Offline(reason) if reason == "PC · engine startup failed" => {
-            "PC 계산기를 열 수 없습니다. 저장 공간과 실행 권한을 확인하세요.".to_owned()
-        }
+        FetchError::Offline(reason) if reason.starts_with("PC · ") => reason.clone(),
         FetchError::Offline(reason) => tr!("Offline ({reason})", reason = reason),
         FetchError::Unauthorized => tr!("Access refused: check the service token").to_owned(),
         FetchError::Server(status) => tr!("The office answered HTTP {status}", status = status),

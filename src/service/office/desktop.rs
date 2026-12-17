@@ -3,16 +3,16 @@
 use super::{FetchError, OfficeSnapshot, read_body};
 use crate::model::office::pilot::Screen;
 use degenview_market_core::lock::lock;
+use sha2::{Digest, Sha256};
 use std::{
-    fs,
-    io::{self, Cursor},
+    fs, io,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
-const PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/office.zip"));
+const MANIFEST: &str = include_str!(concat!(env!("OUT_DIR"), "/office.sha256"));
 const NO_WINDOW: u32 = 0x08000000;
 const PROGRAM: [&str; 4] = [
     "node.exe",
@@ -32,34 +32,61 @@ impl Drop for Session {
         let _ = fs::remove_dir_all(&self.dir);
     }
 }
-fn start() -> io::Result<Session> {
+fn explain(step: &str, e: io::Error) -> String {
+    match e.raw_os_error() {
+        Some(code) => format!("{step} · Windows {code}"),
+        None => format!("{step} · {:?}", e.kind()),
+    }
+}
+// No executable is written to the cache. Use only the four files shipped next to this build.
+fn verify(runtime: &Path) -> Result<(), String> {
+    let mut lines = MANIFEST.lines();
+    for name in PROGRAM {
+        let expected = lines
+            .next()
+            .and_then(|l| l.split_once("  "))
+            .filter(|(_, path)| *path == name)
+            .ok_or_else(|| "배포 파일 목록 오류".to_string())?
+            .0;
+        let mut file = fs::File::open(runtime.join(name)).map_err(|e| {
+            if e.kind() == io::ErrorKind::NotFound {
+                format!("runtime/{name} 없음 · ZIP 전체를 풀어 주세요")
+            } else {
+                explain(name, e)
+            }
+        })?;
+        let mut hash = Sha256::new();
+        io::copy(&mut file, &mut hash).map_err(|e| explain(name, e))?;
+        if format!("{:x}", hash.finalize()) != expected {
+            return Err(format!(
+                "runtime/{name} 버전 불일치 · 새 폴더에 ZIP 전체를 풀어 주세요"
+            ));
+        }
+    }
+    Ok(())
+}
+fn start() -> Result<Session, String> {
+    let runtime = std::env::current_exe()
+        .map_err(|e| explain("앱 위치", e))?
+        .with_file_name("runtime");
+    verify(&runtime)?;
     let root = crate::paths::cache_dir()
-        .ok_or_else(|| io::Error::other("cache"))?
+        .unwrap_or_else(std::env::temp_dir)
         .join("office");
-    fs::create_dir_all(&root)?;
+    fs::create_dir_all(&root).map_err(|e| explain("데이터 폴더", e))?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_nanos();
     let dir = root.join(format!("run-{}-{stamp}", std::process::id()));
-    fs::create_dir(&dir)?;
+    fs::create_dir(&dir).map_err(|e| explain("세션 생성", e))?;
     let launched = (|| {
-        let mut archive = zip::ZipArchive::new(Cursor::new(PAYLOAD))?;
-        for name in PROGRAM {
-            let mut data = archive.by_name(name)?;
-            let target = dir.join(name);
-            if let Some(parent) = target.parent() {
-                fs::create_dir_all(parent)?
-            }
-            let mut out = fs::File::create_new(target)?;
-            io::copy(&mut data, &mut out)?;
-        }
-        let mut cmd = Command::new(dir.join("node.exe"));
-        cmd.current_dir(&dir)
+        let mut cmd = Command::new(runtime.join("node.exe"));
+        cmd.current_dir(&runtime)
             .env_clear()
             .creation_flags(NO_WINDOW)
-            .arg("engine/desktop.mjs")
-            .arg("data")
+            .arg(runtime.join("engine").join("desktop.mjs"))
+            .arg(dir.join("data"))
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -81,7 +108,7 @@ fn start() -> io::Result<Session> {
         Ok(child) => Ok(Session { child, dir }),
         Err(e) => {
             let _ = fs::remove_dir_all(dir);
-            Err(e)
+            Err(explain("계산기 실행", e))
         }
     }
 }
@@ -92,36 +119,77 @@ fn read(dir: &Path, name: &str, max: u64) -> Option<String> {
     }
     fs::read_to_string(file).ok()
 }
+#[derive(Default, Clone)]
+pub(crate) struct Bulletin {
+    pub weekly: Option<Arc<Weekly>>,
+    pub retry: i64,
+    pub stocks_retry: i64,
+    pub screen: Option<Arc<Screen>>,
+}
+#[derive(serde::Deserialize)]
+pub(crate) struct Weekly {
+    pub at: i64,
+    pub week: String,
+    pub issued: bool,
+    pub summary: String,
+    pub situation: String,
+    pub assets: [String; 5],
+}
+fn json(dir: &Path, name: &str, max: u64) -> Option<serde_json::Value> {
+    serde_json::from_str(&read(dir, name, max)?).ok()
+}
+fn retry(data: &Option<serde_json::Value>) -> i64 {
+    data.as_ref()
+        .and_then(|v| v["retry"].as_i64())
+        .unwrap_or_default()
+}
 #[derive(Clone, Default)]
-pub(crate) struct Monitor(Arc<Mutex<Option<Session>>>);
+pub(crate) struct Monitor(Arc<Mutex<Option<Session>>>, Arc<Mutex<Bulletin>>);
 impl Monitor {
     pub(crate) fn available() -> bool {
-        !PAYLOAD.is_empty() && !cfg!(test)
+        !MANIFEST.is_empty() && !cfg!(test)
+    }
+    pub(crate) fn bulletin(&self) -> Bulletin {
+        lock(&self.1).clone()
     }
     pub(crate) fn poll(&self) -> Result<OfficeSnapshot, FetchError> {
         if !Self::available() {
             return Err(FetchError::NotConfigured);
         }
         let mut guard = lock(&self.0);
-        if let Some(s) = guard.as_mut()
-            && !matches!(s.child.try_wait(), Ok(None))
-        {
-            *guard = None
+        let failed = |reason: String| FetchError::Offline(format!("PC · {reason}"));
+        if let Some(s) = guard.as_mut() {
+            match s.child.try_wait() {
+                Ok(None) => {}
+                other => {
+                    *guard = None;
+                    *lock(&self.1) = Bulletin::default();
+                    return Err(failed(match other {
+                        Ok(Some(status)) => format!("계산기 종료 · {status}"),
+                        Err(e) => explain("실행 상태", e),
+                        _ => unreachable!(),
+                    }));
+                }
+            }
         }
         if guard.is_none() {
-            *guard = Some(
-                start().map_err(|_| FetchError::Offline("PC · engine startup failed".into()))?,
-            );
+            *guard = Some(start().map_err(failed)?)
         }
         let s = guard.as_ref().ok_or(FetchError::NotConfigured)?;
+        let w = json(&s.dir, "weather.json", 16384);
+        let screen = json(&s.dir, "leaders.json", 200000).and_then(|v| Screen::read(&v));
+        *lock(&self.1) = Bulletin {
+            retry: retry(&w),
+            stocks_retry: retry(&json(&s.dir, "stock-status.json", 256)),
+            weekly: w.and_then(|v| serde_json::from_value(v).ok()).map(Arc::new),
+            screen: screen.clone().map(Arc::new),
+        };
         let Some(body) = read(&s.dir, "dashboard.json", super::MAX_BODY_BYTES) else {
-            return Err(FetchError::Offline("PC · Binance".into()));
+            return Err(failed("Binance".into()));
         };
         let mut snapshot = read_body(&body)?;
         snapshot.local = true;
-        snapshot.screen = read(&s.dir, "leaders.json", 160000)
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-            .and_then(|v| Screen::read(&v));
+        snapshot.screen = screen;
         Ok(snapshot)
     }
 }

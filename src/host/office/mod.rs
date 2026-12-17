@@ -118,13 +118,15 @@ impl OfficeHost {
             let credentials = office::credentials(&lock(&store));
             match credentials {
                 Some(credentials) => {
+                    #[cfg(windows)]
+                    let local = monitor.poll();
                     let dashboard = office::fetch(&credentials)?;
                     #[cfg(windows)]
                     let dashboard = {
                         let mut d = dashboard;
                         if d.screen.is_none()
                             && d.is_current(now_ms())
-                            && let Ok(local) = monitor.poll()
+                            && let Ok(local) = local
                             && local.is_current(now_ms())
                         {
                             d.screen = local.screen;
@@ -139,6 +141,11 @@ impl OfficeHost {
                 None => Err(FetchError::NotConfigured),
             }
         }));
+    }
+
+    #[cfg(windows)]
+    pub(crate) fn bulletin(&self) -> office::desktop::Bulletin {
+        self.monitor.bulletin()
     }
 
     #[cfg(windows)]
