@@ -138,6 +138,21 @@ fn try_launch() -> io::Result<Child> {
     cmd.creation_flags(0x08000000);
     cmd.spawn()
 }
+// Never display an arbitrary WebView string, URL, credential or server body.
+fn stage_status(body: &str) -> Option<String> {
+    let (stage, number) = body.split_once(':')?;
+    if number.is_empty() || number.len() > 3 || !number.bytes().all(|v| v.is_ascii_digit()) {
+        return None;
+    }
+    let code = number.parse::<u16>().ok()?;
+    match (stage, code) {
+        ("PAGE", 400..=599) => Some(format!("Auto · web page HTTP {code}")),
+        ("API", 100..=599) => Some(format!("Auto · dashboard HTTP {code}")),
+        ("NAV", 0..=999) => Some(format!("Auto · WebView navigation {code}")),
+        _ => None,
+    }
+}
+
 fn packet(input: &mut impl Read) -> io::Result<Event> {
     let mut header = [0; 4];
     input.read_exact(&mut header)?;
@@ -149,12 +164,19 @@ fn packet(input: &mut impl Read) -> io::Result<Event> {
     input.read_exact(&mut bytes)?;
     let body = std::str::from_utf8(&bytes).map_err(|_| io::ErrorKind::InvalidData)?;
     let fail = |reason: &str| Event::Error(FetchError::Offline(reason.into()));
+    if let Some(label) = stage_status(body) {
+        return Ok(fail(&label));
+    }
     Ok(match body {
         "LOGIN" => Event::Error(FetchError::Unauthorized),
         "CLEARED" => Event::Cleared,
         "ENGINE" => fail("Auto · check Microsoft Edge WebView2 Runtime"),
         "ORIGIN" => fail("Auto · unexpected login destination blocked"),
-        "NETWORK" => fail("Auto · dashboard unavailable, retrying"),
+        "NETWORK" | "FETCH" => fail("Auto · dashboard request failed, retrying"),
+        "EMPTY" => fail("Auto · dashboard response empty"),
+        "LIMIT" => fail("Auto · dashboard exceeds 32 MiB"),
+        "SCRIPT" => fail("Auto · WebView transfer failed, retrying"),
+
         "TIMEOUT" => fail("Auto · no reply, retrying"),
         "FORMAT" => fail("Auto · expected a JSON dashboard"),
         _ => match read_body(body) {
@@ -264,6 +286,27 @@ mod tests {
         assert!(
             retry_launch::<()>(|| Err(io::ErrorKind::InvalidData.into()), |_| panic!()).is_err()
         );
+    }
+    #[test]
+    fn bounded_diagnostics_distinguish_web_page_dashboard_and_navigation() {
+        for (body, part) in [
+            ("PAGE:403", "web page HTTP 403"),
+            ("API:503", "dashboard HTTP 503"),
+            ("NAV:7", "navigation 7"),
+        ] {
+            assert!(stage_status(body).unwrap().contains(part));
+        }
+        for invalid in [
+            "API:777",
+            "NAV:0007",
+            "PAGE:200",
+            "API:403?token",
+            "API:xyz",
+            "HOST:403",
+            "API:+40",
+        ] {
+            assert_eq!(stage_status(invalid), None);
+        }
     }
     #[test]
     fn rejects_oversized_truncated_empty_and_invalid_utf8() {

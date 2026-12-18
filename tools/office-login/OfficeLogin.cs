@@ -4,13 +4,16 @@
 using System;
 using System.IO;
 using System.Drawing;
+using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 
 internal sealed class OfficeLogin : Form {
     const string OfficeHost = "zone-nexus-v2.1309pharm.workers.dev";
-    const string Dashboard = "https://" + OfficeHost + "/api/dashboard";
+    const string Home = "https://" + OfficeHost + "/";
+    bool loaded, renewed;
+    const int Block = 196608;
     const int Limit = 32 * 1024 * 1024;
     readonly Stream output = Console.OpenStandardOutput();
     readonly Timer timer = new Timer { Interval = 1000 };
@@ -112,18 +115,15 @@ internal sealed class OfficeLogin : Form {
             };
             page.DownloadStarting += (s,e) => { e.Cancel = true; };
             page.PermissionRequested += (s,e) => { e.State = CoreWebView2PermissionState.Deny; };
-            page.NavigationStarting += CheckNavigation;
-            page.NavigationCompleted += (s,e) => {
-                // Canceled navigations complete too. Ignore those and older redirects.
-                if (closing || !busy || pendingNavigation != e.NavigationId) return;
-                pendingNavigation = null;
-                if (!e.IsSuccess) { Finish("NETWORK"); return; }
-                // A still-valid global Access session can redirect silently.
-                Uri current;
-                if (!interactive && Uri.TryCreate(page.Source,UriKind.Absolute,out current) && Access(current))
-                    Finish("LOGIN");
+            // Keep the normal Access login flow. The dashboard UI has its own
+            // poller, so do not run its module in this dedicated reader.
+            page.AddWebResourceRequestedFilter(Home + "app.mjs*",CoreWebView2WebResourceContext.Script);
+            page.WebResourceRequested += (s,e) => {
+                if (new Uri(e.Request.Uri).GetLeftPart(UriPartial.Path) == Home + "app.mjs")
+                    e.Response = env.CreateWebResourceResponse(null,204,"No Content","Cache-Control: no-store");
             };
-            page.WebResourceResponseReceived += Response;
+            page.NavigationStarting += CheckNavigation;
+            page.NavigationCompleted += Complete;
             page.ProcessFailed += (s,e) => { Status("ENGINE"); Quit(); };
             while (!closing) {
                 string cmd = await Task.Run(() => Console.ReadLine());
@@ -161,7 +161,7 @@ internal sealed class OfficeLogin : Form {
         if (!Uri.TryCreate(url,UriKind.Absolute,out uri) || uri.Scheme != "https" ||
             !uri.IsDefaultPort || uri.UserInfo.Length != 0) return false;
         return Access(uri) || (uri.Host == OfficeHost &&
-           (uri.AbsolutePath == "/api/dashboard" || uri.AbsolutePath.StartsWith("/cdn-cgi/access/",StringComparison.Ordinal)));
+           (uri.AbsolutePath == "/" || uri.AbsolutePath.StartsWith("/cdn-cgi/access/",StringComparison.Ordinal)));
     }
 
     void CheckNavigation(object sender, CoreWebView2NavigationStartingEventArgs e) {
@@ -178,6 +178,7 @@ internal sealed class OfficeLogin : Form {
             }
             return;
         }
+        loaded = false;
         pendingNavigation = e.NavigationId;
         Uri uri = new Uri(e.Uri);
         if (Access(uri)) {
@@ -191,7 +192,7 @@ internal sealed class OfficeLogin : Form {
             Fit();
             return;
         }
-        if (uri.AbsolutePath == "/api/dashboard") {
+        if (uri.AbsolutePath == "/") {
             deadline = DateTime.UtcNow.AddSeconds(25);
             controller.IsVisible = false;
             Hide();
@@ -212,9 +213,31 @@ internal sealed class OfficeLogin : Form {
         generation++;
         controller.IsVisible = false;
         Hide();
-        next = status == null || status == "NETWORK" || status == "TIMEOUT"
-             ? DateTime.UtcNow.AddSeconds(30) : DateTime.MaxValue;
+        next = status == "LOGIN" || status == "ORIGIN" || status == "LIMIT"
+             ? DateTime.MaxValue : DateTime.UtcNow.AddSeconds(30);
         if (status != null) Status(status);
+    }
+
+    bool AtHome() {
+        Uri current;
+        return Allowed(page.Source) && Uri.TryCreate(page.Source,UriKind.Absolute,out current)
+            && current.Host == OfficeHost && current.AbsolutePath == "/";
+    }
+
+    void Complete(object sender, CoreWebView2NavigationCompletedEventArgs e) {
+        if (closing || !busy || pendingNavigation != e.NavigationId) return;
+        pendingNavigation = null;
+        int code = e.HttpStatusCode;
+        if (code >= 400) { Finish("PAGE:" + code); return; }
+        if (!e.IsSuccess) { Finish("NAV:" + (int)e.WebErrorStatus); return; }
+        if (AtHome() && code == 200) {
+            loaded = true;
+            Fetch();
+            return;
+        }
+        Uri current;
+        if (!interactive && Uri.TryCreate(page.Source,UriKind.Absolute,out current) && Access(current))
+            Finish("LOGIN");
     }
 
     void Read(bool login) {
@@ -222,38 +245,131 @@ internal sealed class OfficeLogin : Form {
         pendingNavigation = null;
         busy = true;
         interactive = login;
+        renewed = false;
         deadline = DateTime.UtcNow.AddSeconds(25);
-        page.Navigate(Dashboard);
+        if (!login && loaded && AtHome()) Fetch();
+        else page.Navigate(Home);
     }
 
-    async void Response(object sender, CoreWebView2WebResourceResponseReceivedEventArgs e) {
-        if (!busy || closing || e.Request.Uri != Dashboard || e.Request.Method != "GET") return;
-        long ticket = generation;
-        try {
-            int code = e.Response.StatusCode;
-            if (code >= 300 && code < 400) return;
-            if (code == 401 || code == 403) { Finish("LOGIN"); return; }
-            if (code != 200) { Finish("NETWORK"); return; }
-            string type = e.Response.Headers.GetHeader("Content-Type").Split(';')[0].Trim();
-            if (!String.Equals(type,"application/json",StringComparison.OrdinalIgnoreCase)) {
-                Finish("FORMAT"); return;
-            }
-            using (var body = await e.Response.GetContentAsync())
-            using (var result = new MemoryStream()) {
-                byte[] block = new byte[32768];
-                if (body == null) throw new IOException();
-                int count;
-                while ((count = body.Read(block,0,block.Length)) > 0) {
-                    if (result.Length + count > Limit) throw new IOException();
-                    result.Write(block,0,count);
+    // The origin check is repeated inside each script because navigation
+    // can race ExecuteScriptAsync. No arbitrary URLs, page messages or cookies.
+    const string Guard = "if (location.origin !== 'https://" + OfficeHost +
+        "' || location.pathname !== '/' || window !== top) return 'ORIGIN';";
+    const string BeginFetch = @"(()=>{
+        const state = window.__dvOfficeRead = {status:'WAIT',parts:[]};
+        (async()=>{
+            try {
+                const r = await fetch('/api/dashboard',{method:'GET',mode:'same-origin',
+                    credentials:'same-origin',cache:'no-store',redirect:'manual',
+                    signal:AbortSignal.timeout(18000)});
+                if (r.type==='opaqueredirect' || r.status===401) return 'LOGIN';
+                if (r.status!==200) return 'API:'+r.status;
+                if ((r.headers.get('content-type')||'').split(';')[0].trim().toLowerCase()!=='application/json')
+                    return 'FORMAT';
+                if (!r.body) return 'EMPTY';
+                const stream=r.body.getReader(), block=new Uint8Array(196608);
+                let total=0, used=0, prefix='';
+                function flush() {
+                    let raw='';
+                    for(let n=0;n<used;n+=16384)
+                        raw+=String.fromCharCode(...block.subarray(n,Math.min(used,n+16384)));
+                    state.parts.push(btoa(raw).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''));
+                    used=0;
                 }
-                if (ticket != generation || !busy || closing) return;
-                if (result.Length == 0) { Finish("FORMAT"); return; }
-                Finish(null);
-                Send(result.ToArray());
+                for(;;) {
+                    const {done,value}=await stream.read();
+                    if(done)break;
+                    total+=value.length;
+                    if(total>33554432){stream.cancel().catch(()=>{});return 'LIMIT'}
+                    if(prefix.length<64)prefix+=String.fromCharCode(...value.subarray(0,64-prefix.length));
+                    for(let i=0;i<value.length;) {
+                        const n=Math.min(block.length-used,value.length-i);
+                        block.set(value.subarray(i,i+n),used);used+=n;i+=n;
+                        if(used===block.length)flush();
+                    }
+                }
+                if(!total)return 'EMPTY';
+                if(!prefix.trimStart().startsWith('{'))return 'FORMAT';
+                if(used)flush();
+                return 'SIZE:'+total;
+            }catch(e){return e.name==='TimeoutError'?'TIMEOUT':'FETCH'}
+        })().then(result=>{state.status=result;});
+        return 'START';
+    })()";
+
+    async Task<string> Script(string expression) {
+        string value = await page.ExecuteScriptAsync("(()=>{" + Guard + "return " + expression + ";})()");
+        // Only simple ASCII status strings and base64url chunks are returned.
+        if (value == null || value.Length < 2 || value[0] != '"' || value[value.Length-1] != '"')
+            throw new InvalidDataException();
+        return value.Substring(1,value.Length-2);
+    }
+
+    bool Current(long ticket) {
+        return !closing && busy && generation == ticket && loaded && AtHome();
+    }
+
+    static bool Number(string s,string prefix,int min,int max,out int n) {
+        n=0;
+        return s.StartsWith(prefix,StringComparison.Ordinal) &&
+            int.TryParse(s.Substring(prefix.Length),NumberStyles.None,CultureInfo.InvariantCulture,out n)
+            && n>=min && n<=max;
+    }
+
+    async void Fetch() {
+        long ticket = ++generation;
+        deadline = DateTime.UtcNow.AddSeconds(25);
+        try {
+            if (!Current(ticket)) return;
+            string state = await Script(BeginFetch);
+            if (!Current(ticket)) return;
+            if (state!="START") { Finish("SCRIPT"); return; }
+            do {
+                await Task.Delay(120);
+                if (!Current(ticket)) return;
+                state = await Script("window.__dvOfficeRead.status");
+                if (!Current(ticket)) return;
+            } while (state=="WAIT");
+            if (state=="LOGIN") {
+                loaded=false;
+                if (renewed) { Finish("LOGIN"); return; }
+                renewed=true;
+                deadline=DateTime.UtcNow.AddSeconds(25);
+                page.Navigate(Home);
+                return;
             }
+            int size;
+            if (!Number(state,"SIZE:",1,Limit,out size)) {
+                int code;
+                if (Number(state,"API:",100,599,out code)) {
+                    if (code==403) loaded=false;
+                    Finish("API:"+code);
+                } else {
+                    loaded=false;
+                    switch(state) {
+                        case "FORMAT": case "EMPTY": case "LIMIT": case "FETCH": case "TIMEOUT":
+                            Finish(state); break;
+                        default: Finish("SCRIPT"); break;
+                    }
+                }
+                return;
+            }
+            byte[] result = new byte[size];
+            for (int offset=0; offset<size; offset+=Block) {
+                string part = await Script("window.__dvOfficeRead.parts["+(offset/Block)+"]");
+                if (!Current(ticket)) return;
+                int expected = Math.Min(Block,size-offset);
+                if (part.Length != (expected*8+5)/6) throw new InvalidDataException();
+                byte[] bytes = Convert.FromBase64String(part.Replace('-','+').Replace('_','/').PadRight((part.Length+3)/4*4,'='));
+                if (bytes.Length!=expected) throw new InvalidDataException();
+                Buffer.BlockCopy(bytes,0,result,offset,expected);
+            }
+            if (result[0] != (byte)'{' && result[0] != 32 && result[0] != 10 && result[0] != 13 && result[0] != 9)
+                throw new InvalidDataException();
+            Finish(null);
+            Send(result);
         } catch (Exception) {
-            if (!closing && ticket == generation) Finish("NETWORK");
+            if (!closing && ticket==generation && busy) { loaded=false; Finish("SCRIPT"); }
         }
     }
 }
