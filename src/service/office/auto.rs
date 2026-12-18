@@ -41,7 +41,7 @@ impl Link {
             .spawn(move || {
                 let result = run(rx, &out, &wake);
                 if let Err(msg) = result {
-                    let _ = out.try_send(Event::Error(FetchError::Offline(msg.into())));
+                    let _ = out.try_send(Event::Error(FetchError::Offline(msg)));
                 }
                 drop(out);
                 wake.notify();
@@ -55,27 +55,56 @@ impl Link {
         self.commands.try_send(cmd).is_ok()
     }
 }
-fn launch() -> Result<Child, &'static str> {
-    let missing = "Auto · extract the complete ZIP into a new folder";
-    let runtime = std::env::current_exe()
-        .map_err(|_| missing)?
-        .with_file_name("runtime");
+// Retry only transient startup errors on the background thread. Verify the
+// original manifest again before every spawn. Never retry authentication here.
+fn retry_launch<T>(
+    mut attempt: impl FnMut() -> io::Result<T>,
+    mut wait: impl FnMut(Duration),
+) -> io::Result<T> {
+    for delay in [450, 1500] {
+        match attempt() {
+            Err(e)
+                if matches!(e.raw_os_error(), Some(32 | 33 | 170 | 231 | 1237))
+                    || matches!(
+                        e.kind(),
+                        io::ErrorKind::Interrupted | io::ErrorKind::WouldBlock
+                    ) =>
+            {
+                wait(Duration::from_millis(delay));
+            }
+            result => return result,
+        }
+    }
+    attempt()
+}
+fn launch() -> Result<Child, String> {
+    retry_launch(try_launch, std::thread::sleep).map_err(|e| match e.raw_os_error() {
+        Some(code) => format!("Auto · OfficeLogin.exe · Windows {code}"),
+        None if e.kind() == io::ErrorKind::InvalidData => {
+            "Auto · extract the complete ZIP into a new folder".to_owned()
+        }
+        None => format!("Auto · OfficeLogin.exe · {:?}", e.kind()),
+    })
+}
+fn try_launch() -> io::Result<Child> {
+    let runtime = std::env::current_exe()?.with_file_name("runtime");
     for name in FILES {
         let expected = MANIFEST
             .lines()
             .filter_map(|l| l.split_once("  "))
             .find(|(_, n)| *n == name)
-            .ok_or(missing)?
+            .ok_or(io::ErrorKind::InvalidData)?
             .0;
-        let mut file = std::fs::File::open(runtime.join(name)).map_err(|_| missing)?;
+        let mut file = std::fs::File::open(runtime.join(name))?;
         let mut hash = Sha256::new();
-        io::copy(&mut file, &mut hash).map_err(|_| missing)?;
+        io::copy(&mut file, &mut hash)?;
         if format!("{:x}", hash.finalize()) != expected {
-            return Err(missing);
+            return Err(io::ErrorKind::InvalidData.into());
         }
     }
-    let mut cmd = Command::new(runtime.join(FILES[0]));
-    cmd.current_dir(runtime.join("auto"))
+    let dir = runtime.join("auto");
+    let mut cmd = Command::new(dir.join("OfficeLogin.exe"));
+    cmd.current_dir(dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -108,7 +137,6 @@ fn launch() -> Result<Child, &'static str> {
     #[cfg(windows)]
     cmd.creation_flags(0x08000000);
     cmd.spawn()
-        .map_err(|_| "Auto · cannot launch OfficeLogin.exe")
 }
 fn packet(input: &mut impl Read) -> io::Result<Event> {
     let mut header = [0; 4];
@@ -139,7 +167,7 @@ fn run(
     commands: Receiver<&'static str>,
     out: &SyncSender<Event>,
     wake: &Notify,
-) -> Result<(), &'static str> {
+) -> Result<(), String> {
     let stopped = "Auto · session ended, select Sign in";
     let mut child = launch()?;
     let mut input = child.stdin.take().ok_or(stopped)?;
@@ -154,7 +182,7 @@ fn run(
                 }
             }
         });
-    let result = (|| {
+    let result: Result<(), &str> = (|| {
         reader.map_err(|_| stopped)?;
         let mut signing_out = false;
         loop {
@@ -187,18 +215,56 @@ fn run(
     drop(input);
     for _ in 0..20 {
         if matches!(child.try_wait(), Ok(Some(_))) {
-            return result;
+            return result.map_err(String::from);
         }
         std::thread::sleep(Duration::from_millis(100));
     }
     let _ = child.kill();
     let _ = child.wait();
-    result
+    result.map_err(String::from)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn transient_startup_retries_stop_after_success() {
+        let mut attempts = 0;
+        let mut waits = Vec::new();
+        let value = retry_launch(
+            || {
+                attempts += 1;
+                if attempts == 1 {
+                    Err(io::Error::from_raw_os_error(32))
+                } else {
+                    Ok(7)
+                }
+            },
+            |d| waits.push(d),
+        );
+        assert_eq!(value.unwrap(), 7);
+        assert_eq!(attempts, 2);
+        assert_eq!(waits.len(), 1);
+    }
+    #[test]
+    fn persistent_locks_are_bounded_and_bad_bundles_or_denials_stop_immediately() {
+        for (code, expected) in [(33, 3), (5, 1), (193, 1), (1260, 1)] {
+            let mut count = 0;
+            let error = retry_launch::<()>(
+                || {
+                    count += 1;
+                    Err(io::Error::from_raw_os_error(code))
+                },
+                |_| {},
+            )
+            .unwrap_err();
+            assert_eq!(count, expected);
+            assert_eq!(error.raw_os_error(), Some(code));
+        }
+        assert!(
+            retry_launch::<()>(|| Err(io::ErrorKind::InvalidData.into()), |_| panic!()).is_err()
+        );
+    }
     #[test]
     fn rejects_oversized_truncated_empty_and_invalid_utf8() {
         for bytes in [

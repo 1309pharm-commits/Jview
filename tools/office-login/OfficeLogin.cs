@@ -18,9 +18,17 @@ internal sealed class OfficeLogin : Form {
     CoreWebView2 page;
     bool interactive, busy, closing;
     long generation;
+    ulong? pendingNavigation;
+    string accessHost;
+    const string CodeHint = "Email → Send login code → 메일로 받은 코드 입력";
+    void EmailHint(bool blocked) {
+        origin.ForeColor = blocked ? Color.Gold : Color.White;
+        origin.Text = "Cloudflare Access    ·    " + accessHost + Environment.NewLine +
+            (blocked ? "이 창에서는 이메일 인증을 이용하세요.  " : "") + CodeHint;
+    }
     DateTime deadline, next;
     readonly Label origin = new Label {
-        Dock = DockStyle.Top, Height = 45, Padding = new Padding(10),
+        Dock = DockStyle.Top, Height = 68, Padding = new Padding(10),
         BackColor = Color.FromArgb(23,28,32), ForeColor = Color.White
     };
 
@@ -98,12 +106,17 @@ internal sealed class OfficeLogin : Form {
             page.Settings.IsPasswordAutosaveEnabled = false;
             page.Settings.IsGeneralAutofillEnabled = false;
             page.Settings.AreDefaultContextMenusEnabled = false;
-            page.NewWindowRequested += (s,e) => { e.Handled = true; };
+            page.NewWindowRequested += (s,e) => {
+                e.Handled = true;
+                if (busy && interactive && Visible) EmailHint(true);
+            };
             page.DownloadStarting += (s,e) => { e.Cancel = true; };
             page.PermissionRequested += (s,e) => { e.State = CoreWebView2PermissionState.Deny; };
             page.NavigationStarting += CheckNavigation;
             page.NavigationCompleted += (s,e) => {
-                if (closing || !busy) return;
+                // Canceled navigations complete too. Ignore those and older redirects.
+                if (closing || !busy || pendingNavigation != e.NavigationId) return;
+                pendingNavigation = null;
                 if (!e.IsSuccess) { Finish("NETWORK"); return; }
                 // A still-valid global Access session can redirect silently.
                 Uri current;
@@ -154,14 +167,24 @@ internal sealed class OfficeLogin : Form {
     void CheckNavigation(object sender, CoreWebView2NavigationStartingEventArgs e) {
         if (closing || !busy || !Allowed(e.Uri)) {
             e.Cancel = true;
-            if (busy && !closing) Finish("ORIGIN");
+            if (busy && !closing) {
+                if (interactive && Visible && accessHost != null) {
+                    // Leave the existing Access form usable when its alternative
+                    // identity provider navigates out of the allowed origins.
+                    if (pendingNavigation == e.NavigationId) pendingNavigation = null;
+                    EmailHint(true);
+                    deadline = DateTime.UtcNow.AddMinutes(5);
+                } else Finish("ORIGIN");
+            }
             return;
         }
+        pendingNavigation = e.NavigationId;
         Uri uri = new Uri(e.Uri);
         if (Access(uri)) {
             if (!interactive) return;
             deadline = DateTime.UtcNow.AddMinutes(5);
-            origin.Text = "Cloudflare Access    ·    " + uri.Host;
+            accessHost = uri.Host;
+            EmailHint(false);
             Show();
             controller.IsVisible = true;
             Activate();
@@ -183,6 +206,8 @@ internal sealed class OfficeLogin : Form {
 
     void Finish(string status) {
         busy = false;
+        pendingNavigation = null;
+        accessHost = null;
         interactive = false;
         generation++;
         controller.IsVisible = false;
@@ -194,6 +219,7 @@ internal sealed class OfficeLogin : Form {
 
     void Read(bool login) {
         generation++;
+        pendingNavigation = null;
         busy = true;
         interactive = login;
         deadline = DateTime.UtcNow.AddSeconds(25);
