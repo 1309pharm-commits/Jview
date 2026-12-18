@@ -24113,10 +24113,23 @@ msgstr "Browsersynchronisierung nicht möglich. Schließe andere Sitzungen und v
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr "Melde dich innerhalb von 5 Minuten im Browser an und bestätige die Verbindung. Lass den Tab geöffnet."
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr "Über die Browser-Synchronisierung erhältst du Zonen und Berichte. Mit einem Diensttoken wählst du „Verbinden“."
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
 msgstr "Abstand zur Unterstützung"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr "Automatisch verbinden"
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr "Abmelden"
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr "Melde dich an, um die Office-Sitzung zu erneuern."
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
+msgstr "Die automatische Verbindung merkt sich die Anmeldung auf diesem PC. Ein Browsertab ist nicht erforderlich."

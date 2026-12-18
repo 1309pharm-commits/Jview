@@ -25786,10 +25786,23 @@ msgstr "Не удалось запустить синхронизацию. За�
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr "Войдите в браузере и подтвердите подключение в течение 5 минут. Не закрывайте вкладку."
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr "Для зон и сводок сайта включите синхронизацию с браузером. Для служебного токена нажмите «Подключить»."
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
 msgstr "Расстояние до поддержки"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr "Автоподключение"
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr "Выйти"
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr "Войдите повторно для продления сеанса Labor Office."
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
+msgstr "Автоподключение сохраняет вход на этом ПК. Вкладка браузера не нужна."

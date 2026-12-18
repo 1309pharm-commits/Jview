@@ -241,6 +241,10 @@ impl OfficeView {
     fn header(&mut self, ui: &mut Ui, host: &Arc<Mutex<OfficeHost>>, state: &feed::Feed, now: i64) {
         #[cfg(windows)]
         let browser = lock(host).browser_active();
+        #[cfg(windows)]
+        let auto = lock(host).auto_active();
+        #[cfg(not(windows))]
+        let auto = false;
         ui.horizontal_wrapped(|ui| {
             // The office's own name, a proper noun in every language.
             ui.label(kit::text(
@@ -251,7 +255,32 @@ impl OfficeView {
             ));
             ui.add_space(8.0);
             #[cfg(windows)]
-            if browser {
+            if feed::auto::Link::supported() && !browser {
+                if !auto || matches!(state.status, Status::Failed(_)) {
+                    let name = if auto {
+                        tr!("Sign in")
+                    } else {
+                        tr!("Auto connect")
+                    };
+                    if kit::push_button(ui, None, name, true).clicked() {
+                        self.form = None;
+                        self.browser_error = false;
+                        lock(host).auto_login(ui.ctx());
+                    }
+                }
+                if auto && kit::push_button(ui, None, tr!("Sign out"), true).clicked() {
+                    lock(host).auto_signout(ui.ctx());
+                }
+            }
+            #[cfg(windows)]
+            if auto {
+                ui.label(kit::text(
+                    tr!("Auto connect"),
+                    size::BODY,
+                    SEMIBOLD,
+                    theme::text_secondary(),
+                ));
+            } else if browser {
                 if kit::push_button(ui, None, tr!("Stop browser sync"), true).clicked() {
                     lock(host).use_pc();
                 }
@@ -272,7 +301,8 @@ impl OfficeView {
                 lock(host).refresh();
             }
             #[cfg(windows)]
-            if !browser
+            if !auto
+                && !browser
                 && feed::desktop::Monitor::available()
                 && (self.form.is_some()
                     || state.snapshot.as_ref().is_some_and(|s| !s.local)
@@ -282,17 +312,18 @@ impl OfficeView {
                 lock(host).use_pc();
                 self.form = None;
             }
-            if kit::push_button(
-                ui,
-                Some(Icon::Key),
-                if cfg!(windows) {
-                    "Connect"
-                } else {
-                    tr!("Connection")
-                },
-                true,
-            )
-            .clicked()
+            if !auto
+                && kit::push_button(
+                    ui,
+                    Some(Icon::Key),
+                    if cfg!(windows) {
+                        "Connect"
+                    } else {
+                        tr!("Connection")
+                    },
+                    true,
+                )
+                .clicked()
             {
                 self.form = match self.form {
                     Some(_) => None,
@@ -319,7 +350,15 @@ impl OfficeView {
                 kit::ORANGE,
             ));
         }
-        let (colour, line) = freshness(state, now);
+        let (colour, line) =
+            if auto && matches!(state.status, Status::Failed(FetchError::Unauthorized)) {
+                (
+                    kit::ORANGE,
+                    tr!("Sign in to renew your Office session.").to_owned(),
+                )
+            } else {
+                freshness(state, now)
+            };
         ui.horizontal_wrapped(|ui| {
             let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
             ui.painter().circle_filled(dot.center(), 4.0, colour);
@@ -371,11 +410,13 @@ impl OfficeView {
         }
         ui.add_space(6.0);
         #[cfg(windows)]
-        if !browser && state.snapshot.as_ref().is_some_and(|s| s.local) && self.form.is_none() {
+        if !auto
+            && !browser
+            && state.snapshot.as_ref().is_some_and(|s| s.local)
+            && self.form.is_none()
+        {
             ui.label(kit::text(
-                tr!(
-                    "Use Browser sync for web zones and briefings, or Connect for a service token."
-                ),
+                tr!("Auto connect remembers your sign-in on this PC. No browser tab needed."),
                 size::BODY,
                 REGULAR,
                 theme::text_secondary(),
@@ -673,9 +714,11 @@ fn markets(
                                         ui.separator();
                                         ui.label(kit::text(
                                             format!(
-                                                "{}   {}   ·   {}",
+                                                "{}   {}   ·   {} – {}   ·   {}",
                                                 z.engine.label(),
                                                 z.side.label(),
+                                                z.low,
+                                                z.high,
                                                 n.focus
                                             ),
                                             size::BODY,

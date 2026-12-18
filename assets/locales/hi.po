@@ -24144,10 +24144,23 @@ msgstr "ब्राउज़र सिंक शुरू नहीं हु�
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr "5 मिनट के अंदर ब्राउज़र में लॉग इन करके अनुमति दें। टैब खुला रखें।"
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr "वेब ज़ोन और रिपोर्ट के लिए ब्राउज़र सिंक चुनें। सेवा टोकन के लिए कनेक्ट चुनें।"
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
 msgstr "सपोर्ट से दूरी"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr "स्वचालित कनेक्शन"
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr "साइन आउट"
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr "Labor Office का सत्र नवीनीकृत करने के लिए साइन इन करें।"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
+msgstr "स्वचालित कनेक्शन इस पीसी पर आपका साइन इन याद रखता है। ब्राउज़र टैब की ज़रूरत नहीं है।"

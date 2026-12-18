@@ -324,6 +324,8 @@ pub fn fetch(credentials: &Credentials) -> Result<OfficeSnapshot, FetchError> {
 }
 
 #[cfg(windows)]
+pub(crate) mod auto;
+#[cfg(windows)]
 pub(crate) mod browser;
 #[cfg(windows)]
 pub(crate) mod desktop;

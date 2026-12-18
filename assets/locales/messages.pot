@@ -25769,10 +25769,23 @@ msgstr ""
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr ""
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr ""
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr ""
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
 msgstr ""

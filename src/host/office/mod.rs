@@ -33,12 +33,27 @@ pub struct OfficeHost {
     prefer_pc: bool,
     #[cfg(windows)]
     browser: Option<office::browser::Link>,
+    #[cfg(windows)]
+    auto: Option<office::auto::Link>,
+    #[cfg(windows)]
+    auto_enabled: bool,
+    #[cfg(windows)]
+    auto_logout: bool,
 }
 
 impl OfficeHost {
     pub fn new(store: SharedStore) -> Self {
         office::load_engines(&lock(&store));
+        #[cfg(windows)]
+        let auto_enabled = office::auto::Link::supported()
+            && lock(&store).setting(office::auto::PREF).unwrap_or(false);
         Self {
+            #[cfg(windows)]
+            auto_enabled,
+            #[cfg(windows)]
+            auto: None,
+            #[cfg(windows)]
+            auto_logout: false,
             store,
             job: None,
             next: Next::Now,
@@ -56,17 +71,21 @@ impl OfficeHost {
     /// Once a frame: takes an answer, and asks again when one is due.
     pub fn tick(&mut self, ctx: &egui::Context) {
         #[cfg(windows)]
+        if self.auto_enabled || self.auto_logout {
+            self.tick_auto(ctx);
+            return;
+        }
+        #[cfg(windows)]
         if let Some(link) = &self.browser {
             use std::sync::mpsc::TryRecvError;
             match link.inbox.try_recv() {
                 Ok(snapshot) => office::publish(Ok(snapshot), now_ms()),
                 Err(TryRecvError::Disconnected) => {
+                    let reason = link.reason();
                     self.browser = None;
                     self.next = Next::Idle;
                     office::reset();
-                    office::set_status(Status::Failed(FetchError::Offline(
-                        "Browser sync stopped".into(),
-                    )));
+                    office::set_status(Status::Failed(FetchError::Offline(reason.into())));
                 }
                 Err(TryRecvError::Empty) => {}
             }
@@ -165,6 +184,112 @@ impl OfficeHost {
     }
 
     #[cfg(windows)]
+    pub fn auto_active(&self) -> bool {
+        self.auto_enabled || self.auto_logout
+    }
+
+    #[cfg(windows)]
+    fn auto_preference(&mut self, on: bool) -> bool {
+        if lock(&self.store)
+            .set_setting(office::auto::PREF, &on)
+            .is_err()
+        {
+            office::set_status(Status::Failed(FetchError::Offline(
+                "Auto · could not save setting".into(),
+            )));
+            return false;
+        }
+        self.auto_enabled = on;
+        true
+    }
+
+    #[cfg(windows)]
+    pub fn auto_login(&mut self, ctx: &egui::Context) {
+        if self.auto_logout || !self.auto_preference(true) {
+            return;
+        }
+        self.prefer_pc = false;
+        self.restart();
+        self.job = None;
+        self.monitor = office::desktop::Monitor::default();
+        office::set_status(Status::Connecting);
+        if self.auto.as_ref().is_none_or(|l| !l.request("login")) {
+            self.auto = office::auto::Link::start(ctx.into(), true);
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn auto_signout(&mut self, ctx: &egui::Context) {
+        if self.auto_logout || !self.auto_preference(false) {
+            return;
+        }
+        self.auto_logout = true;
+        office::reset();
+        office::set_status(Status::Connecting);
+        if self.auto.is_none() {
+            self.auto = office::auto::Link::start(ctx.into(), false);
+        }
+        if self.auto.as_ref().is_none_or(|l| !l.request("logout")) {
+            self.auto_logout = false;
+            self.auto = None;
+            self.next = Next::Idle;
+            office::set_status(Status::Failed(FetchError::Offline(
+                "Auto · sign-out could not be confirmed".into(),
+            )));
+        }
+    }
+
+    #[cfg(windows)]
+    fn tick_auto(&mut self, ctx: &egui::Context) {
+        use office::auto::Event;
+        use std::sync::mpsc::TryRecvError;
+        ctx.request_repaint_after(Duration::from_secs(1));
+        if self.auto.is_none() {
+            if self.next == Next::Idle {
+                return;
+            }
+            office::set_status(Status::Connecting);
+            self.auto = office::auto::Link::start(ctx.into(), false);
+            self.next = Next::Idle;
+        }
+        let Some(link) = &self.auto else {
+            office::set_status(Status::Failed(FetchError::Offline(
+                "Auto · cannot start sign-in".into(),
+            )));
+            return;
+        };
+        match link.inbox.try_recv() {
+            Ok(Event::Cleared) => {
+                self.auto_logout = false;
+                self.use_pc();
+            }
+            Ok(_) if self.auto_logout => {}
+            Ok(Event::Dashboard(board)) => office::publish(Ok(*board), now_ms()),
+            Ok(Event::Error(error)) => office::publish(Err(error), now_ms()),
+            Err(TryRecvError::Disconnected) => {
+                self.auto = None;
+                self.next = Next::Idle;
+                if self.auto_logout {
+                    self.auto_logout = false;
+                    office::set_status(Status::Failed(FetchError::Offline(
+                        "Auto · sign-out could not be confirmed".into(),
+                    )));
+                } else if !matches!(office::feed().status, Status::Failed(_)) {
+                    office::reset();
+                    office::set_status(Status::Failed(FetchError::Offline(
+                        "Auto · select Sign in".into(),
+                    )));
+                } else {
+                    let status = office::feed().status.clone();
+                    office::reset();
+                    office::set_status(status);
+                }
+            }
+            Err(TryRecvError::Empty) => {}
+        }
+    }
+
+    #[cfg(windows)]
     pub fn browser_active(&self) -> bool {
         self.browser.is_some()
     }
@@ -180,6 +305,11 @@ impl OfficeHost {
     }
     #[cfg(windows)]
     pub fn use_pc(&mut self) {
+        if self.auto_enabled && !self.auto_preference(false) {
+            return;
+        }
+        self.auto = None;
+        self.auto_logout = false;
         self.prefer_pc = true;
         self.restart();
     }
@@ -214,6 +344,14 @@ impl OfficeHost {
 
     /// Asks again now, as after a change of connection or a "Retry".
     pub fn refresh(&mut self) {
+        #[cfg(windows)]
+        if self.auto_enabled {
+            if self.auto.as_ref().is_none_or(|link| !link.request("read")) {
+                self.auto = None;
+                self.next = Next::Now;
+            }
+            return;
+        }
         #[cfg(windows)]
         if let Some(link) = &self.browser {
             link.refresh();

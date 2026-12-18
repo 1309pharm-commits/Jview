@@ -44,7 +44,7 @@ pub(super) fn read(
     {
         return Vec::new();
     }
-    let Some(notes) = row["notes"].as_array().filter(|x| x.len() <= 4) else {
+    let Some(notes) = row["notes"].as_array().filter(|x| x.len() <= 12) else {
         return Vec::new();
     };
     let reviewed = screen

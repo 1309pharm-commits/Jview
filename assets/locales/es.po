@@ -24050,10 +24050,23 @@ msgstr "No se pudo iniciar la sincronización. Cierra otras sesiones y vuelve a 
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr "Inicia sesión y autoriza la conexión en 5 minutos. Deja la pestaña abierta."
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr "Sincroniza las zonas y los informes en el navegador o usa Conectar con un token de servicio."
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
 msgstr "Distancia al soporte"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr "Conexión automática"
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr "Inicia sesión para renovar la sesión de Labor Office."
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
+msgstr "La conexión automática recuerda tu sesión en este PC. No necesitas una pestaña del navegador."

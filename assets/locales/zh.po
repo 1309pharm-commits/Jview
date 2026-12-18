@@ -23836,10 +23836,23 @@ msgstr "无法启动浏览器同步。请关闭其他会话后重试。"
 msgid "Sign in and approve in the browser within 5 minutes. Keep that tab open."
 msgstr "请在 5 分钟内登录浏览器并确认连接。请保持该标签页打开。"
 
-#: src/ui/office/mod.rs
-msgid "Use Browser sync for web zones and briefings, or Connect for a service token."
-msgstr "通过浏览器同步网站区域和简报，或选择连接以使用服务令牌。"
 
 #: src/ui/office/pilot.rs
 msgid "Distance to support"
 msgstr "距支撑位"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect"
+msgstr "自动连接"
+
+#: src/ui/office/mod.rs
+msgid "Sign out"
+msgstr "退出登录"
+
+#: src/ui/office/mod.rs
+msgid "Sign in to renew your Office session."
+msgstr "请登录以续期 Labor Office 会话。"
+
+#: src/ui/office/mod.rs
+msgid "Auto connect remembers your sign-in on this PC. No browser tab needed."
+msgstr "自动连接会在此电脑上记住登录状态，无需打开浏览器标签页。"
